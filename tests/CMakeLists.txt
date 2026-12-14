@@ -16,8 +16,16 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME compliance
            COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/run_cases.py"
                    --pl0 $<TARGET_FILE:pl0> --compliance-only)
+  # C 参考解释器：自身单元测试；核对全部用例期望，并与 pl0 run -O0/-O1/-O2 三方差分
+  add_test(NAME oracle.unit
+           COMMAND Python3::Interpreter -m unittest discover -s oracle/tests -t .
+           WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME oracle.cases
+           COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/oracle/check_cases.py"
+                   --pl0 $<TARGET_FILE:pl0>)
+  set_tests_properties(oracle.unit oracle.cases PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
 else()
-  message(WARNING "未找到 Python 3，跳过用例测试（cases / compliance）。")
+  message(WARNING "未找到 Python 3，跳过用例测试（cases / compliance / oracle）。")
 endif()
 
 # D 后端运行时回归。使用与命令行相同的核心库和仓库公共指令类型。
