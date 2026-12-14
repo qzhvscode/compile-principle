@@ -161,36 +161,6 @@ void collect_symbol(ExplainReport& report, const ExplainInputs& in, const Token&
   }
 }
 
-class Descendants {
- public:
-  explicit Descendants(const ProvRegistry* registry) : edges_(registry ? registry->size() + 1 : 1) {
-    if (!registry) return;
-    for (const auto& record : registry->records()) {
-      for (const auto parent : record.parents) edges_[parent].push_back(record.id);
-    }
-  }
-
-  // 从所选根多源广搜，记录最短路径的根。等距优先采用输入中较早的根。
-  std::vector<ProvId> roots(std::span<const ProvId> seeds) const {
-    std::vector<ProvId> owners(edges_.size(), kNoProv);
-    std::vector<ProvId> queue;
-    const auto add = [&](ProvId id, ProvId root) {
-      if (id == kNoProv || id >= owners.size() || owners[id] != kNoProv) return;
-      owners[id] = root;
-      queue.push_back(id);
-    };
-    for (auto seed : seeds) add(seed, seed);
-    for (std::size_t i = 0; i < queue.size(); ++i) {
-      const auto id = queue[i];
-      for (const auto child : edges_[id]) add(child, owners[id]);
-    }
-    return owners;
-  }
-
- private:
-  std::vector<std::vector<ProvId>> edges_;
-};
-
 std::string_view quad_name(QOp op) {
   constexpr std::array names{"Add", "Sub", "Mul", "Div", "Mod", "Neg", "Odd", "Assign", "Jmp",
                              "JEq", "JNe", "JLt", "JLe", "JGt", "JGe", "Jz", "Label", "Param",
@@ -224,59 +194,31 @@ bool touches(const PatchFact& patch, std::uint32_t index) {
   return has_index(patch.sites) || std::ranges::any_of(patch.inputs, has_index);
 }
 
-bool in_statement(const ProvRegistry& registry, ProvId id, SourceRange statement) {
-  if (!registry.contains(id)) return false;
-  const auto source = registry.source_of(id);
+bool in_statement(SourceRange source, SourceRange statement) {
   // 语义动作通常是零宽范围，允许与语句的右边界重合。
-  return source && statement.file == source->file && at(statement.begin) <= at(source->begin) &&
-         at(source->end) <= at(statement.end);
-}
-
-void collect_quads(ExplainReport& report, const ExplainInputs& in, ProvId token,
-                   const std::optional<SourceRange>& statement, const Descendants& index) {
-  if (!in.module || !in.registry) return;
-  const auto from_token = index.roots(std::span(&token, 1));
-  for (const auto& function : in.module->functions) {
-    for (std::uint32_t i = 0; i < function.code.size(); ++i) {
-      const auto& q = function.code[i];
-      const bool direct = q.prov != token && q.prov < from_token.size() &&
-                          from_token[q.prov] != kNoProv;
-      if (!direct && !(statement && in_statement(*in.registry, q.prov, *statement))) continue;
-      QuadFact fact{function.proc, i, quad_text(q), q.prov, direct ? "direct" : "statement", {}};
-      for (const auto& patch : in.ledger) {
-        if (patch.proc == function.proc && touches(patch, i)) fact.patches.push_back(patch.seq);
-      }
-      std::ranges::sort(fact.patches);
-      const auto duplicates = std::ranges::unique(fact.patches);
-      fact.patches.erase(duplicates.begin(), duplicates.end());
-      report.quads.push_back(std::move(fact));
-    }
-  }
-  std::ranges::sort(report.quads, {}, [](const QuadFact& q) { return std::pair{q.proc, q.index}; });
+  return statement.file == source.file && at(statement.begin) <= at(source.begin) &&
+         at(source.end) <= at(statement.end);
 }
 
 bool downstream_stage(Stage stage) { return stage == Stage::PCode || stage == Stage::Run; }
 
-void collect_downstream(ExplainReport& report, const ExplainInputs& in, const Descendants& index) {
-  std::vector<ProvId> seeds;
-  for (const auto& quad : report.quads) {
-    if (quad.prov != kNoProv) seeds.push_back(quad.prov);
-  }
-  std::map<std::pair<Stage, std::uint32_t>, DownstreamRecord> selected;
+void collect_downstream(ExplainReport& report, const ExplainInputs& in,
+                         std::span<const ProvId> seeds, std::span<const ProvId> owners) {
+  std::map<std::tuple<Stage, std::uint32_t, bool>, DownstreamRecord> selected;
   for (const auto& record : in.downstream) {
     if (downstream_stage(record.stage) && std::ranges::find(seeds, record.quad_prov) != seeds.end()) {
-      selected.try_emplace({record.stage, record.index}, record);
+      selected.try_emplace({record.stage, record.index, record.from_registry}, record);
     }
   }
   if (in.registry && !seeds.empty()) {
-    const auto owners = index.roots(seeds);
     for (const auto& record : in.registry->records()) {
       const auto origin = owners[record.id];
       if (!downstream_stage(record.stage) || origin == kNoProv) continue;
       const auto range = in.registry->source_of(record.id);
-      selected.try_emplace({record.stage, record.id},
+      selected.try_emplace({record.stage, record.id, true},
                            DownstreamRecord{record.stage, record.id, std::string(stage_name(record.stage)),
-                                            origin, range ? std::optional{range->begin.line} : std::nullopt});
+                                            origin, range ? std::optional{range->begin.line} : std::nullopt,
+                                            true});
     }
   }
   for (auto& entry : selected) report.downstream.push_back(std::move(entry.second));
@@ -361,7 +303,7 @@ void write_downstream(std::ostream& out, const DownstreamRecord& record) {
   json_text::write_string(out, record.text);
   out << ",\"quad_prov\":" << record.quad_prov << ",\"line\":";
   json_text::write_nullable(out, record.line);
-  out << '}';
+  out << ",\"from_registry\":" << std::boolalpha << record.from_registry << '}';
 }
 
 void write_diag(std::ostream& out, const Diag& diag) {
@@ -402,8 +344,53 @@ void write_diag(std::ostream& out, const Diag& diag) {
 
 }  // namespace
 
-ExplainReport explain_at(const ExplainInputs& inputs, std::uint32_t file,
-                         std::uint32_t line, std::uint32_t col) {
+ExplainIndex::ExplainIndex(ExplainInputs inputs)
+    : inputs_(inputs), edges_(inputs.registry ? inputs.registry->size() + 1 : 1) {
+  if (!inputs.registry) return;
+  for (const auto& record : inputs.registry->records()) {
+    for (const auto parent : record.parents) edges_[parent].push_back(record.id);
+  }
+  if (!inputs.module) return;
+  for (const auto& function : inputs.module->functions) {
+    for (std::uint32_t i = 0; i < function.code.size(); ++i) {
+      const auto& q = function.code[i];
+      QuadFact fact{function.proc, i, quad_text(q), q.prov, {}, {}};
+      for (const auto& patch : inputs.ledger) {
+        if (patch.proc == function.proc && touches(patch, i)) fact.patches.push_back(patch.seq);
+      }
+      std::ranges::sort(fact.patches);
+      const auto duplicates = std::ranges::unique(fact.patches);
+      fact.patches.erase(duplicates.begin(), duplicates.end());
+      const auto range = inputs.registry->contains(q.prov) ? inputs.registry->source_of(q.prov)
+                                                          : std::nullopt;
+      quads_.push_back({std::move(fact), range});
+    }
+  }
+  std::ranges::sort(quads_, {}, [](const IndexedQuad& q) {
+    return std::pair{q.fact.proc, q.fact.index};
+  });
+}
+
+std::vector<ProvId> ExplainIndex::roots(std::span<const ProvId> seeds) const {
+  // 多源广搜记录最近的根，等距时优先使用先给定的根。
+  std::vector<ProvId> owners(edges_.size(), kNoProv);
+  std::vector<ProvId> queue;
+  const auto add = [&](ProvId id, ProvId root) {
+    if (id == kNoProv || id >= owners.size() || owners[id] != kNoProv) return;
+    owners[id] = root;
+    queue.push_back(id);
+  };
+  for (auto seed : seeds) add(seed, seed);
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    const auto id = queue[i];
+    for (const auto child : edges_[id]) add(child, owners[id]);
+  }
+  return owners;
+}
+
+ExplainReport ExplainIndex::explain_at(std::uint32_t file, std::uint32_t line,
+                                       std::uint32_t col) const {
+  const auto& inputs = inputs_;
   ExplainReport report{};
   report.query = {line, col, 0};
   locate_token(report, inputs.tokens, file);
@@ -422,11 +409,26 @@ ExplainReport explain_at(const ExplainInputs& inputs, std::uint32_t file,
     statement = collect_ast(report, *inputs.ast, file, point);
   }
   if (inputs.module && inputs.registry) {
-    const Descendants index(inputs.registry);
-    collect_quads(report, inputs, token->prov, statement, index);
-    collect_downstream(report, inputs, index);
+    const auto reachable = roots(std::span(&token->prov, 1));
+    for (const auto& row : quads_) {
+      const auto id = row.fact.prov;
+      const bool direct = id != token->prov && id < reachable.size() && reachable[id] != kNoProv;
+      if (!direct && !(statement && row.range && in_statement(*row.range, *statement))) continue;
+      report.quads.push_back(row.fact);
+      report.quads.back().relation = direct ? "direct" : "statement";
+    }
+    std::vector<ProvId> seeds;
+    for (const auto& quad : report.quads) {
+      if (quad.prov != kNoProv) seeds.push_back(quad.prov);
+    }
+    if (!seeds.empty()) collect_downstream(report, inputs, seeds, roots(seeds));
   }
   return report;
+}
+
+ExplainReport explain_at(const ExplainInputs& inputs, std::uint32_t file,
+                         std::uint32_t line, std::uint32_t col) {
+  return ExplainIndex(inputs).explain_at(file, line, col);
 }
 
 std::string explain_text(const ExplainReport& report) {

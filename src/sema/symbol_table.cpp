@@ -300,12 +300,14 @@ Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId 
     message = "过程不能作为表达式的值";
   }
   if (message != nullptr) {
+    failed_bindings_.push_back({id, range, use, code});
     ++decl.use.references;
     report(code, Severity::Error, range, std::string{message} + "：“" + decl.name + "”",
            "声明在" + location(decl.decl));
     return {};
   }
   if (argc && *argc != decl.params.size()) {
+    failed_bindings_.push_back({id, range, use, diag_code::kArgumentMismatch});
     ++decl.use.references;
     if (!inside_procedure(id)) record.external_call_attempted = true;
     report(diag_code::kArgumentMismatch, Severity::Error, range,

@@ -187,6 +187,6 @@ Program 的子项为名称和块。Proc 的子项为名称、形参和块。块�
 | `symbol` | 可空。字段为 `{id,name,kind,level,offset,value,decl,use}`，种类与用量同 symtab，偏移、常量值分别可空。标识符先匹配声明，再匹配引用。经检查已绑定但用途非法时，可附声明信息 |
 | `reference` | 可空，成功引用时为 `{range,use,level_diff,prov}`，与 xref 引用项一致 |
 | `quads` | 按 `(proc,index)` 排序的数组，每项为 `{proc,index,text,prov,relation,patches}`。text 为四元式文本，relation 为 token 溯源可达的 direct 或最内层语句覆盖四元式锚点的 statement，direct 优先且只入表一次。尾部零宽动作算在所属语句；patches 是同过程的 sites 或 inputs 中含该下标的账本序号，排序去重 |
-| `downstream` | 按 `(stage,index)` 排序去重的数组，项为 `{stage,index,text,quad_prov,line}`。stage 为 pcode 或 run，指令号和步号在各自阶段唯一，line 可空。仅关联已选中的四元式，外部记录优先。注册表独立节点没有指令号或反汇编时用登记号和阶段名作为占位，行号沿溯源区间取得 |
+| `downstream` | 按 `(stage,index,from_registry)` 排序去重的数组，项为 `{stage,index,text,quad_prov,line,from_registry}`。stage 为 pcode 或 run，line 可空。仅关联已选中的四元式。外部指令和步号的 from_registry 为 false，注册表登记号为 true，两套编号互不覆盖。调用方可为同一登记号补充 true 明细，优先于自动占位。自动记录以登记号作为 index，阶段名作为 text，行号沿溯源区间取得 |
 | `diags` | 按原始上报顺序列出覆盖查询点或与命中 Token 重叠的诊断，零宽诊断在锚点命中。项含 `{code,severity,range,message,message_en,notes,fixes,catalog}`。severity 为 note/warning/error/fatal，notes 为字符串数组，fixes 为 `{range,replacement}` 数组，catalog 为 `{rule,title,example,hint}` 或 null |
 | `notes` | 字符串数组，位置回退时记录“按左侧最近单词解释” |

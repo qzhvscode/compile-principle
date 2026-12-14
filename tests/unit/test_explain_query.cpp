@@ -170,10 +170,22 @@ TEST_CASE("按位置讲解：D 后端指令与实际 VM 步，以及注册表补
   CHECK_EQ(automatic.downstream[1].index, run);
   CHECK_EQ(automatic.downstream[1].quad_prov, prov);
   CHECK(automatic.downstream[1].line == 11u);
-  const DownstreamRecord detailed{Stage::PCode, pcode, "LIT 0,10", prov, 11};
+  const DownstreamRecord detailed{Stage::PCode, pcode, "LIT 0,10", prov, 11, true};
   const auto merged = pipeline::explain_at(result, 11, 10, std::span(&detailed, 1));
   CHECK_EQ(merged.downstream.size(), std::size_t{2});
   CHECK_EQ(merged.downstream.at(0).text, detailed.text);
+  CHECK(merged.downstream.at(0).from_registry);
+
+  const DownstreamRecord external{Stage::PCode, pcode, "独立指令号", prov, 11};
+  const pipeline::ExplainIndex reused(result, std::span(&external, 1));
+  const auto collision = reused.explain_at(11, 10);
+  CHECK_EQ(collision.downstream.size(), std::size_t{3});
+  CHECK_EQ(collision.downstream.at(0).index, collision.downstream.at(1).index);
+  CHECK(!collision.downstream.at(0).from_registry && collision.downstream.at(1).from_registry);
+  CHECK_EQ(explain_json(collision), explain_json(reused.explain_at(11, 10)));
+  CHECK(result.parse_tree && &reused.tree() == &*result.parse_tree);
+  const auto recursive = reused.explain_at(7, 21);
+  CHECK_EQ(explain_json(recursive), explain_json(pipeline::explain_at(result, 7, 21)));
 
   const auto json = explain_json(merged);
   for (const auto field : {"query", "token", "syntax_path", "ast_path", "symbol", "reference",
@@ -304,6 +316,8 @@ TEST_CASE("按位置讲解：错误程序保留事件路径和目录说明") {
   }
 
   const auto second = p5_test::compile_events(immutable, kImmutableEvents, Profile::Advanced);
+  CHECK_EQ(second.failed_bindings.size(), std::size_t{1});
+  CHECK_EQ(second.failed_bindings[0].code, diag_code::kNotWritable);
   const auto rejected = pipeline::explain_at(second, 3, 12);
   CHECK(!second.module && rejected.token && rejected.symbol && !rejected.reference);
   CHECK(!rejected.syntax_path.empty());

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -29,6 +30,13 @@ struct Reference {
   RefUse use = RefUse::Read;
   std::int32_t level_diff = 0;
   ProvId prov = kNoProv;
+};
+
+struct FailedBinding {
+  SymId sym;
+  SourceRange range;
+  RefUse use;
+  DiagCode code;
 };
 
 struct XrefEntry {
@@ -66,6 +74,7 @@ class SymbolTable {
   bool hidden(SymId id) const;
   std::vector<Symbol> symbols() const;
   std::vector<XrefEntry> xref() const;
+  std::span<const FailedBinding> failed_bindings() const noexcept { return failed_bindings_; }
 
  private:
   struct Record {
@@ -101,6 +110,7 @@ class SymbolTable {
   DiagSink& diagnostics_;
   std::vector<Record> archive_;
   std::vector<Scope> scopes_;
+  std::vector<FailedBinding> failed_bindings_;
 };
 
 }  // namespace pl0

@@ -1,3 +1,4 @@
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -458,6 +459,16 @@ TEST_CASE("语义：S03 S04 S05 S06 校验用途和实参数量，失败计 refe
   check_binding(t.resolve_call(p, 1, site(14)), proc, 0);
   t.end_program();
   CHECK_EQ(s.diags.items.size(), 6U);
+  const auto failed = t.failed_bindings();
+  const std::array expected_symbols{constant, proc, var, proc, proc, proc};
+  const std::array expected_uses{U::Write, U::Write, U::Call, U::Read, U::Call, U::Call};
+  CHECK_EQ(failed.size(), expected_symbols.size());
+  for (std::size_t i = 0; i < failed.size() && i < expected_symbols.size(); ++i) {
+    CHECK_EQ(failed[i].sym, expected_symbols[i]);
+    CHECK(failed[i].use == expected_uses[i]);
+    CHECK_EQ(failed[i].range.begin.line, static_cast<std::uint32_t>(6 + i));
+    CHECK_EQ(failed[i].code, s.diags.items.at(i).code);
+  }
   if (s.diags.items.size() == 6) {
     const auto& d = s.diags.items;
     expect_diag(d[0], diag_code::kNotWritable, Severity::Error, site(6), "constant",
