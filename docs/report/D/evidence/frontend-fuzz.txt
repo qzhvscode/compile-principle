@@ -1,0 +1,4 @@
+Apple Clang 17, LLVM libFuzzer 17.0.6（从官方源码构建）, ASan + UBSan, fixed seed 20261212
+覆盖入口：严格 PL/0 源文件 → lowerSource → compileIR → 有界执行（512 步、512 个栈单元）。输入上限 4096 字节，初始种子为 examples/*.pl0。
+#10000	DONE   cov: 2367 ft: 5091 corp: 214/24Kb lim: 232 exec/s: 0 rss: 155Mb
+Done 10000 runs in 0 second(s)

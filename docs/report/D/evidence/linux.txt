@@ -1,0 +1,33 @@
+Linux 运行记录（项目只读挂载，断网容器，/tmp 中 Release 构建）
+NAME="openEuler"
+VERSION="24.03 (LTS-SP4)"
+aarch64
+g++ (GCC) 12.3.1 (openEuler 12.3.1-110.oe2403sp4)
+cmake -S /src -B /tmp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/build -j 4
+ctest --test-dir /tmp/build --output-on-failure
+[ 11%] Building CXX object CMakeFiles/pl0_backend.dir/src/backend.cpp.o
+[ 22%] Building CXX object CMakeFiles/pl0_backend.dir/src/source.cpp.o
+[ 33%] Building CXX object CMakeFiles/pl0_backend.dir/src/vm.cpp.o
+[ 44%] Building CXX object CMakeFiles/pl0_backend.dir/src/targets.cpp.o
+[ 55%] Linking CXX static library libpl0_backend.a
+[ 55%] Built target pl0_backend
+[ 66%] Building CXX object CMakeFiles/pl0.dir/src/main.cpp.o
+[ 77%] Building CXX object CMakeFiles/pl0_vm_tests.dir/tests/vm_tests.cpp.o
+[ 88%] Linking CXX executable pl0
+[ 88%] Built target pl0
+[100%] Linking CXX executable pl0_vm_tests
+[100%] Built target pl0_vm_tests
+Internal ctest changing into directory: /tmp/build
+Test project /tmp/build
+    Start 1: vm
+1/2 Test #1: vm ...............................   Passed    0.00 sec
+    Start 2: compliance
+2/2 Test #2: compliance .......................   Passed    0.13 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.13 sec
+VM: 113 checks passed
+PASS 90 CLI checks (includes 36 exact P-code instructions, recursive frames and 80 arithmetic expressions per batch)
+{"output":[6],"steps":55,"calls":3,"linkHops":7,"peakStack":19}

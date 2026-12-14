@@ -14,3 +14,5 @@
 - 本模块对外接口写在 `include/pl0/` 中（新增公共头文件要在 PR 里说明），模块内部头文件留在本目录。
 - 单元测试写在 `tests/unit/test_wasm.cpp`，端到端用例放 `tests/cases/`。
 - 用到的课件算法在代码注释里标出“课件第 x 章 Sxx”，方便报告和答辩对照。
+
+`emit_wasm.cpp` 同时输出 WAT 和 Wasm 二进制。浏览器与 Node 运行方式见 [多目标后端](../../docs/report/D/targets.md)。
