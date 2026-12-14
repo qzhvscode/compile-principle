@@ -73,4 +73,15 @@
 | `target` | backpatch 的目标下标，其余为 null |
 | `changes` | backpatch 每项为 `{index, before, after}`，before/after 为 quad 操作数对象，分别为 None 与 QuadIndex。其他操作为空数组 |
 
-`cfg`、`dag`、`pcode`、`trace`、`diagnostics` 与独立 `prov` 视图留待相应契约定义。
+## prov
+
+按 ProvId 升序排列的溯源记录数组。各视图中的非零 `prov` 引用此数组中的记录编号。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `id` | 从 1 连续分配的整数编号 |
+| `stage` | 小写阶段名，取 `source`、`token`、`parse`、`symbol`、`quad`、`opt`、`pcode`、`wasm`、`run` |
+| `range` | 源码区间对象，未登记区间为 null |
+| `parents` | 按首次出现顺序去重的直接父节点编号数组，编号均小于本记录编号。无父节点为 [] |
+
+`cfg`、`dag`、`pcode`、`trace` 与 `diagnostics` 视图留待相应契约定义。

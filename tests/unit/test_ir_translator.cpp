@@ -90,6 +90,25 @@ class EventScript {
     if (!stack.empty()) throw std::logic_error("脚本的产生式未退出");
   }
 
+  std::vector<ProvId> seed_tokens(explain::ProvRegistry& registry, std::size_t count) {
+    std::vector<ProvId> ids;
+    for (std::size_t i = 0; i < count; ++i) {
+      auto& token = tokens_.at(i);
+      token.prov = registry.add(Stage::Token, token.range);
+      ids.push_back(token.prov);
+    }
+    return ids;
+  }
+
+  std::size_t token_count() const { return tokens_.size(); }
+
+  void seed_first_action(ProvId id) {
+    const auto action_it = std::ranges::find_if(
+        events_, [](const Event& event) { return event.kind == EventKind::Action; });
+    if (action_it == events_.end()) throw std::logic_error("脚本缺少动作");
+    action_it->prov = id;
+  }
+
   EventScript(const EventScript&) = delete;
   EventScript& operator=(const EventScript&) = delete;
 
@@ -396,7 +415,28 @@ void compare_quads(std::string_view name, const Module& module, const Translator
     }
   }
   CHECK(!t.sources().empty());
-  if (!t.sources().empty()) CHECK_EQ(t.sources().begin()->first, 1U);
+  ProvId expected_id = 1;
+  for (const auto& record : t.registry().records()) CHECK_EQ(record.id, expected_id++);
+  for (const auto& [id, range] : t.sources()) {
+    CHECK(id != kNoProv);
+    CHECK(t.registry().contains(id));
+    if (!t.registry().contains(id)) continue;
+    const auto& record = t.registry().at(id);
+    const bool is_patch = std::ranges::any_of(t.ledger(), [id](const PatchEntry& entry) {
+      return entry.op == PatchOp::Backpatch && entry.prov == id;
+    });
+    CHECK(record.stage == (is_patch ? Stage::Parse : Stage::Quad));
+    CHECK(record.range.has_value());
+    if (!record.range) continue;
+    CHECK_EQ(record.range->file, range.file);
+    CHECK_EQ(record.range->begin.line, range.begin.line);
+    CHECK_EQ(record.range->begin.col, range.begin.col);
+    CHECK_EQ(record.range->begin.offset, range.begin.offset);
+    CHECK_EQ(record.range->end.line, range.end.line);
+    CHECK_EQ(record.range->end.col, range.end.col);
+    CHECK_EQ(record.range->end.offset, range.end.offset);
+    check_prov(t, script, id);
+  }
 }
 
 struct ExpectedPatch {
@@ -776,6 +816,129 @@ TEST_CASE("IR：归档检验构建时的父过程，移动后仍能回填已有�
   CHECK(rejected);
   symbols[3].scope = 1;
   CHECK_EQ(builder.finish_module(symbols).functions.size(), 4U);
+}
+
+bool has_ancestor_at(const explain::ProvRegistry& registry, ProvId id, Stage stage,
+                     std::uint32_t line, std::uint32_t col) {
+  return std::ranges::any_of(registry.ancestors(id), [&](ProvId parent) {
+    const auto& record = registry.at(parent);
+    return record.stage == stage && record.range && record.range->begin.line == line &&
+           record.range->begin.col == col;
+  });
+}
+
+TEST_CASE("翻译溯源：四个 M0 样例每条四元式均可追到 Token，xref 引用已登记") {
+  for (const auto& [name, script_text] :
+       {std::pair{"arithmetic", k_arithmetic}, std::pair{"branch_loop", k_branch_loop},
+        std::pair{"nested_call", k_nested_call}, std::pair{"fact_recursive", k_fact_recursive}}) {
+    Scenario s;
+    EventScript script(s.names, fixture(name, "prog.pl0"), script_text);
+    script.replay(s.translator);
+    auto result = s.translator.finish();
+    CHECK(result.executable && result.module);
+    if (!result.module) continue;
+
+    const auto& registry = s.translator.registry();
+    CHECK(registry.at(1).stage == Stage::Token);
+    for (const auto& f : result.module->functions) {
+      for (const auto& q : f.code) {
+        const auto& record = registry.at(q.prov);
+        CHECK(record.stage == Stage::Quad);
+        CHECK(registry.at(record.parents.front()).stage == Stage::Parse);
+        if (q.op == Q::Enter || q.op == Q::Ret) {
+          CHECK_EQ(record.parents.size(), 2U);
+          CHECK_EQ(record.parents.back(), result.module->symbols.at(f.proc).prov);
+        }
+        CHECK(std::ranges::any_of(registry.ancestors(q.prov), [&](ProvId id) {
+          return registry.at(id).stage == Stage::Token;
+        }));
+        CHECK_EQ(s.translator.sources().at(q.prov).begin.offset, record.range.value().begin.offset);
+      }
+    }
+    for (const auto& row : s.translator.symbols().xref()) {
+      CHECK(registry.at(row.prov).stage == Stage::Symbol);
+      for (const auto& ref : row.references) CHECK(registry.at(ref.prov).stage == Stage::Parse);
+    }
+
+    const auto& code = result.module->functions.front().code;
+    if (std::string_view{name} == "arithmetic") {
+      CHECK(code.at(2).op == Q::Mul);
+      CHECK(code.at(3).op == Q::Add);
+      const auto ancestors = registry.ancestors(code.at(3).prov);
+      CHECK(std::ranges::binary_search(ancestors, code.at(2).prov));
+      CHECK(has_ancestor_at(registry, code.at(3).prov, Stage::Token, 5, 11));  // +
+      CHECK(has_ancestor_at(registry, code.at(3).prov, Stage::Token, 5, 9));   // x
+      CHECK(has_ancestor_at(registry, code.at(3).prov, Stage::Token, 5, 17));  // 3
+    } else if (std::string_view{name} == "fact_recursive") {
+      const auto& comparison = code.at(2);
+      CHECK(comparison.op == Q::JGt);
+      CHECK_EQ(comparison.a1.value, 2);
+      CHECK(comparison.a2.kind == O::Kind::Const);
+      CHECK_EQ(comparison.a2.value, 10);
+      const auto ancestors = registry.ancestors(comparison.prov);
+      CHECK(std::ranges::binary_search(ancestors, result.module->symbols.at(1).prov));
+      CHECK(has_ancestor_at(registry, comparison.prov, Stage::Token, 11, 10));  // max
+    } else if (std::string_view{name} == "branch_loop") {
+      std::size_t patches = 0;
+      for (const auto& item : s.translator.ledger()) {
+        if (item.op != PatchOp::Backpatch) continue;
+        ++patches;
+        const auto& record = registry.at(item.prov);
+        CHECK(record.stage == Stage::Parse);
+        CHECK(registry.at(record.parents.front()).stage == Stage::Parse);
+        for (const auto& change : item.changes) {
+          const auto producer = code.at(change.index).prov;
+          CHECK(std::ranges::find(record.parents, producer) != record.parents.end());
+        }
+      }
+      CHECK_EQ(patches, 5U);
+    }
+  }
+}
+
+TEST_CASE("翻译溯源：外部注册表的词和动作编号得到复用") {
+  NameTable names;
+  CollectedDiags diags;
+  explain::ProvRegistry registry;
+  EventScript script(names, fixture("arithmetic", "prog.pl0"), k_arithmetic);
+  const auto original = script.seed_tokens(registry, 3);
+  const auto event = registry.add(Stage::Parse, std::nullopt, original);
+  script.seed_first_action(event);
+  Translator translator(names, diags, registry);
+  script.replay(translator);
+  const auto result = translator.finish();
+  CHECK(result.executable && result.module);
+  if (!result.module) return;
+  CHECK(&translator.registry() == &registry);
+  CHECK_EQ(std::ranges::count(registry.records(), Stage::Token, &explain::ProvRecord::stage),
+           static_cast<std::ptrdiff_t>(script.token_count()));
+  const auto& decl = registry.at(result.module->symbols.front().prov);
+  CHECK(decl.stage == Stage::Symbol);
+  const auto& begin = registry.at(decl.parents.front());
+  CHECK((begin.parents == std::vector<ProvId>{event, original.at(1)}));
+  ProvId expected = 1;
+  for (const auto& record : registry.records()) CHECK_EQ(record.id, expected++);
+  for (const auto& [id, range] : translator.sources()) {
+    const auto& record = registry.at(id);
+    CHECK(record.stage == Stage::Quad);
+    CHECK_EQ(range.begin.offset, record.range.value().begin.offset);
+  }
+}
+
+TEST_CASE("翻译溯源：中毒后仍登记单词与声明动作，停止登记四元式") {
+  Scenario s;
+  Diag error;
+  error.code = diag_code::kInvalidCharacter;
+  s.translator.diagnostics().report(std::move(error));
+  const auto source = fixture("arithmetic", "prog.pl0");
+  EventScript script(s.names, source, k_arithmetic);
+  script.replay(s.translator);
+  CHECK(!s.translator.finish().executable);
+  const auto records = s.translator.registry().records();
+  CHECK(std::ranges::any_of(records, [](const auto& r) { return r.stage == Stage::Token; }));
+  CHECK(std::ranges::any_of(records, [](const auto& r) { return r.stage == Stage::Parse; }));
+  CHECK(std::ranges::any_of(records, [](const auto& r) { return r.stage == Stage::Symbol; }));
+  CHECK(std::ranges::none_of(records, [](const auto& r) { return r.stage == Stage::Quad; }));
 }
 
 }  // namespace
