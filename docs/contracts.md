@@ -78,7 +78,7 @@
 
 ### 解析引擎接入（草案）
 
-请 @lyk060312 审阅 `pl0::pipeline` 的接入接口。
+接口位于 `include/pl0/parser_engine.hpp` 的 `pl0` 命名空间，请 @lyk060312 审阅接入草案。
 
 ```cpp
 class TokenStream {

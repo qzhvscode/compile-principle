@@ -11,22 +11,13 @@
 #include "../explain/prov_registry.hpp"
 #include "../ir/quad_builder.hpp"
 #include "../sema/symbol_table.hpp"
+#include "pl0/parser_engine.hpp"
 #include "pl0/profile.hpp"
 
 namespace pl0::pipeline {
 
-class TokenStream {
- public:
-  virtual ~TokenStream() = default;
-  virtual Token next() = 0;
-};
-
-/// 契约 §4 草案。引擎保留原始 Token 的范围和溯源号。
-class ParserEngine {
- public:
-  virtual ~ParserEngine() = default;
-  virtual void parse(TokenStream& tokens, EventSink& sink, DiagSink& diags) = 0;
-};
+using pl0::ParserEngine;
+using pl0::TokenStream;
 
 struct CompileOptions {
   Profile profile = Profile::Basic;
@@ -48,6 +39,7 @@ struct CompileResult {
   std::vector<Symbol> symbols;
   std::vector<XrefEntry> xref;
   std::vector<bool> hidden;
+  bool events_recorded = false;
   std::string events_text;
   std::vector<RecordedEvent> recorded_events;
   std::vector<explain::EventViolation> violations;

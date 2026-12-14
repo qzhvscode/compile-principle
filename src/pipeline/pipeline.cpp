@@ -85,6 +85,7 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
     result.hidden.push_back(translator.symbols().hidden(symbol.id));
   }
   if (recorder) {
+    result.events_recorded = true;
     result.events_text = recorder->text();
     result.recorded_events = recorder->events();
   }
