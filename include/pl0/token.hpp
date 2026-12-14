@@ -56,6 +56,9 @@ enum class TokenKind : std::uint8_t {
   Count_
 };
 
+/// 每次编译的词法名字表下标，0 也是有效名字编号。
+using NameId = std::uint32_t;
+
 struct Token {
   TokenKind kind = TokenKind::Eof;
   std::string lexeme;         ///< 原文

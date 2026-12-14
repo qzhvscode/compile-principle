@@ -1,0 +1,8 @@
+program nestedcall;
+var sum
+procedure outer(limit);
+  var k
+  procedure inner(delta);
+    begin sum := sum + delta end
+  begin k := limit; call inner(k) end
+begin sum := 1; call outer(5); write(sum) end
