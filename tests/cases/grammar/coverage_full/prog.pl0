@@ -1,0 +1,13 @@
+program cover;
+const a := 1, b := 2
+var x, y
+procedure p(n); begin x := x + n end;
+procedure q(n); begin y := y + n end
+begin
+  x := 0; y := 0;
+  call p(a); call q(b);
+  x := +x;
+  if x >= y then x := x + 1;
+  if x <> y then y := y + 1;
+  write(x, y)
+end

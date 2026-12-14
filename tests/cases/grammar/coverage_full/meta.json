@@ -1,0 +1,16 @@
+{
+  "title": "产生式覆盖补全：多常量、多过程、<>、>=、一元加号（合规 C02）",
+  "owner": "A",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C02"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n3"
+    }
+  ]
+}

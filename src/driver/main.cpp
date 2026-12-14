@@ -11,6 +11,7 @@
 #include "pl0/version.hpp"
 #include "../grammar/command.hpp"
 #include "../lex/command.hpp"
+#include "../parse/command.hpp"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -40,6 +41,13 @@ int cmd_grammar(std::string_view, const std::vector<std::string>& args) {
 int cmd_dfa(std::string_view, const std::vector<std::string>& args) {
   return pl0::lex::run_dfa_command(args);
 }
+// 产生式覆盖率（C02）与代价最小修复（⑩）放在 src/parse（负责人 A）。
+int cmd_coverage(std::string_view, const std::vector<std::string>& args) {
+  return pl0::parse::run_coverage_command(args);
+}
+int cmd_fix(std::string_view, const std::vector<std::string>& args) {
+  return pl0::parse::run_fix_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--profile=basic|advanced] [--input=3]",
@@ -56,6 +64,9 @@ constexpr Command kCommands[] = {
     {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", cmd_grammar},
     {"dfa",     "pl0 dfa [--spec|--nfa|--dfa|--min-dfa|--equiv|--scan <文件>] [--break=<改错名>]",
                 "词法 DFA：正规式→NFA→最小 DFA、等价性判定与表驱动扫描", "A", "M4", cmd_dfa},
+    {"coverage","pl0 coverage <文件.pl0>... [--all]", "产生式覆盖率（合规 C02 的证据）", "A", "M2", cmd_coverage},
+    {"fix",     "pl0 fix <文件.pl0> [--limit=3] [--window=3] [--max-cost=2]",
+                "代价最小的语法错误修复建议（独创点⑩）", "A", "M4", cmd_fix},
     {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", run_backend_command},
     {"session", "pl0 session <file> [--input=3]", "调试适配器 JSON 会话", "D", "M5", run_backend_command},
     {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", run_backend_command},
