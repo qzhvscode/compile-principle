@@ -47,6 +47,7 @@ struct DownstreamRecord {
   std::string text;
   ProvId quad_prov = kNoProv;
   std::optional<std::uint32_t> line;
+  bool from_registry = false;
 };
 
 struct ExplainInputs {
@@ -83,6 +84,23 @@ struct ExplainReport {
   std::vector<DownstreamRecord> downstream;
   std::vector<Diag> diags;
   std::vector<std::string> notes;
+};
+
+/// 保留 inputs 的只读引用。查询期间其引用的数据必须保持不变。
+class ExplainIndex {
+ public:
+  explicit ExplainIndex(ExplainInputs inputs);
+  ExplainReport explain_at(std::uint32_t file, std::uint32_t line, std::uint32_t col) const;
+
+ private:
+  std::vector<ProvId> roots(std::span<const ProvId> seeds) const;
+  struct IndexedQuad {
+    QuadFact fact;
+    std::optional<SourceRange> range;
+  };
+  ExplainInputs inputs_;
+  std::vector<IndexedQuad> quads_;
+  std::vector<std::vector<ProvId>> edges_;
 };
 
 ExplainReport explain_at(const ExplainInputs& inputs, std::uint32_t file,

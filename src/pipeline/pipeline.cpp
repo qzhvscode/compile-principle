@@ -96,7 +96,10 @@ bool attribute_owner(const explain::ParseTree& tree, const explain::ParseNode& n
 // 归约图与事件流分别生成节点编号。导出前核对，避免把属性挂到无关节点。
 void validate_attribute_alignment(CompileResult& result) {
   if (!result.attribute_graph) return;
-  const auto tree = explain::build_parse_tree(result.recorded_events, result.tokens);
+  if (!result.parse_tree) {
+    result.parse_tree = explain::build_parse_tree(result.recorded_events, result.tokens);
+  }
+  const auto& tree = *result.parse_tree;
   for (const auto& attr : result.attribute_graph->attributes()) {
     if (attr.node < tree.size() && attribute_owner(tree, tree[attr.node], attr.name)) continue;
     const auto detail = attr.node >= tree.size() ? "超出分析树范围" : "与分析树节点种类或规则不匹配";
@@ -161,6 +164,8 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
   result.ledger = translator.ledger();
   result.symbols = translator.symbols().symbols();
   result.xref = translator.symbols().xref();
+  const auto failures = translator.symbols().failed_bindings();
+  result.failed_bindings.assign(failures.begin(), failures.end());
   result.hidden.reserve(result.symbols.size());
   for (const auto& symbol : result.symbols) {
     result.hidden.push_back(translator.symbols().hidden(symbol.id));

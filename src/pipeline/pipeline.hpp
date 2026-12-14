@@ -38,6 +38,7 @@ struct CompileResult {
   std::vector<ir::PatchEntry> ledger;
   std::vector<Symbol> symbols;
   std::vector<XrefEntry> xref;
+  std::vector<FailedBinding> failed_bindings;
   std::vector<bool> hidden;
   bool events_recorded = false;
   std::string events_text;
@@ -48,6 +49,7 @@ struct CompileResult {
   std::vector<ir::PatchEntry> bottom_up_ledger;
   std::vector<ir::Reduction> reductions;
   std::optional<explain::AttributeGraph> attribute_graph;
+  std::optional<explain::ParseTree> parse_tree;
 };
 
 /// 两条路径均有产物时回填对拍标志，差异写入 violations。

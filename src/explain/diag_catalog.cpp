@@ -91,6 +91,7 @@ constexpr DiagCatalogEntry kEntries[] = {
      R"doc(栈式机运行失败，附 PC、源码行与具体原因)doc", R"doc([除零负例](../tests/cases/errors/vm_div_zero))doc",
      "查看失败指令的 PC 和源码行，按具体原因检查操作数、输入及栈状态。"},
 };
+static_assert(std::ranges::is_sorted(kEntries, {}, &DiagCatalogEntry::code));
 
 }  // namespace
 
