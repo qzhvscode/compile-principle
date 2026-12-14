@@ -87,15 +87,26 @@ std::string dump_json(const CompileResult& result, std::span<const std::string_v
     if (view == "events") {
       if (!result.events_recorded) throw std::invalid_argument("events 需要开启 record_events");
       write_events(out, result.recorded_events);
-    } else if (view == "parse_tree" || view == "ast") {
+    } else if (view == "parse_tree" || view == "ast" || view == "annotated_tree" ||
+               view == "attribute_graph") {
+      const bool attributes = view == "annotated_tree" || view == "attribute_graph";
+      if (attributes && result.profile != Profile::Advanced) {
+        throw std::invalid_argument(std::string(view) + " 需要 advanced 档位");
+      }
       if (!result.events_recorded) {
         throw std::invalid_argument(std::string(view) + " 需要开启 record_events");
       }
       if (!tree) tree = explain::build_parse_tree(result.recorded_events, result.tokens);
       if (view == "parse_tree")
         out << explain::parse_tree_json(*tree);
-      else
+      else if (view == "ast")
         out << explain::ast_json(explain::build_ast(*tree, name_bindings(result)));
+      else if (tree->empty() || !result.attribute_graph)
+        out << "[]";
+      else if (view == "annotated_tree")
+        out << explain::annotated_tree_json(*tree, *result.attribute_graph);
+      else
+        out << explain::attribute_graph_json(*result.attribute_graph);
     } else if (view == "symtab")
       out << sema::symtab_json(result.symbols, result.hidden);
     else if (view == "xref")

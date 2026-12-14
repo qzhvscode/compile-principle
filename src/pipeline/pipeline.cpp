@@ -76,7 +76,8 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
   std::optional<ir::BottomUpTranslator> bottom_up;
   std::optional<explain::TeeEventSink> parallel;
   if (options.profile == Profile::Advanced) {
-    bottom_up.emplace(names);
+    if (options.record_events) result.attribute_graph.emplace();
+    bottom_up.emplace(names, result.attribute_graph ? &*result.attribute_graph : nullptr);
     parallel.emplace(*sink, *bottom_up);
     sink = &*parallel;
   }
@@ -111,8 +112,10 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
     result.recorded_events = recorder->events();
   }
   if (validator) result.violations = validator->finish();
+  bool bottom_up_finished = false;
   if (bottom_up && result.module) {
     if (const auto reduced = bottom_up->finish(); reduced) {
+      bottom_up_finished = true;
       record_ir_comparison(result, *reduced);
       result.bottom_up_ledger = bottom_up->ledger();
       result.reductions = bottom_up->reductions();
@@ -121,6 +124,7 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
       result.violations.insert(result.violations.end(), problems.begin(), problems.end());
     }
   }
+  if (!bottom_up_finished) result.attribute_graph.reset();
   return result;
 }
 

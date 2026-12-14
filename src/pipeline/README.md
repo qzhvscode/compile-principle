@@ -7,3 +7,7 @@
 四份 M0 `expected-dump.json` 由测试引擎读入手算事件基准，结合真实扫描和转译生成，供工作台对照。
 
 基准内的 `prov` 只作为同一次编译内部的关联键。工作台应按此关联，具体编号随登记顺序变化，届时需要统一重新生成静态基准。
+
+录制事件时，两个档位均可请求 `parse_tree` 与 `ast`。`CompileResult::tokens` 保存扫描序列以关联叶子，`tokens` 视图仍由 A 提供。AST 的名字绑定由符号声明区间和成功引用的区间提供。
+
+`advanced` 且录制事件时还可请求 `annotated_tree` 与 `attribute_graph`。属性实例号按归约计算顺序分配，回填边携带 `backpatch_bottom_up` 的操作序号。语法树和属性图有独立 DOT 导出，可用于报告作图。

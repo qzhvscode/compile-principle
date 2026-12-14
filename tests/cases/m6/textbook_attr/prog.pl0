@@ -1,0 +1,3 @@
+program t;
+var a, b, c
+begin a := 3 * 5 + 4; write(a) end

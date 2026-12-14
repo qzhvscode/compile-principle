@@ -25,7 +25,7 @@ using namespace std::string_view_literals;
 constexpr std::array kWebViews{"symtab"sv, "xref"sv, "quad"sv, "backpatch"sv};
 constexpr std::array kAllViews{"events"sv, "symtab"sv, "xref"sv, "quad"sv, "backpatch"sv, "prov"sv};
 constexpr std::array kCommonViews{"events"sv, "symtab"sv, "xref"sv, "quad"sv, "backpatch"sv, "prov"sv,
-                                  "postfix"sv, "triples"sv, "indirect_triples"sv};
+                                  "postfix"sv, "triples"sv, "indirect_triples"sv, "parse_tree"sv, "ast"sv};
 constexpr std::array kAdvancedViews{"backpatch_bottom_up"sv, "reductions"sv};
 
 std::filesystem::path fixture(std::string_view name, std::string_view file) {
