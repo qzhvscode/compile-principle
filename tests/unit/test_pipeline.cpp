@@ -16,6 +16,10 @@
 #include "../../src/vm/vm.hpp"
 #include "check.hpp"
 
+namespace pl0::pipeline {
+void validate_attribute_alignment(CompileResult& result);
+}
+
 namespace {
 
 using namespace pl0;
@@ -301,6 +305,25 @@ TEST_CASE("管线：双路径差异定位首条四元式或符号") {
   reduced.symbols.at(1).offset += 1;
   record_ir_comparison(result, reduced);
   CHECK(result.violations.back().message.find("符号 s1 (x)") != std::string::npos);
+}
+
+TEST_CASE("管线：运行时核对属性节点的编号及规则") {
+  const auto source = read("branch_loop", "prog.pl0");
+  BaselineParser parser(read("branch_loop", "expected-events.txt"));
+  for (const bool out_of_range : {false, true}) {
+    auto result = compile_source(source, parser, {.profile = Profile::Advanced, .record_events = true});
+    CHECK(result.attribute_graph && result.violations.empty());
+    if (!result.attribute_graph) continue;
+    const auto tree = explain::build_parse_tree(result.recorded_events, result.tokens);
+    result.attribute_graph->add(out_of_range ? tree.size() : 0, "offset", "3");
+    validate_attribute_alignment(result);
+    CHECK(!result.attribute_graph);
+    CHECK_EQ(result.violations.size(), std::size_t{1});
+    if (!result.violations.empty()) {
+      const auto& message = result.violations.back().message;
+      CHECK(message.find(out_of_range ? "超出分析树范围" : "规则不匹配") != std::string::npos);
+    }
+  }
 }
 
 class SkippingParser final : public ParserEngine {

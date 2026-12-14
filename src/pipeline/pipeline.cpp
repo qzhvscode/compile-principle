@@ -1,5 +1,7 @@
 #include "pipeline.hpp"
 
+#include <algorithm>
+#include <initializer_list>
 #include <unordered_map>
 #include <utility>
 
@@ -47,7 +49,64 @@ class CollectedDiags final : public DiagSink {
   std::vector<Diag>& diags_;
 };
 
+bool attribute_owner(const explain::ParseTree& tree, const explain::ParseNode& node,
+                     std::string_view name) {
+  using P = explain::ParseKind;
+  using N = NontermId;
+  using A = ActionId;
+  const auto has_rule = [&](std::initializer_list<N> rules) {
+    return node.kind == P::Rule && std::ranges::find(rules, node.rule) != rules.end();
+  };
+  const auto has_action = [&](std::initializer_list<A> actions) {
+    return node.kind == P::Marker && std::ranges::find(actions, node.action) != actions.end();
+  };
+  if (name == "offset") return has_rule({N::VarItem, N::VarTail, N::FormalItem, N::FormalTail});
+  if (name == "inh") return has_rule({N::AddTail, N::MulTail});
+  if (name == "place") {
+    return has_rule({N::Exp, N::Term, N::Factor, N::AddTail, N::MulTail, N::ActualItem, N::Condition}) ||
+           has_action({A::ApplySign, A::Additive, A::Multiplicative});
+  }
+  if (name == "op") {
+    const auto is_operator_rule = [](N rule) {
+      return rule == N::SignOpt || rule == N::RelOp || rule == N::AddOp || rule == N::MulOp;
+    };
+    return (node.kind == P::Rule && is_operator_rule(node.rule)) ||
+           (node.kind == P::Token && node.parent && is_operator_rule(tree.at(*node.parent).rule));
+  }
+  if (name == "lexeme") {
+    return node.kind == P::Token &&
+           (node.token_kind == TokenKind::Ident || node.token_kind == TokenKind::Integer);
+  }
+  if (name == "truelist" || name == "falselist") return has_rule({N::Condition});
+  if (name == "first") return has_rule({N::StatementTail});
+  if (name == "nextlist") return has_rule({N::Block, N::Body, N::Statement, N::StatementTail, N::ElseOpt});
+  if (name == "N.nextlist") return has_rule({N::ElseOpt}) || has_action({A::IfElse});
+  if (name == "M.quad") {
+    return has_rule({N::ElseOpt, N::Statement, N::ProcItem, N::Prog, N::Body, N::StatementTail}) ||
+           has_action({A::IfElse, A::IfThen, A::WhileHead, A::WhileDo}) ||
+           (node.kind == P::Token && node.token_kind == TokenKind::Semicolon && node.parent &&
+            tree.at(*node.parent).rule == N::StatementTail);
+  }
+  return name.starts_with("patched.") &&
+         has_rule({N::Statement, N::StatementTail, N::Body, N::ProcItem, N::Prog});
+}
+
 }  // namespace
+
+// 归约图与事件流分别生成节点编号。导出前核对，避免把属性挂到无关节点。
+void validate_attribute_alignment(CompileResult& result) {
+  if (!result.attribute_graph) return;
+  const auto tree = explain::build_parse_tree(result.recorded_events, result.tokens);
+  for (const auto& attr : result.attribute_graph->attributes()) {
+    if (attr.node < tree.size() && attribute_owner(tree, tree[attr.node], attr.name)) continue;
+    const auto detail = attr.node >= tree.size() ? "超出分析树范围" : "与分析树节点种类或规则不匹配";
+    const auto range = attr.node < tree.size() ? tree[attr.node].range : SourceRange{};
+    result.violations.push_back({result.recorded_events.size(), range,
+                                 "属性图节点 " + std::to_string(attr.node) + " 的 " + attr.name + detail});
+    result.attribute_graph.reset();
+    return;
+  }
+}
 
 void record_ir_comparison(CompileResult& result, const Module& reduced) {
   result.bottom_up_equal = false;
@@ -125,6 +184,7 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
     }
   }
   if (!bottom_up_finished) result.attribute_graph.reset();
+  validate_attribute_alignment(result);
   return result;
 }
 
