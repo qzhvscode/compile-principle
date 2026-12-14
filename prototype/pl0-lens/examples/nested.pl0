@@ -1,0 +1,11 @@
+program demo;
+var n,sum
+procedure accumulate(k);
+  procedure add();
+  begin sum := sum + k end
+  begin
+    while k > 0 do begin call add; k := k - 1 end
+  end
+begin
+  read(n); sum := 0; call accumulate(n); write(sum)
+end
