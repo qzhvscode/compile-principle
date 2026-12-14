@@ -522,6 +522,28 @@ TEST_CASE("语义：S03 S04 S05 S06 校验用途和实参数量，失败计 refe
   CHECK_EQ(call_var.table.symbol(x_id).use.references, 1U);
   CHECK_EQ(call_var.table.symbol(x_id).use.calls, 0U);
   CHECK(call_var.table.xref().at(0).references.empty());
+
+  // procedure p(a) 仅被外部 call p（缺实参 S06）调用时，仅得 [E3006]，不再附带多余 E3008。
+  Scenario bad_argc;
+  const auto p_name = bad_argc.name("p");
+  const auto a_name = bad_argc.name("a");
+  bad_argc.table.begin_program(bad_argc.name("demo"), site(1));
+  const auto p_id = bad_argc.table.begin_proc(p_name, site(2));
+  const auto a_id = bad_argc.table.declare_param(a_name, site(2, 12));
+  bad_argc.table.block_ready();
+  check_binding(bad_argc.table.resolve(a_name, U::Read, site(3)), a_id, 0);
+  bad_argc.table.end_proc();
+  bad_argc.table.block_ready();
+  CHECK(!bad_argc.table.resolve_call(p_name, 0, site(4)));
+  bad_argc.table.end_program();
+  CHECK_EQ(bad_argc.diags.items.size(), 1U);
+  if (bad_argc.diags.items.size() == 1) {
+    expect_diag(bad_argc.diags.items[0], diag_code::kArgumentMismatch, Severity::Error, site(4),
+                "需要 1 个实参，收到 0 个", "声明在第 2 行第 1 列");
+  }
+  CHECK_EQ(bad_argc.table.symbol(p_id).use.calls, 0U);
+  CHECK_EQ(bad_argc.table.symbol(p_id).use.references, 1U);
+  CHECK(bad_argc.table.xref().at(0).references.empty());
 }
 
 TEST_CASE("语义：S01 拼写建议按长度阈值与唯一最近候选选择，不级联检查用途") {
@@ -615,6 +637,37 @@ TEST_CASE("语义：S08 分类报告，仅自递归过程不计入外部调用�
   if (rows.size() == 7) {
     check_xref(t, rows[0], {});
     check_xref(t, rows[6], {{site(8), U::Call, 1}});
+  }
+
+  // 嵌套子过程调用外层过程 p：属于 p 自身过程体内部调用，p 未被外部调用仍报 E3008。
+  Scenario nested;
+  auto& nt = nested.table;
+  const auto outer_name = nested.name("p");
+  const auto inner_name = nested.name("inner");
+  nt.begin_program(nested.name("demo"), site(1));
+  const auto outer_id = nt.begin_proc(outer_name, site(2));
+  const auto inner_id = nt.begin_proc(inner_name, site(3));
+  nt.block_ready();
+  check_binding(nt.resolve_call(outer_name, 0, site(4)), outer_id, 2);
+  nt.end_proc();
+  nt.block_ready();
+  check_binding(nt.resolve_call(inner_name, 0, site(5)), inner_id, 0);
+  nt.end_proc();
+  nt.block_ready();
+  nt.end_program();
+  CHECK_EQ(nt.symbol(inner_id).use.calls, 1U);
+  CHECK_EQ(nt.symbol(outer_id).use.calls, 0U);
+  CHECK_EQ(nt.symbol(outer_id).use.references, 1U);
+  CHECK_EQ(nested.diags.items.size(), 1U);
+  if (nested.diags.items.size() == 1) {
+    expect_diag(nested.diags.items[0], diag_code::kUnusedDeclaration, Severity::Warning, site(2),
+                "从未被调用");
+  }
+  const auto nested_rows = nt.xref();
+  CHECK_EQ(nested_rows.size(), 2U);
+  if (nested_rows.size() == 2) {
+    check_xref(nt, nested_rows[0], {{site(4), U::Call, 2}});
+    check_xref(nt, nested_rows[1], {{site(5), U::Call, 0}});
   }
 }
 
