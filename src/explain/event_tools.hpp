@@ -11,7 +11,7 @@
 
 #include "pl0/event.hpp"
 
-namespace pl0::ir {
+namespace pl0::explain {
 
 /// 契约 §4：回调内格式化事件，文本使用经典 locale 与 LF。
 class EventRecorder final : public EventSink {
@@ -113,4 +113,4 @@ class EventValidator final : public EventSink {
   bool finished_ = false;
 };
 
-}  // namespace pl0::ir
+}  // namespace pl0::explain

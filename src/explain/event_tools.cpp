@@ -8,7 +8,7 @@
 #include "../lex/lexer.hpp"
 #include "../lex/name_table.hpp"
 
-namespace pl0::ir {
+namespace pl0::explain {
 namespace {
 
 using E = EventKind;
@@ -209,6 +209,11 @@ void EventRecorder::on_event(const Event& event) {
       break;
     case E::Error:
       text_ << "ERROR ";
+      if (event.id != 0)
+        text_ << event.id;
+      else
+        text_ << '-';
+      text_ << ' ';
       print_range(text_, event.range);
       break;
     default: text_ << "UNKNOWN " << static_cast<unsigned>(event.kind); break;
@@ -428,4 +433,4 @@ const std::vector<EventViolation>& EventValidator::finish() {
   return violations_;
 }
 
-}  // namespace pl0::ir
+}  // namespace pl0::explain
