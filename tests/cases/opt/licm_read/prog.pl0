@@ -1,0 +1,14 @@
+program readloop;
+var n, i, x, s
+begin
+  read(n);
+  s := 0;
+  i := 0;
+  while i < n do
+  begin
+    read(x);
+    s := s + x * 2;
+    i := i + 1
+  end;
+  write(s)
+end

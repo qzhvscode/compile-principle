@@ -1,0 +1,28 @@
+{
+  "title": "必须拒绝：课件 S21 代码外提条件 2（循环中 i 还有别的定值）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "20 22",
+      "output": "3"
+    },
+    {
+      "input": "19 22",
+      "output": "2"
+    },
+    {
+      "input": "30 25",
+      "output": "3"
+    }
+  ]
+}

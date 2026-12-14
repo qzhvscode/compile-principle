@@ -1,0 +1,7 @@
+program readkill;
+var x
+begin
+  x := 5;
+  read(x);
+  write(x + 1)
+end

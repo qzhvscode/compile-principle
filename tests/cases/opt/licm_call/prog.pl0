@@ -1,0 +1,19 @@
+program loopcall;
+var a, s, i, x
+procedure bump();
+begin
+  a := a + 1
+end
+begin
+  read(a);
+  s := 0;
+  i := 0;
+  while i < 3 do
+  begin
+    x := 5;
+    call bump;
+    s := s + x + a * 2;
+    i := i + 1
+  end;
+  write(s, a)
+end

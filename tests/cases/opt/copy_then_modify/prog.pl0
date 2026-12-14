@@ -1,0 +1,9 @@
+program copymod;
+var a, b, c
+begin
+  read(a);
+  b := a;
+  c := b;
+  a := a + 100;
+  write(b + c, a, b)
+end

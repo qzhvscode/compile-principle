@@ -1,0 +1,16 @@
+program nestedkill;
+procedure outer();
+  var v, w
+  procedure inner();
+  begin
+    v := v * 2
+  end
+begin
+  v := 7;
+  w := v + 1;
+  call inner;
+  write(v, v + 1, w)
+end
+begin
+  call outer
+end

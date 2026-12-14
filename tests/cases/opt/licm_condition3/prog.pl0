@@ -1,0 +1,20 @@
+program cond3;
+var i, x, y, j, a, go
+begin
+  read(x, y);
+  i := 1;
+  go := 1;
+  while go = 1 do
+  begin
+    if x < y then
+    begin
+      a := i + 1;
+      x := x + 1
+    end;
+    i := 2;
+    y := y - 1;
+    if y <= 0 then go := 0
+  end;
+  j := a;
+  write(j)
+end

@@ -1,0 +1,20 @@
+{
+  "title": "能做：常量条件的分支和循环在 -O2 删除",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "5\n6"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+program cond1;
+var i, x, y, j, go
+begin
+  read(x, y);
+  i := 1;
+  go := 1;
+  while go = 1 do
+  begin
+    if x < y then
+    begin
+      i := 2;
+      x := x + 1
+    end;
+    y := y - 1;
+    if y <= 20 then go := 0
+  end;
+  j := i;
+  write(j)
+end

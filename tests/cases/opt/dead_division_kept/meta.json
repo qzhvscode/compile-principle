@@ -1,0 +1,23 @@
+{
+  "title": "必须拒绝：结果无用但除数为 0 的除法不能当无用赋值删掉",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}

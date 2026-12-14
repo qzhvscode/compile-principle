@@ -1,0 +1,28 @@
+{
+  "title": "能做：while 条件里的 n * 2 每轮都一样，外提到循环前",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "3",
+      "output": "6"
+    },
+    {
+      "input": "0",
+      "output": "0"
+    },
+    {
+      "input": "-2",
+      "output": "0"
+    }
+  ]
+}

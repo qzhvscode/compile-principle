@@ -1,0 +1,20 @@
+{
+  "title": "合并已知量必须按 32 位回绕",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "-2147483648\n0\n-2147483648\n-2147483648"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "能做：连续覆盖的赋值是无用赋值",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "2"
+    }
+  ]
+}

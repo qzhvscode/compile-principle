@@ -1,0 +1,20 @@
+{
+  "title": "必须拒绝：a 被重新赋值后 a + b 不能沿用",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "1 2",
+      "output": "3\n12"
+    }
+  ]
+}

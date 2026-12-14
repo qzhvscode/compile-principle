@@ -1,0 +1,23 @@
+{
+  "title": "必须拒绝：常量除以 0 不能在编译期合并，运行到这里才报错",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}

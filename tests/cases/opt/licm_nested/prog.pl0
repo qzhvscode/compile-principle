@@ -1,0 +1,18 @@
+program nestinv;
+var a, b, i, j, s
+begin
+  read(a, b);
+  s := 0;
+  i := 0;
+  while i < 3 do
+  begin
+    j := 0;
+    while j < 4 do
+    begin
+      s := s + a * b;
+      j := j + 1
+    end;
+    i := i + 1
+  end;
+  write(s)
+end

@@ -1,0 +1,24 @@
+{
+  "title": "必须拒绝：read 之后 x 的已知值 5 作废",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "41",
+      "output": "42"
+    },
+    {
+      "input": "-1",
+      "output": "0"
+    }
+  ]
+}

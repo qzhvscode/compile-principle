@@ -1,0 +1,20 @@
+{
+  "title": "必须拒绝：call 可能改写 a，之后的 a + b 要重新计算",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "1 2",
+      "output": "3\n103"
+    }
+  ]
+}

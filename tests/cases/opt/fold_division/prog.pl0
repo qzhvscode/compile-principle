@@ -1,0 +1,4 @@
+program folddiv;
+begin
+  write(-7 / 2, 7 / (0 - 2), (0 - 7) / (0 - 2), (0 - 7) - (0 - 7) / 2 * 2)
+end

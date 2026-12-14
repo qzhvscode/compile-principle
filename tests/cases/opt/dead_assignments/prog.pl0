@@ -1,0 +1,9 @@
+program deadstore;
+var x, y
+begin
+  x := 1;
+  x := 2;
+  y := x;
+  x := 3;
+  write(y)
+end

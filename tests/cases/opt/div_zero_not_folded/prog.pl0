@@ -1,0 +1,5 @@
+program divzero;
+begin
+  write(1);
+  write(5 / 0)
+end

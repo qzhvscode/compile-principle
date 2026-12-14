@@ -1,0 +1,24 @@
+{
+  "title": "能做：删除公共子表达式 a + b",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O1"
+  ],
+  "runs": [
+    {
+      "input": "2 3",
+      "output": "25\n4\n120"
+    },
+    {
+      "input": "-4 1",
+      "output": "9\n-4\n-24"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "必须拒绝：b := a 之后 a 改了，b 不能再用 a 代替",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "3",
+      "output": "6\n103\n3"
+    }
+  ]
+}

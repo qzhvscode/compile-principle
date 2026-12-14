@@ -1,0 +1,24 @@
+{
+  "title": "必须拒绝：循环可能一次都不执行，x := a * 2 不能整条外提（x 要保持 -1）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "5 3",
+      "output": "10"
+    },
+    {
+      "input": "5 0",
+      "output": "-1"
+    }
+  ]
+}

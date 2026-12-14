@@ -1,0 +1,13 @@
+program zeroiter;
+var a, n, i, x
+begin
+  read(a, n);
+  x := -1;
+  i := 0;
+  while i < n do
+  begin
+    x := a * 2;
+    i := i + 1
+  end;
+  write(x)
+end

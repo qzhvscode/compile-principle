@@ -1,0 +1,21 @@
+{
+  "title": "必须拒绝：嵌套过程能改调用者的局部量，call 后 v 的已知值 7 作废",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21",
+    "C11"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "14\n15\n8"
+    }
+  ]
+}

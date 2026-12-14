@@ -1,0 +1,9 @@
+program constbranch;
+const debug := 0
+var x
+begin
+  x := 5;
+  if debug = 1 then write(999) else write(x);
+  while debug > 0 do write(998);
+  write(x + 1)
+end
