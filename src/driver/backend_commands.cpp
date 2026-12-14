@@ -1,20 +1,27 @@
 #include "backend_commands.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
-#include <set>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 #include "../backend/backend.hpp"
+#include "../backend/module.hpp"
+#include "../backend/strict_parser.hpp"
 #include "../backend/strict_source.hpp"
 #include "../backend/targets.hpp"
+#include "../explain/json_text.hpp"
+#include "../pipeline/dump_json.hpp"
 #include "../vm/vm.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -34,18 +41,8 @@ fs::path input_path(const string& path) {
   return fs::path(std::u8string(path.begin(), path.end()));
 }
 string quote(std::string_view s) {
-  std::ostringstream out;
-  out << '"';
-  const char hex[] = "0123456789abcdef";
-  for (unsigned char c : s) {
-    if (c == '"' || c == '\\')
-      out << '\\' << c;
-    else if (c < 32)
-      out << "\\u00" << hex[c / 16] << hex[c % 16];
-    else
-      out << c;
-  }
-  out << '"';
+  auto out = pl0::explain::json_text::stream();
+  pl0::explain::json_text::write_string(out, s);
   return out.str();
 }
 string numbers(const std::vector<int>& ns) {
@@ -145,6 +142,8 @@ void session(const Program& p, VM& vm, bool interactive) {
 }
 struct Options {
   string input, file, what = "pcode", target = "pcode", output, rules;
+  std::optional<pl0::Profile> profile;
+  bool rd = false;
   bool json = false, trace = false, opt = false, lift = false, haveInput = false, delegated = false;
   VMOptions vm;
 };
@@ -172,7 +171,10 @@ Options options(const std::vector<string>& args) {
       o.target = s.substr(9);
     else if (s.starts_with("--what="))
       o.what = s.substr(7);
-    else if (s.starts_with("--rules="))
+    else if (s.starts_with("--profile=")) {
+      o.profile = pl0::parse_profile(s.substr(10));
+      if (!o.profile) throw std::runtime_error("--profile 取 basic 或 advanced");
+    } else if (s.starts_with("--rules="))
       o.rules = s.substr(8);
     else if (s.starts_with("--input=")) {
       o.input = s.substr(8);
@@ -185,6 +187,7 @@ Options options(const std::vector<string>& args) {
     else if (s.starts_with("--max-inputs="))
       o.vm.maxInputs = asInt(s.substr(13));
     else if (s == "--parser=rd") {
+      o.rd = true;
     } else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
       o.delegated = true;
     else if (!s.empty() && s[0] != '-' && o.file.empty())
@@ -213,41 +216,162 @@ bool enableColor() {
   return std::getenv("NO_COLOR") == nullptr;
 #endif
 }
+void write_output(const Options& o, const string& contents) {
+  if (o.output.empty()) {
+    std::cout << contents;
+    return;
+  }
+  const auto path = input_path(o.output);
+  if (fs::exists(path) && fs::equivalent(path, input_path(o.file)))
+    throw std::runtime_error("output would overwrite input");
+  std::ofstream out(path, std::ios::binary);
+  out << contents;
+  out.close();
+  if (!out) throw std::runtime_error("output write failed");
+}
+
+void report_diags(const std::vector<pl0::Diag>& diags, bool json) {
+  if (diags.empty()) return;
+  if (json) std::cerr << "{\"diagnostics\":[";
+  for (size_t i = 0; i < diags.size(); ++i) {
+    const auto& d = diags[i];
+    constexpr std::array names{"note", "warning", "error", "fatal"};
+    const auto severity = names.at(static_cast<size_t>(d.severity));
+    if (json) {
+      if (i) std::cerr << ',';
+      std::cerr << "{\"code\":" << d.code << ",\"severity\":" << quote(severity)
+                << ",\"message\":" << quote(d.message) << ",\"range\":";
+      pl0::explain::json_text::write_range(std::cerr, d.range);
+      std::cerr << '}';
+    } else
+      std::cerr << "source " << d.range.begin.line << ':' << d.range.begin.col << ' ' << severity
+                << " E" << d.code << "  " << d.message << '\n';
+  }
+  if (json) std::cerr << "]}\n";
+}
+
+void write_tokens(std::ostream& out, const std::vector<pl0::Token>& tokens) {
+  out << '[';
+  for (size_t i = 0; i < tokens.size(); ++i) {
+    const auto& t = tokens[i];
+    if (i) out << ',';
+    out << "{\"kind\":" << static_cast<int>(t.kind)
+        << ",\"name\":" << quote(pl0::token_kind_name(t.kind)) << ",\"lexeme\":" << quote(t.lexeme)
+        << ",\"value\":" << t.value << ",\"range\":";
+    pl0::explain::json_text::write_range(out, t.range);
+    out << ",\"prov\":" << t.prov << '}';
+  }
+  out << ']';
+}
+
+// 词法、事件和 P-code 在同一次编译中取号，工作台可以按编号跨视图跳转。
+int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream* rules,
+                Program& p) {
+  using namespace pl0;
+  std::vector<std::string_view> middle;
+  bool tokens = false, pcode = false, events = false, compare = false;
+  if (json_dump) {
+    std::string_view list(o.what);
+    for (;;) {
+      const auto cut = list.find(',');
+      const auto view = list.substr(0, cut);
+      if (view.empty()) throw std::invalid_argument("--what 缺少视图名");
+      if (view == "tokens")
+        tokens = true;
+      else if (view == "pcode")
+        pcode = true;
+      else if (view == "bottom_up_equal") {
+        if (o.profile != Profile::Advanced)
+          throw std::invalid_argument("bottom_up_equal 需要 advanced 档位");
+        compare = true;
+      } else {
+        middle.push_back(view);
+        if (view == "events") events = true;
+      }
+      if (cut == list.npos) break;
+      list.remove_prefix(cut + 1);
+    }
+  }
+  std::vector<Token> scanned;
+  StrictParser parser(tokens ? &scanned : nullptr);
+  const string source{std::istreambuf_iterator<char>(in), {}};
+  auto result = pipeline::compile_source(
+      source, parser, {.profile = o.profile.value_or(Profile::Basic), .record_events = events});
+  const bool ok = result.executable && result.module.has_value();
+  if (ok && result.profile == Profile::Advanced && !result.bottom_up_equal)
+    throw std::runtime_error(result.violations.empty() ? "两种翻译生成的中间代码不一致"
+                                                       : result.violations.front().message);
+  if (ok && (!json_dump || pcode))
+    p = compile_module(*result.module, {std::move(result.sources)}, o.opt, rules);
+  if (json_dump) {
+    auto data = pipeline::dump_json(result, middle);
+    data.pop_back();  // 在公共 JSON 对象结尾追加 driver 负责的视图。
+    std::ostringstream out;
+    out << data;
+    if (tokens) {
+      out << ",\"tokens\":";
+      write_tokens(out, scanned);
+    }
+    if (pcode) {
+      out << ",\"pcode\":";
+      write_instructions(out, p);
+    }
+    if (compare) out << ",\"bottom_up_equal\":" << (result.bottom_up_equal ? "true" : "false");
+    out << "}\n";
+    write_output(o, out.str());
+  }
+  report_diags(result.diags, o.json);
+  return ok ? 0 : 1;
+}
+
 int run(std::string_view command, const std::vector<string>& args) {
   auto o = options(args);
-  if (o.delegated || (command == "dump" && o.what != "quad" && o.what != "pcode")) {
-    std::cerr << "所选前端或转储项尚待对应模块接入。\n";
-    return 2;
-  }
-  if (command == "dump" && o.what == "quad" && o.json) {
-    std::cerr << "公共四元式 JSON 由中端提供。查看 D 的文本四元式可用 --what=quad。\n";
+  if (o.delegated) {
+    std::cerr << "所选前端尚待对应模块接入。\n";
     return 2;
   }
   if (o.file.empty()) throw std::runtime_error("please specify an input file");
+  const auto ext = input_path(o.file).extension();
+  const bool dump = command == "dump";
+  const bool legacy_quad = dump && o.what == "quad" && !o.json && !o.profile;
+  if (ext == ".pl0" && o.rd && (o.profile || (dump && o.what != "pcode" && !legacy_quad))) {
+    std::cerr << "独立递归下降演示支持运行、构建和文本四元式。公共视图请省略 --parser=rd。\n";
+    return 2;
+  }
+  if (ext != ".pl0" && o.profile) throw std::runtime_error("--profile 用于 .pl0 源文件");
+  if (ext != ".pl0" && dump && o.what != "pcode" && (o.what != "quad" || o.json)) {
+    std::cerr << "公共中间结果需要 .pl0 源文件。\n";
+    return 2;
+  }
   if (o.lift && (command != "build" || o.target == "pcode"))
     throw std::runtime_error("lambda mode requires build --target=wasm|wat|llvm");
-  std::ifstream in(input_path(o.file));
+  std::ifstream in(input_path(o.file), std::ios::binary);
   if (!in) throw std::runtime_error("cannot open " + o.file);
   Program p;
   string ir;
-  if (input_path(o.file).extension() == ".pcode")
+  if (ext == ".pcode")
     p = read_code(in);
   else {
-    if (input_path(o.file).extension() == ".pl0")
-      ir = lower_source(in);
-    else if (input_path(o.file).extension() == ".ir") {
-      std::ostringstream buf;
-      buf << in.rdbuf();
-      ir = buf.str();
-    } else
-      throw std::runtime_error("supported extensions: .pl0 .ir .pcode");
     std::ifstream rules;
     if (!o.rules.empty()) {
       rules.open(input_path(o.rules));
       if (!rules) throw std::runtime_error("cannot open " + o.rules);
     }
-    std::istringstream q(ir);
-    p = compile_ir(q, o.opt, o.rules.empty() ? nullptr : &rules);
+    auto* chosen_rules = o.rules.empty() ? nullptr : &rules;
+    if (ext == ".pl0" && !legacy_quad && !o.rd) {
+      const bool json_dump = dump && (o.json || o.what != "pcode");
+      int status = compile_pl0(in, o, json_dump, chosen_rules, p);
+      if (json_dump || status != 0) return status;
+    } else {
+      if (ext == ".pl0")
+        ir = lower_source(in);
+      else if (ext == ".ir")
+        ir.assign(std::istreambuf_iterator<char>(in), {});
+      else
+        throw std::runtime_error("supported extensions: .pl0 .ir .pcode");
+      std::istringstream q(ir);
+      p = compile_ir(q, o.opt, chosen_rules);
+    }
   }
   if (command == "build" || command == "dump") {
     std::ostringstream contents;
@@ -265,17 +389,7 @@ int run(std::string_view command, const std::vector<string>& args) {
         throw std::runtime_error("binary wasm requires -o FILE");
       emit_target(p, o.target, contents, o.lift);
     }
-    if (o.output.empty())
-      std::cout << contents.str();
-    else {
-      if (fs::exists(input_path(o.output)) &&
-          fs::equivalent(input_path(o.file), input_path(o.output)))
-        throw std::runtime_error("output would overwrite input");
-      std::ofstream out(input_path(o.output), std::ios::binary);
-      out << contents.str();
-      out.close();
-      if (!out) throw std::runtime_error("output write failed");
-    }
+    write_output(o, contents.str());
     return 0;
   }
   bool debug = command == "session" || command == "debug";

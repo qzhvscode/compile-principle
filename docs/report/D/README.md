@@ -23,6 +23,8 @@ Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数�
 |调试和在线面板|[操作说明](debug.md)、[离线面板](../../../dap/panel/index.html)、[调试扩展源码](../../../dap)|
 |复测|[后端回归脚本](../../../tests/backend)、[随机与性能工具](../../../tools/backend)|
 
-当前严格 PL/0 源码入口位于 `src/backend/strict_source.cpp`，可独立演示。B 的原型也可以导出带 PC 和源位置的 P-code，直接交给 `pl0 exec`，详见[原型对拍步骤](../../../src/backend/README.md)。正式前端、中端或优化器可以把公共 `Module` 直接交给 `compile_module`。`dump --what=pcode --json` 导出指令数组，`dump --what=quad` 展示 D 的文本四元式，公共四元式 JSON 由中端接入。扩展数组、引用和函数通过 `.ir` 路径演示。带 `-O1/-O2` 的后端运行会执行 D 的窥孔优化。
+严格 PL/0 源码已接入小组的词法、语义和四元式管线。`run`、`build` 和源码调试从同一个 `Module` 生成 P-code。用 `dump --what=symtab,xref,quad,backpatch --json` 可以重现四份 M0 工作台基准。高级档用 `--what=bottom_up_equal` 查看两种翻译的对拍结果。完整命令见[命令行用法](../../../src/driver/README.md)。
+
+无档位的 `dump --what=quad` 输出 D 的文本四元式。B 的原型也可以导出带 PC 和源位置的 P-code，直接交给 `pl0 exec`。数组、引用和函数通过 `.ir` 演示，`-O1/-O2` 打开 D 的窥孔优化。[原型对拍步骤](../../../src/backend/README.md)
 
 `evidence` 的覆盖率、模糊测试和性能文件以及 Word 报告记录 12 月 12 日个人版实测，报告中的短路径沿用当时的目录。当前仓库以本页路径、PR 的测试记录和 CI 检查为准。CI 通过的 Windows / Linux 构建在 Actions 运行页可以下载包含 CLI、样例、调试扩展与离线面板的压缩包。

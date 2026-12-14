@@ -15,4 +15,18 @@
 - 单元测试写在 `tests/unit/test_driver.cpp`，端到端用例放 `tests/cases/`。
 - 用到的课件算法在代码注释里标出“课件第 x 章 Sxx”，方便报告和答辩对照。
 
-`backend_commands.cpp` 接入 run、build、exec、dump（quad / pcode）、trace、debug、session 和 profile。当前 .pl0 演示入口为 src/backend/strict_source.cpp，核心后端也直接接受公共 Module 或 .ir，与独立前端的接入点见 [后端说明](../backend/README.md)。
+## 从源码导出或运行
+
+在仓库根目录运行以下命令。Windows 使用对应构建目录里的 `pl0.exe`。
+
+```sh
+build/debug/bin/pl0 run examples/fact.pl0 --input=3
+build/debug/bin/pl0 dump examples/fact.pl0 --what=symtab,xref,quad,backpatch --json -o fact.json
+build/debug/bin/pl0 dump examples/fact.pl0 --profile=advanced --what=bottom_up_equal --json
+```
+
+第一条输出 `6`。第二条写出带版本号的 JSON，其中 `quad` 按过程分组。第三条输出 `{"version":1,"profile":"advanced","bottom_up_equal":true}`，表示两种独立翻译生成的符号表和四元式相同。
+
+默认 `basic` 可导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`postfix`、`triples`、`indirect_triples`、`pcode`。`advanced` 增加 `reductions`、`backpatch_bottom_up` 和对拍结果 `bottom_up_equal`。`events[].token` 是 `tokens` 数组下标，有来源的 P-code 用 `prov` 关联本次编译中的四元式。编译失败时命令返回 1，`--json` 把诊断写到标准错误，已请求的 `quad` 和 `pcode` 返回空数组。运行时统计使用单独的 `pl0 profile` 子命令。
+
+常规 `.pl0` 命令通过 `StrictParser` 将公共产生式转成解析事件，交给 `pipeline::compile_source`。入口可按 `ParserEngine` 接口换成 A 的分析器。`--parser=rd` 保留 D 的独立递归下降演示。无档位、无 `--json` 的 `dump --what=quad` 仍输出可重新输入的文本 `.ir`。`.ir` 和 `.pcode` 继续使用原来的后端入口。

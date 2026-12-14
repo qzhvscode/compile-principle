@@ -42,6 +42,9 @@ with ZipFile(args.output, "w", ZIP_DEFLATED) as archive:
         "Windows：.\\bin\\pl0.exe run examples/fact.pl0 --input=3\n"
         "macOS / Linux：./bin/pl0 run examples/fact.pl0 --input=3\n"
         "输出应为 6。去掉 --input=3 就可以从键盘输入。\n\n"
+        "导出小组四元式和符号表，将 run 及其参数换成下面这一行：\n"
+        "dump examples/fact.pl0 --what=symtab,xref,quad,backpatch --json -o fact.json\n"
+        "核对两种翻译，将参数换成 dump examples/fact.pl0 --profile=advanced --what=bottom_up_equal --json。\n\n"
         "在 VS Code 的扩展菜单选「从 VSIX 安装」，选择 dap 下的 .vsix。\n"
         "用 VS Code 打开解压目录，按 F5 单步看阶乘。\n"
         "用浏览器打开 dap/panel/index.html 可以离线回放同一个样例。\n")
