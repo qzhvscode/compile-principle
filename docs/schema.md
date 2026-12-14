@@ -22,7 +22,7 @@
 |---|---|
 | `seq` | 自 0 递增的事件序号 |
 | `kind` | 字符串 `Token`、`Enter`、`Exit`、`Action`、`Error` |
-| `id` | Token 为 0，Enter/Exit 为非终结符编号，Action 为动作编号，Error 为诊断编号 |
+| `id` | Token 为 0，Enter/Exit 为 `NontermId` 的数值（1–35），Action 为动作编号，Error 为诊断编号 |
 | `token` | Token 在词法序列中的 0 起下标，其余为 null |
 | `range`, `prov` | 事件区间及溯源编号 |
 

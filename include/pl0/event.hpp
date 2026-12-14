@@ -20,6 +20,49 @@ enum class EventKind : std::uint8_t {
   Error = 4,   ///< 已上报语法诊断，恢复之前标记
 };
 
+/// 按 grammar/pl0.grammar 左部首次出现顺序编号，0 保留。
+enum class NontermId : std::uint16_t {
+  Prog = 1,
+  Block = 2,
+  ConstOpt = 3,
+  ConstItem = 4,
+  ConstTail = 5,
+  VarOpt = 6,
+  VarItem = 7,
+  VarTail = 8,
+  ProcOpt = 9,
+  ProcItem = 10,
+  ProcTail = 11,
+  FormalOpt = 12,
+  FormalItem = 13,
+  FormalTail = 14,
+  Body = 15,
+  StatementTail = 16,
+  Statement = 17,
+  ElseOpt = 18,
+  ActualOpt = 19,
+  ActualItem = 20,
+  ActualTail = 21,
+  ReadItem = 22,
+  ReadTail = 23,
+  WriteItem = 24,
+  WriteTail = 25,
+  Condition = 26,
+  RelOp = 27,
+  Exp = 28,
+  SignOpt = 29,
+  AddTail = 30,
+  AddOp = 31,
+  Term = 32,
+  MulTail = 33,
+  MulOp = 34,
+  Factor = 35,
+  Count_ = 36,
+};
+
+/// 返回文法中的左部名称；保留值及越界返回 "?"。
+std::string_view nonterm_name(NontermId id) noexcept;
+
 /// 名称与 grammar/pl0.grammar 中的符号对应，0 保留。
 enum class ActionId : std::uint16_t {
   ProgramBegin = 1,
@@ -56,7 +99,7 @@ std::string_view action_name(ActionId id) noexcept;
 
 struct Event {
   EventKind kind = EventKind::Token;
-  std::uint16_t id = 0;      ///< Enter/Exit：非终结符编号；Action：动作编号；Error：错误编号
+  std::uint16_t id = 0;      ///< Enter/Exit：NontermId；Action：ActionId；Error：错误编号
   const Token* token = nullptr;  ///< 仅 Token 事件有值，指针在回调期间有效
   SourceRange range{};          ///< 事件锚点，见 docs/contracts.md §4
   ProvId prov = kNoProv;

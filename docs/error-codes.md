@@ -28,6 +28,8 @@
 | E2010 | 错误 | 需要语句 | `begin end` |
 | E2011 | 错误 | 普通条件缺少关系运算符 | `if x then write(x)` |
 | E2012 | 错误 | 程序结束后仍有单词 | `program demo; begin write(1) end junk` |
+| E2013 | 错误 | 过程头或 read/write 缺少左括号 | `procedure p); begin write(1) end` |
+| E2014 | 错误 | 常量声明的 `:=` 后缺少整数 | `const max := begin write(1) end` |
 | E3001 | 错误 | S01 未声明的名字，可附拼写建议 | `write(y)`，作用域中无 `y` |
 | E3002 | 错误 | S02 同一作用域内重复声明，可附前次位置 | `var x, x` |
 | E3003 | 错误 | S03 赋值或输入目标不可写 | `const k := 1` 后执行 `read(k)` |

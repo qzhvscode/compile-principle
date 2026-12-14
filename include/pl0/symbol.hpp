@@ -52,7 +52,7 @@ struct Symbol {
   std::int32_t level = 0;    ///< 声明所在层（主程序 = 0）
   std::int32_t offset = 0;   ///< Var/Param：相对本帧基址 B 的偏移（从 3 起）
   std::int64_t value = 0;    ///< Const：常量值
-  std::int32_t entry = -1;   ///< Proc/Func：入口（标号编号，地址在代码生成后确定）
+  std::int32_t entry = -1;   ///< Proc/Func：独立入口标记，机器地址由后端分配
   std::int32_t frame_size = 0;          ///< Proc/Func：帧大小（3 + 形参 + 局部 + 临时）
   std::vector<SymId> params;            ///< Proc/Func：形参符号
   SourceRange decl{};

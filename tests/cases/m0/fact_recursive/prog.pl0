@@ -1,0 +1,12 @@
+program demo;
+const max := 10
+var n, r
+procedure fact(k);
+  begin
+    if k <= 1 then r := 1
+    else begin call fact(k - 1); r := r * k end
+  end
+begin
+  read(n);
+  if n > max then write(0) else begin call fact(n); write(r) end
+end
