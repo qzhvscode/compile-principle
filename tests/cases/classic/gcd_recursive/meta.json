@@ -1,0 +1,27 @@
+{
+  "title": "递归求最大公约数（值参传递表达式）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21",
+    "C12"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "48 18",
+      "output": "6"
+    },
+    {
+      "input": "1071 462",
+      "output": "21"
+    },
+    {
+      "input": "13 13",
+      "output": "13"
+    }
+  ]
+}

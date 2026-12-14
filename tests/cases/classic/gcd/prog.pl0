@@ -1,0 +1,12 @@
+program gcd;
+var a, b, t
+begin
+  read(a, b);
+  while b <> 0 do
+  begin
+    t := a - a / b * b;
+    a := b;
+    b := t
+  end;
+  write(a)
+end

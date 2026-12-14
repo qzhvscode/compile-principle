@@ -1,0 +1,15 @@
+program digits;
+var n, s, r, d
+begin
+  read(n);
+  s := 0;
+  r := 0;
+  while n > 0 do
+  begin
+    d := n - n / 10 * 10;
+    s := s + d;
+    r := r * 10 + d;
+    n := n / 10
+  end;
+  write(s, r)
+end

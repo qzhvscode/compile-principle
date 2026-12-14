@@ -1,0 +1,12 @@
+program gcdrec;
+var x, y, g
+procedure gcd(a, b);
+begin
+  if b = 0 then g := a
+  else call gcd(b, a - a / b * b)
+end
+begin
+  read(x, y);
+  call gcd(x, y);
+  write(g)
+end

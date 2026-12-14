@@ -1,0 +1,13 @@
+program palin;
+var n, m, r
+begin
+  read(n);
+  m := n;
+  r := 0;
+  while m > 0 do
+  begin
+    r := r * 10 + (m - m / 10 * 10);
+    m := m / 10
+  end;
+  if r = n then write(1) else write(0)
+end

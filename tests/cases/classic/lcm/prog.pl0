@@ -1,0 +1,14 @@
+program lcm;
+var a, b, x, y, t
+begin
+  read(a, b);
+  x := a;
+  y := b;
+  while y <> 0 do
+  begin
+    t := x - x / y * y;
+    x := y;
+    y := t
+  end;
+  write(a / x * b)
+end

@@ -1,0 +1,14 @@
+program binary;
+var n, r, p
+begin
+  read(n);
+  r := 0;
+  p := 1;
+  while n > 0 do
+  begin
+    if odd n then r := r + p;
+    p := p * 10;
+    n := n / 2
+  end;
+  write(r)
+end

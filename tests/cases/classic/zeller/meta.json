@@ -1,0 +1,30 @@
+{
+  "title": "蔡勒公式求星期（0 = 星期六，2 = 星期一）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "2026 12 14",
+      "output": "2"
+    },
+    {
+      "input": "2000 1 1",
+      "output": "0"
+    },
+    {
+      "input": "2024 2 29",
+      "output": "5"
+    },
+    {
+      "input": "1949 10 1",
+      "output": "0"
+    }
+  ]
+}

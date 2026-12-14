@@ -1,0 +1,26 @@
+{
+  "title": "最小公倍数 = a / gcd * b",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "4 6",
+      "output": "12"
+    },
+    {
+      "input": "21 6",
+      "output": "42"
+    },
+    {
+      "input": "7 13",
+      "output": "91"
+    }
+  ]
+}

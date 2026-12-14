@@ -1,0 +1,14 @@
+program zeller;
+var y, m, d, k, j, h
+begin
+  read(y, m, d);
+  if m < 3 then
+  begin
+    m := m + 12;
+    y := y - 1
+  end;
+  k := y - y / 100 * 100;
+  j := y / 100;
+  h := d + 13 * (m + 1) / 5 + k + k / 4 + j / 4 + 5 * j;
+  write(h - h / 7 * 7)
+end

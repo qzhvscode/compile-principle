@@ -1,0 +1,34 @@
+{
+  "title": "回文数判断（是输出 1，否输出 0）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "12321",
+      "output": "1"
+    },
+    {
+      "input": "123",
+      "output": "0"
+    },
+    {
+      "input": "7",
+      "output": "1"
+    },
+    {
+      "input": "0",
+      "output": "1"
+    },
+    {
+      "input": "1221",
+      "output": "1"
+    }
+  ]
+}

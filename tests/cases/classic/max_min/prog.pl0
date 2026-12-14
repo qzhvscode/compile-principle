@@ -1,0 +1,17 @@
+program maxmin;
+var n, x, mx, mn, i
+begin
+  read(n);
+  read(x);
+  mx := x;
+  mn := x;
+  i := 1;
+  while i < n do
+  begin
+    read(x);
+    if x > mx then mx := x;
+    if x < mn then mn := x;
+    i := i + 1
+  end;
+  write(mx, mn)
+end

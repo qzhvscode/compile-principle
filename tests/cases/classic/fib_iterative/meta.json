@@ -1,0 +1,26 @@
+{
+  "title": "迭代输出前 n 个斐波那契数（n = 0 时无输出）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "1",
+      "output": "0"
+    },
+    {
+      "input": "8",
+      "output": "0\n1\n1\n2\n3\n5\n8\n13"
+    },
+    {
+      "input": "0",
+      "output": ""
+    }
+  ]
+}

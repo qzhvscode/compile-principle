@@ -1,0 +1,18 @@
+program primes;
+var n, i, d, isprime
+begin
+  read(n);
+  i := 2;
+  while i <= n do
+  begin
+    isprime := 1;
+    d := 2;
+    while d * d <= i do
+    begin
+      if i - i / d * d = 0 then isprime := 0;
+      d := d + 1
+    end;
+    if isprime = 1 then write(i);
+    i := i + 1
+  end
+end

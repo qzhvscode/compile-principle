@@ -1,0 +1,30 @@
+{
+  "title": "分解质因数",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "360",
+      "output": "2\n2\n2\n3\n3\n5"
+    },
+    {
+      "input": "97",
+      "output": "97"
+    },
+    {
+      "input": "1",
+      "output": ""
+    },
+    {
+      "input": "1001",
+      "output": "7\n11\n13"
+    }
+  ]
+}

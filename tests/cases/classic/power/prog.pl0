@@ -1,0 +1,13 @@
+program power;
+var b, e, r
+begin
+  read(b, e);
+  r := 1;
+  while e > 0 do
+  begin
+    if odd e then r := r * b;
+    b := b * b;
+    e := e / 2
+  end;
+  write(r)
+end

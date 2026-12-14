@@ -1,0 +1,13 @@
+program series;
+var n, i, s
+begin
+  read(n);
+  s := 0;
+  i := 1;
+  while i <= n do
+  begin
+    s := s + i;
+    i := i + 1
+  end;
+  write(s, n * (n + 1) / 2)
+end

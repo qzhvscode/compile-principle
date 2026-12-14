@@ -1,0 +1,18 @@
+program hanoi;
+var n, moves
+procedure move(k, a, b, c);
+begin
+  if k > 0 then
+  begin
+    call move(k - 1, a, c, b);
+    write(a * 10 + c);
+    moves := moves + 1;
+    call move(k - 1, b, a, c)
+  end
+end
+begin
+  read(n);
+  moves := 0;
+  call move(n, 1, 2, 3);
+  write(moves)
+end

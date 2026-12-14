@@ -1,0 +1,30 @@
+{
+  "title": "区间内闰年个数（整百年要能被 400 整除）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "1900 2000",
+      "output": "25"
+    },
+    {
+      "input": "1700 1800",
+      "output": "24"
+    },
+    {
+      "input": "1600 1600",
+      "output": "1"
+    },
+    {
+      "input": "2001 2003",
+      "output": "0"
+    }
+  ]
+}

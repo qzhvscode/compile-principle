@@ -1,0 +1,31 @@
+{
+  "title": "双递归求斐波那契数：局部量在两次递归调用之间保存中间结果",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21",
+    "C11"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "0",
+      "output": "0"
+    },
+    {
+      "input": "1",
+      "output": "1"
+    },
+    {
+      "input": "10",
+      "output": "55"
+    },
+    {
+      "input": "15",
+      "output": "610"
+    }
+  ]
+}

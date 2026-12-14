@@ -1,0 +1,34 @@
+{
+  "title": "十进制转二进制（按十进制数字输出）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "10",
+      "output": "1010"
+    },
+    {
+      "input": "5",
+      "output": "101"
+    },
+    {
+      "input": "0",
+      "output": "0"
+    },
+    {
+      "input": "255",
+      "output": "11111111"
+    },
+    {
+      "input": "1023",
+      "output": "1111111111"
+    }
+  ]
+}
