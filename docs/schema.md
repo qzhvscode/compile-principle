@@ -124,3 +124,31 @@
 | `range` | Exit 事件锚点 |
 
 在 `basic` 档位请求上述任一视图将抛出 `std::invalid_argument`。两档共有视图的值逐字节一致，外层 `profile` 仍标识所选档位。
+
+## parse_tree
+
+两档共有，须开启 `record_events`。数组按节点 id 顺序排列，空事件流、错误恢复或不符合规范产生式的事件流输出空数组。节点字段均必填。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `id`, `parent`, `children` | 0 起节点号、父节点号（根为 null）、按产生式右部顺序排列的子节点号 |
+| `kind` | `Rule`、`Token` 或 `Marker` |
+| `rule`, `token_kind`, `action` | 分别为规则名、词法种别名、含 @ 的动作名，非对应种类为 null |
+| `token`, `lexeme` | 词法下标和原文，非 Token 为 null，EOF 词素为空字符串 |
+| `range` | 规则范围取 Enter 与 Exit 的锚点，叶子取事件范围 |
+
+ε 规则保留为无子节点的 Rule。词法下标指向此次扫描序列，`tokens` 视图由 A 提供。
+
+## ast
+
+两档共有，须开启 `record_events`。数组按节点 id 升序排列，从 `parent:null` 定位根，访问顺序由 `children` 指定。具体分析树不可用时输出空数组。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `id`, `parent`, `children` | 节点号、可空父节点号、语义子节点号数组 |
+| `kind` | Program、Proc、Const、Var、Param、Block、Compound、Assign、If、While、Call、Read、Write、Binary、Neg、Odd、Compare、Name 或 Number |
+| `text` | Name/Number 的源码词素、Binary/Compare 的操作符，其余为 null |
+| `sym` | Name 在对应声明或引用区间绑定的 SymId，未绑定或非 Name 时为 null |
+| `range` | 对应源码范围，Name/Number 保留单词的精确范围 |
+
+Program 的子项为名称和块。Proc 的子项为名称、形参和块。块依次含声明与语句体。Assign 含左值和右值，If 含条件、真支和可选假支，While 含条件与循环体，Call 含过程名与实参。二元运算按源语言的优先级和左结合规则归组。

@@ -13,15 +13,15 @@ namespace {
 class LexerTokenStream final : public TokenStream {
  public:
   LexerTokenStream(std::string_view source, NameTable& names, DiagSink& diags,
-                   std::uint32_t file, explain::ProvRegistry& registry)
-      : lexer_(source, names, diags, file), registry_(registry) {}
+                   std::uint32_t file, explain::ProvRegistry& registry, std::vector<Token>& tokens)
+      : lexer_(source, names, diags, file), registry_(registry), tokens_(tokens) {}
 
   Token next() override {
-    if (eof_) return *eof_;
+    if (!tokens_.empty() && tokens_.back().kind == TokenKind::Eof) return tokens_.back();
     auto token = lexer_.next();
     token.prov = registry_.add(Stage::Token, token.range);
-    indices_.emplace(token.prov, indices_.size());
-    if (token.kind == TokenKind::Eof) eof_ = token;
+    indices_.emplace(token.prov, tokens_.size());
+    tokens_.push_back(token);
     return token;
   }
 
@@ -35,7 +35,7 @@ class LexerTokenStream final : public TokenStream {
   Lexer lexer_;
   explain::ProvRegistry& registry_;
   std::unordered_map<ProvId, std::size_t> indices_;
-  std::optional<Token> eof_;
+  std::vector<Token>& tokens_;
 };
 
 class CollectedDiags final : public DiagSink {
@@ -69,7 +69,8 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
   NameTable names;
   CollectedDiags diags(result.diags);
   ir::Translator translator(names, diags, result.registry);
-  LexerTokenStream tokens(source, names, translator.diagnostics(), options.file, result.registry);
+  LexerTokenStream tokens(source, names, translator.diagnostics(), options.file, result.registry,
+                          result.tokens);
 
   EventSink* sink = &translator;
   std::optional<ir::BottomUpTranslator> bottom_up;

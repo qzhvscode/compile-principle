@@ -42,6 +42,7 @@ struct CompileResult {
   bool events_recorded = false;
   std::string events_text;
   std::vector<RecordedEvent> recorded_events;
+  std::vector<Token> tokens;  ///< 按扫描下标保存，供语法视图关联
   std::vector<explain::EventViolation> violations;
   bool bottom_up_equal = false;
   std::vector<ir::PatchEntry> bottom_up_ledger;
