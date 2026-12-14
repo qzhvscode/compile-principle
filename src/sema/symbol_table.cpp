@@ -4,6 +4,7 @@
 #include <array>
 #include <stdexcept>
 #include <tuple>
+#include <unordered_set>
 #include <utility>
 
 #include "../lex/name_table.hpp"
@@ -88,10 +89,23 @@ SymId SymbolTable::declare_var(NameId name, SourceRange range, ProvId prov) {
 }
 
 // 方案 §6.1，课件第 8 章 S17。输入过程头，输出过程符号。
-// 先向父表插入以支持自调用，再压入过程体作用域。坏的过程头也压入恢复层。
+// 先向父表插入以支持自调用，再压入过程体作用域。
+// 重复过程头（或缺失名字的坏过程头）创建隐藏恢复符号作为过程体所有者，使其过程体照常检查。
 SymId SymbolTable::begin_proc(NameId name, SourceRange range, ProvId prov) {
   const auto id = declare(name, SymKind::Proc, range, prov);
-  scopes_.push_back(Scope{id, kFirstLocal, {}, {}});
+  auto owner = id;
+  if (owner == kNoSym && !scopes_.empty() && scopes_.back().owner != kNoSym) {
+    Symbol recovery;
+    recovery.kind = SymKind::Proc;
+    recovery.name = std::string{spelling(name)};
+    recovery.name_id = name;
+    recovery.level = symbol(scopes_.back().owner).level + 1;
+    recovery.scope = scopes_.back().owner;
+    recovery.decl = range;
+    recovery.prov = prov;
+    owner = append(std::move(recovery), /*hidden=*/true);
+  }
+  scopes_.push_back(Scope{owner, kFirstLocal, {}, {}});
   return id;
 }
 
@@ -142,11 +156,13 @@ std::vector<Symbol> SymbolTable::symbols() const {
 }
 
 // 方案 §6.3。输入声明和引用归档，输出可导出的 xref 快照。
-// 按 SymId 取用户声明，组内按文件号、起始字节排序；同位置保留登记次序。
+// 按 SymId 取用户声明（跳过隐藏恢复符号），组内按文件号、起始字节排序；同位置保留登记次序。
 std::vector<XrefEntry> SymbolTable::xref() const {
   std::vector<XrefEntry> result;
   for (std::size_t i = 1; i < archive_.size(); ++i) {
-    const auto& [decl, references] = archive_[i];
+    if (archive_[i].hidden) continue;
+    const auto& [decl, references, hidden] = archive_[i];
+    (void)hidden;
     XrefEntry entry{decl.id,      decl.name_id, decl.name, decl.kind, decl.level,
                     std::nullopt, decl.decl,    decl.prov, references};
     if (frame_slot(decl.kind)) entry.offset = decl.offset;
@@ -193,11 +209,11 @@ SymId SymbolTable::declare(NameId name, SymKind kind, SourceRange range, ProvId 
   return id;
 }
 
-SymId SymbolTable::append(Symbol decl) {
+SymId SymbolTable::append(Symbol decl, bool hidden) {
   if (archive_.size() >= kNoSym) throw std::length_error("符号表已超出编号容量");
   const auto id = static_cast<SymId>(archive_.size());
   decl.id = id;
-  archive_.push_back(Record{std::move(decl), {}});
+  archive_.push_back(Record{std::move(decl), {}, hidden});
   return id;
 }
 
@@ -215,23 +231,35 @@ std::string_view SymbolTable::spelling(NameId name) const {
   return names_.lookup(name).value();
 }
 
-// 方案 §6.2 S01。输入未声明的名字，返回最佳候选或空视图。
-// 按距离、作用域远近、名字字典序比较，结果独立于哈希表迭代次序。
+// 方案 §6.2 S01。输入未声明的名字，返回唯一最佳候选或空视图。
+// 名字长度 <= 3 时最大编辑距离为 1，长度 > 3 时为 2；存在多个并列最近候选时不给建议。
 std::string_view SymbolTable::suggest(std::string_view name) const {
-  std::tuple<int, std::size_t, std::string_view> best{kTooFar, 0, {}};
+  const int max_distance = name.size() <= 3 ? 1 : kMaxEdit;
+  int best_distance = max_distance + 1;
+  std::string_view best_name;
+  bool ambiguous = false;
+  std::unordered_set<NameId> seen;
   for (std::size_t depth = scopes_.size(); depth > 0; --depth) {
     for (const auto& entry : scopes_[depth - 1].names) {
+      if (!seen.insert(entry.first).second) continue;
       const auto& candidate = symbol(entry.second).name;
-      const auto rank = std::tuple{edit_distance(name, candidate), scopes_.size() - depth,
-                                   std::string_view{candidate}};
-      if (rank < best) best = rank;
+      const int distance = edit_distance(name, candidate);
+      if (distance > max_distance) continue;
+      if (distance < best_distance) {
+        best_distance = distance;
+        best_name = candidate;
+        ambiguous = false;
+      } else if (distance == best_distance) {
+        ambiguous = true;
+      }
     }
   }
-  return std::get<2>(best);
+  return ambiguous ? std::string_view{} : best_name;
 }
 
 // 方案 §6.2–§6.3。输入一个有用途的名字和可选实参数量，输出符号和层差。
-// 先绑定、再检查用途与实参数量，成功后才登记引用及使用统计。
+// 名字已绑定但用途或实参数量不符时，仅计入 references 以抑制多余 S08 告警，不进 xref。
+// 过程自递归调用记入 xref 与 references，不计入外部 calls 统计。
 Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId prov,
                              std::optional<std::size_t> argc) {
   if (scopes_.empty()) throw std::logic_error("引用需要活动作用域");
@@ -263,11 +291,13 @@ Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId 
     message = "过程不能作为表达式的值";
   }
   if (message != nullptr) {
+    ++decl.use.references;
     report(code, Severity::Error, range, std::string{message} + "：“" + decl.name + "”",
            "声明在" + location(decl.decl));
     return {};
   }
   if (argc && *argc != decl.params.size()) {
+    ++decl.use.references;
     report(diag_code::kArgumentMismatch, Severity::Error, range,
            "“" + decl.name + "”需要 " + std::to_string(decl.params.size()) + " 个实参，收到 " +
                std::to_string(*argc) + " 个",
@@ -281,7 +311,9 @@ Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId 
   switch (use) {
     case RefUse::Read: ++decl.use.reads; break;
     case RefUse::Write: decl.use.assigned = true; break;
-    case RefUse::Call: ++decl.use.calls; break;
+    case RefUse::Call:
+      if (owner != id) ++decl.use.calls;
+      break;
   }
   return {id, level_diff};
 }

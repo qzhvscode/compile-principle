@@ -736,8 +736,9 @@ TEST_CASE("翻译：重复过程进入恢复作用域，结束后仍检查主程
     CHECK_EQ(s.diags.items[1].code, diag_code::kUndeclaredName);
   }
   const auto symbols = s.translator.symbols().symbols();
-  CHECK_EQ(symbols.size(), 2U);
+  CHECK_EQ(symbols.size(), 3U);  // demo、首个 p、重复 p 的隐藏恢复符号。
   CHECK_EQ(symbols.at(1).use.calls, 1U);
+  CHECK_EQ(s.translator.symbols().xref().size(), 1U);  // 隐藏恢复符号不进 xref。
 }
 
 TEST_CASE("翻译：共享诊断接收器观察到词法错误后只做语义检查") {

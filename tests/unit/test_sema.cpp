@@ -270,7 +270,7 @@ TEST_CASE("语义：阶乘手算的递归调用、声明层和 xref") {
   CHECK_EQ(t.symbol(4).frame_size, 4);
   CHECK_EQ(t.symbol(1).value, 10);
   CHECK(t.symbol(4).params == std::vector<SymId>{5});
-  CHECK_EQ(t.symbol(4).use.calls, 2U);
+  CHECK_EQ(t.symbol(4).use.calls, 1U);  // 仅计过程体外部调用，自递归不计入 calls。
   const auto rows = t.xref();
   CHECK_EQ(rows.size(), 5U);
   if (rows.size() != 5) return;
@@ -334,7 +334,7 @@ TEST_CASE("语义：主程序名不参加查找，同层兄弟过程各有局部
   CHECK(same.diags.items.empty());
 }
 
-TEST_CASE("语义：形参与局部变量冲突，坏过程头保持作用域平衡") {
+TEST_CASE("语义：形参与局部变量冲突，重复过程体照常检查且恢复符号不进 xref/S08") {
   Scenario s;
   auto& t = s.table;
   const auto p = s.name("proc");
@@ -348,22 +348,55 @@ TEST_CASE("语义：形参与局部变量冲突，坏过程头保持作用域平
   check_binding(t.resolve(x, U::Read, site(4)), param, 0);
   t.end_proc();
 
+  // 重复过程头返回 kNoSym，但建立隐藏恢复作用域，其形参声明与过程体内引用照常检查。
   CHECK_EQ(t.begin_proc(p, site(5)), kNoSym);
-  CHECK_EQ(t.declare_param(x, site(5, 8)), kNoSym);
-  CHECK_EQ(t.block_ready(), 0);
-  CHECK(!t.resolve(s.name("missing"), U::Read, site(6)));
+  const auto dup_param = t.declare_param(x, site(5, 8));
+  CHECK(dup_param != kNoSym);
+  CHECK_EQ(t.block_ready(), 4);
+  check_binding(t.resolve(x, U::Read, site(5, 12)), dup_param, 0);
+  CHECK(!t.resolve(s.name("y"), U::Read, site(6)));
   t.end_proc();
   CHECK_EQ(t.block_ready(), 3);
   check_binding(t.resolve_call(p, 1, site(7)), pid, 0);
   t.end_program();
-  CHECK_EQ(t.symbols().size(), 3U);
+
   CHECK(t.symbol(pid).params == std::vector<SymId>{param});
-  CHECK_EQ(s.diags.items.size(), 2U);
-  if (s.diags.items.size() != 2) return;
-  expect_diag(s.diags.items[0], diag_code::kDuplicateDeclaration, Severity::Error, site(3, 5), "x",
-              "前次声明在第 2 行第 8 列");
-  expect_diag(s.diags.items[1], diag_code::kDuplicateDeclaration, Severity::Error, site(5), "proc",
-              "前次声明在第 2 行第 1 列");
+  // 隐藏恢复过程符号不进 xref，也不触发 S08“从未被调用”。
+  const auto rows = t.xref();
+  CHECK_EQ(rows.size(), 3U);  // pid、param、dup_param（不含隐藏恢复符号）
+  CHECK_EQ(s.diags.items.size(), 3U);
+  if (s.diags.items.size() == 3) {
+    expect_diag(s.diags.items[0], diag_code::kDuplicateDeclaration, Severity::Error, site(3, 5),
+                "x", "前次声明在第 2 行第 8 列");
+    expect_diag(s.diags.items[1], diag_code::kDuplicateDeclaration, Severity::Error, site(5),
+                "proc", "前次声明在第 2 行第 1 列");
+    expect_diag(s.diags.items[2], diag_code::kUndeclaredName, Severity::Error, site(6), "y",
+                "是否要使用“x”？");
+  }
+
+  // 专项验证：重复过程 p 体内 write(y) 恰好产生 [E3002, E3001]。
+  Scenario dup;
+  auto& dt = dup.table;
+  const auto dp = dup.name("p");
+  dt.begin_program(dup.name("demo"), site(1));
+  const auto first_p = dt.begin_proc(dp, site(2));
+  dt.block_ready();
+  dt.end_proc();
+  CHECK_EQ(dt.begin_proc(dp, site(3)), kNoSym);
+  dt.block_ready();
+  CHECK(!dt.resolve(dup.name("y"), U::Read, site(4)));
+  dt.end_proc();
+  dt.block_ready();
+  check_binding(dt.resolve_call(dp, 0, site(5)), first_p, 0);
+  dt.end_program();
+  CHECK_EQ(dup.diags.items.size(), 2U);
+  if (dup.diags.items.size() == 2) {
+    expect_diag(dup.diags.items[0], diag_code::kDuplicateDeclaration, Severity::Error, site(3), "p",
+                "前次声明在第 2 行第 1 列");
+    expect_diag(dup.diags.items[1], diag_code::kUndeclaredName, Severity::Error, site(4), "y",
+                "是否要使用“p”？");
+  }
+  CHECK_EQ(dt.xref().size(), 1U);
 }
 
 TEST_CASE("语义：形参遮蔽过程自身和最近外层名字均提示 E3009") {
@@ -396,7 +429,7 @@ TEST_CASE("语义：形参遮蔽过程自身和最近外层名字均提示 E3009
               "声明在第 3 行第 8 列");
 }
 
-TEST_CASE("语义：S03 S04 S05 S06 校验用途和实参数量，失败不登记 xref") {
+TEST_CASE("语义：S03 S04 S05 S06 校验用途和实参数量，失败计 references 但不进 xref") {
   Scenario s;
   auto& t = s.table;
   const auto c = s.name("constant");
@@ -425,56 +458,114 @@ TEST_CASE("语义：S03 S04 S05 S06 校验用途和实参数量，失败不登�
   check_binding(t.resolve_call(p, 1, site(14)), proc, 0);
   t.end_program();
   CHECK_EQ(s.diags.items.size(), 6U);
-  if (s.diags.items.size() != 6) return;
-  const auto& d = s.diags.items;
-  expect_diag(d[0], diag_code::kNotWritable, Severity::Error, site(6), "constant",
-              "声明在第 2 行第 1 列");
-  expect_diag(d[1], diag_code::kNotWritable, Severity::Error, site(7), "proc",
-              "声明在第 4 行第 1 列");
-  expect_diag(d[2], diag_code::kNotCallable, Severity::Error, site(8), "value",
-              "声明在第 3 行第 1 列");
-  expect_diag(d[3], diag_code::kNotAValue, Severity::Error, site(9), "proc",
-              "声明在第 4 行第 1 列");
-  expect_diag(d[4], diag_code::kArgumentMismatch, Severity::Error, site(10),
-              "需要 1 个实参，收到 0 个", "声明在第 4 行第 1 列");
-  expect_diag(d[5], diag_code::kArgumentMismatch, Severity::Error, site(11),
-              "需要 1 个实参，收到 2 个", "声明在第 4 行第 1 列");
-  CHECK_EQ(t.symbol(constant).use.references, 1U);
+  if (s.diags.items.size() == 6) {
+    const auto& d = s.diags.items;
+    expect_diag(d[0], diag_code::kNotWritable, Severity::Error, site(6), "constant",
+                "声明在第 2 行第 1 列");
+    expect_diag(d[1], diag_code::kNotWritable, Severity::Error, site(7), "proc",
+                "声明在第 4 行第 1 列");
+    expect_diag(d[2], diag_code::kNotCallable, Severity::Error, site(8), "value",
+                "声明在第 3 行第 1 列");
+    expect_diag(d[3], diag_code::kNotAValue, Severity::Error, site(9), "proc",
+                "声明在第 4 行第 1 列");
+    expect_diag(d[4], diag_code::kArgumentMismatch, Severity::Error, site(10),
+                "需要 1 个实参，收到 0 个", "声明在第 4 行第 1 列");
+    expect_diag(d[5], diag_code::kArgumentMismatch, Severity::Error, site(11),
+                "需要 1 个实参，收到 2 个", "声明在第 4 行第 1 列");
+  }
+  CHECK_EQ(t.symbol(constant).use.references, 2U);
+  CHECK_EQ(t.symbol(constant).use.reads, 1U);
   CHECK(!t.symbol(constant).use.assigned);
+  CHECK_EQ(t.symbol(proc).use.references, 5U);
   CHECK_EQ(t.symbol(proc).use.calls, 1U);
-  CHECK_EQ(t.symbol(var).use.references, 1U);
+  CHECK_EQ(t.symbol(var).use.references, 2U);
+  CHECK_EQ(t.symbol(var).use.reads, 1U);
+  const auto rows = t.xref();
+  CHECK_EQ(rows.size(), 4U);
+  if (rows.size() == 4) {
+    CHECK_EQ(rows[0].references.size(), 1U);
+    CHECK_EQ(rows[1].references.size(), 1U);
+    CHECK_EQ(rows[2].references.size(), 1U);
+    CHECK_EQ(rows[3].references.size(), 1U);
+  }
+
+  // read(k) 仅得 [E3003]，不再附带多余的“未使用 E3008”。
+  Scenario read_const;
+  const auto k_name = read_const.name("k");
+  read_const.table.begin_program(read_const.name("demo"), site(1));
+  const auto k_id = read_const.table.declare_const(k_name, 1, site(2));
+  read_const.table.block_ready();
+  CHECK(!read_const.table.resolve(k_name, U::Write, site(3)));
+  read_const.table.end_program();
+  CHECK_EQ(read_const.diags.items.size(), 1U);
+  if (read_const.diags.items.size() == 1) {
+    expect_diag(read_const.diags.items[0], diag_code::kNotWritable, Severity::Error, site(3), "k",
+                "声明在第 2 行第 1 列");
+  }
+  CHECK_EQ(read_const.table.symbol(k_id).use.references, 1U);
+  CHECK(!read_const.table.symbol(k_id).use.assigned);
+  CHECK(read_const.table.xref().at(0).references.empty());
+
+  // call x 仅得 [E3004]，不再附带多余的“未使用 E3008”。
+  Scenario call_var;
+  const auto x_name = call_var.name("x");
+  call_var.table.begin_program(call_var.name("demo"), site(1));
+  const auto x_id = call_var.table.declare_var(x_name, site(2));
+  call_var.table.block_ready();
+  CHECK(!call_var.table.resolve_call(x_name, 0, site(3)));
+  call_var.table.end_program();
+  CHECK_EQ(call_var.diags.items.size(), 1U);
+  if (call_var.diags.items.size() == 1) {
+    expect_diag(call_var.diags.items[0], diag_code::kNotCallable, Severity::Error, site(3), "x",
+                "声明在第 2 行第 1 列");
+  }
+  CHECK_EQ(call_var.table.symbol(x_id).use.references, 1U);
+  CHECK_EQ(call_var.table.symbol(x_id).use.calls, 0U);
+  CHECK(call_var.table.xref().at(0).references.empty());
 }
 
-TEST_CASE("语义：S01 拼写建议按距离和层次选择，不级联检查用途") {
+TEST_CASE("语义：S01 拼写建议按长度阈值与唯一最近候选选择，不级联检查用途") {
   Scenario s;
   auto& t = s.table;
   t.begin_program(s.name("demo"), site(1));
-  t.declare_var(s.name("alpha"), site(2));
-  t.declare_var(s.name("cat"), site(3));
-  t.begin_proc(s.name("proc"), site(4));
-  t.declare_var(s.name("cut"), site(5));
-  t.declare_var(s.name("cit"), site(6));
+  t.declare_var(s.name("count"), site(2));
+  t.declare_var(s.name("abc"), site(3));
+  t.declare_var(s.name("alpha"), site(4));
+  t.declare_var(s.name("cat"), site(5));
+  t.begin_proc(s.name("proc"), site(6));
+  t.declare_var(s.name("count"), site(7));  // 遮蔽外层同名符号，不应误判为并列候选。
+  t.declare_var(s.name("cut"), site(8));
+  t.declare_var(s.name("cit"), site(9));
   t.block_ready();
-  // Factor / LoadName、Statement / Call 与 Assign：失败绑定各只报告一次 S01。
-  CHECK(!t.resolve(s.name("alpa"), U::Read, site(7)));
-  CHECK(!t.resolve_call(s.name("alp"), 5, site(8)));
-  CHECK(!t.resolve(s.name("cot"), U::Write, site(9)));
-  CHECK(!t.resolve(s.name("omega"), U::Read, site(10)));
-  CHECK(!t.resolve(kNoName, U::Read, site(11)));
-  CHECK_EQ(s.diags.items.size(), 4U);
-  if (s.diags.items.size() == 4) {
+  // 长度 > 3 允许距离 <= 2：cont -> count，alpa -> alpha。
+  CHECK(!t.resolve(s.name("cont"), U::Read, site(10)));
+  CHECK(!t.resolve(s.name("alpa"), U::Read, site(11)));
+  // 长度 <= 3 仅允许距离 <= 1：x 不建议 abc，alp 不建议 alpha。
+  CHECK(!t.resolve(s.name("x"), U::Read, site(12)));
+  CHECK(!t.resolve_call(s.name("alp"), 5, site(13)));
+  // 并列最近候选（cut、cit、cat 距离均为 1）：不给建议。
+  CHECK(!t.resolve(s.name("cot"), U::Write, site(14)));
+  CHECK(!t.resolve(s.name("omega"), U::Read, site(15)));
+  CHECK(!t.resolve(kNoName, U::Read, site(16)));
+  // 跳过第 0 条遮蔽 Note，核对 6 条 E3001。
+  CHECK_EQ(s.diags.items.size(), 7U);
+  if (s.diags.items.size() == 7) {
     const auto& d = s.diags.items;
-    expect_diag(d[0], diag_code::kUndeclaredName, Severity::Error, site(7), "alpa",
+    expect_diag(d[0], diag_code::kShadowedDeclaration, Severity::Note, site(7), "count",
+                "前次声明在第 2 行第 1 列");
+    expect_diag(d[1], diag_code::kUndeclaredName, Severity::Error, site(10), "cont",
+                "是否要使用“count”？");
+    expect_diag(d[2], diag_code::kUndeclaredName, Severity::Error, site(11), "alpa",
                 "是否要使用“alpha”？");
-    expect_diag(d[1], diag_code::kUndeclaredName, Severity::Error, site(8), "alp",
-                "是否要使用“alpha”？");
-    expect_diag(d[2], diag_code::kUndeclaredName, Severity::Error, site(9), "cot",
-                "是否要使用“cit”？");
-    expect_diag(d[3], diag_code::kUndeclaredName, Severity::Error, site(10), "omega");
+    expect_diag(d[3], diag_code::kUndeclaredName, Severity::Error, site(12), "x");
+    expect_diag(d[4], diag_code::kUndeclaredName, Severity::Error, site(13), "alp");
+    expect_diag(d[5], diag_code::kUndeclaredName, Severity::Error, site(14), "cot");
+    expect_diag(d[6], diag_code::kUndeclaredName, Severity::Error, site(15), "omega");
   }
   t.end_proc();
   t.block_ready();
-  CHECK(!t.resolve(s.name("cut"), U::Read, site(12)));
+  // 退出过程后仅剩 cat 距离 cut 为 1，唯一命中。
+  CHECK(!t.resolve(s.name("cut"), U::Read, site(17)));
   CHECK_EQ(s.diags.items.back().code, diag_code::kUndeclaredName);
   CHECK_EQ(s.diags.items.back().notes.size(), 1U);
   if (!s.diags.items.back().notes.empty())
@@ -482,7 +573,7 @@ TEST_CASE("语义：S01 拼写建议按距离和层次选择，不级联检查�
   t.end_program();
 }
 
-TEST_CASE("语义：S08 分类报告，成功自调用计入 calls") {
+TEST_CASE("语义：S08 分类报告，仅自递归过程不计入外部调用并报从未被调用") {
   Scenario s;
   auto& t = s.table;
   t.begin_program(s.name("demo"), site(1));
@@ -506,8 +597,8 @@ TEST_CASE("语义：S08 分类报告，成功自调用计入 calls") {
   CHECK(t.resolve(sink, U::Write, site(9)));
   t.end_program();  // Prog / ProgramEnd：检查主程序块中的用户声明。
 
-  CHECK_EQ(s.diags.items.size(), 6U);
-  if (s.diags.items.size() != 6) return;
+  CHECK_EQ(s.diags.items.size(), 7U);
+  if (s.diags.items.size() != 7) return;
   const auto& d = s.diags.items;
   const auto code = diag_code::kUnusedDeclaration;
   expect_diag(d[0], code, Severity::Warning, site(5, 9), "未使用");
@@ -516,7 +607,9 @@ TEST_CASE("语义：S08 分类报告，成功自调用计入 calls") {
   expect_diag(d[3], code, Severity::Warning, site(3), "未使用");
   expect_diag(d[4], code, Severity::Warning, site(4), "只写不读");
   expect_diag(d[5], code, Severity::Warning, site(5), "从未被调用");
-  CHECK_EQ(t.symbol(rec_id).use.calls, 1U);
+  expect_diag(d[6], code, Severity::Warning, site(7), "从未被调用");
+  CHECK_EQ(t.symbol(rec_id).use.calls, 0U);
+  CHECK_EQ(t.symbol(rec_id).use.references, 1U);
   const auto rows = t.xref();
   CHECK_EQ(rows.size(), 7U);
   if (rows.size() == 7) {
