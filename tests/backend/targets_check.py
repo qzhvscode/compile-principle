@@ -1,4 +1,4 @@
-"""用法：python3 tests/targets_check.py build/debug/bin/pl0。依赖 Node 和支持 opaque pointer 的 clang。"""
+"""用法：python3 tests/backend/targets_check.py build/debug/bin/pl0。依赖 Node 和支持 opaque pointer 的 clang。"""
 from pathlib import Path
 import json
 import subprocess

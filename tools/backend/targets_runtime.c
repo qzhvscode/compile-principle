@@ -1,4 +1,4 @@
-/* LLVM IR 仅依赖这三个 I/O 入口。用 clang program.ll tools/targets_runtime.c 编译。 */
+/* LLVM IR 仅依赖这三个 I/O 入口。用 clang program.ll tools/backend/targets_runtime.c 编译。 */
 #include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>

@@ -1,4 +1,4 @@
-"""python3 tools/benchmark.py build/debug/bin/pl0。三个目标在同一输入上逐行核对后再计时。"""
+"""python3 tools/backend/benchmark.py build/debug/bin/pl0。三个目标在同一输入上逐行核对后再计时。"""
 import argparse
 import os
 from pathlib import Path

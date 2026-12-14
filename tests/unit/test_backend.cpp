@@ -71,6 +71,24 @@ TEST_CASE("公共标号、Jz、Nop 和回边：循环累加") {
   }
   CHECK(rejected);
 }
+
+TEST_CASE("直接执行 B 原型导出的带地址和源位置的 P-code") {
+  std::istringstream input("0 INT 0,3  2:1\n1 LIT 0,7  3:9\n2 WRT 0,0  3:3\n3 OPR 0,0  4:1\n");
+  const auto program = read_code(input);
+  CHECK(execute(program) == std::vector<int>{7});
+  CHECK_EQ(program.code.at(1).line, 3);
+  CHECK_EQ(program.code.at(1).quad, -1);
+  for (const char* invalid : {"1 INT 0,3  2:1", "0 INT 0,3  2:x", "0 INT 0,3  2"}) {
+    std::istringstream broken(invalid);
+    bool rejected = false;
+    try {
+      read_code(broken);
+    } catch (const std::runtime_error&) {
+      rejected = true;
+    }
+    CHECK(rejected);
+  }
+}
 Symbol named(SymId id, std::string name, SymKind kind, int level, int offset = 0) {
   Symbol s;
   s.id = id;

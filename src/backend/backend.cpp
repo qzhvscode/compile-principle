@@ -481,6 +481,14 @@ Program read_code(std::istream& in) {
             std::find_if(p.procs.begin(), p.procs.end(), [&](auto& f) { return f.entry == entry; });
         if (it == p.procs.end()) fail("unknown .slot procedure");
         it->slots.push_back({integer(w[2]), w[3]});
+      } else if (w.size() == 5 && number(w[0]).has_value()) {
+        // B 的原型输出「PC OP L,A 行:列」。核对 PC 后，沿用源行做运行时定位。
+        if (integer(w[0]) != static_cast<int>(p.code.size())) fail("nonsequential P-code address");
+        auto colon = w[4].find(':');
+        if (colon == string::npos) fail("expected source line:column");
+        const int line = integer(w[4].substr(0, colon));
+        if (line < 0 || integer(w[4].substr(colon + 1)) < 0) fail("invalid source position");
+        p.code.emplace_back(w[1], integer(w[2]), integer(w[3]), line);
       } else if (w.size() == 3 || w.size() == 5 || w.size() == 6) {
         auto& ins = p.code.emplace_back(w[0], integer(w[1]), integer(w[2]),
                                         w.size() > 3 ? integer(w[3]) : row,
@@ -492,7 +500,7 @@ Program read_code(std::istream& in) {
             fail("invalid provenance id");
         }
       } else
-        fail("expected OP L A [LINE QUAD]");
+        fail("expected OP L A [LINE QUAD [PROV]] or PC OP L,A LINE:COLUMN");
     }
     check_program(p);
   } catch (const std::exception& e) {

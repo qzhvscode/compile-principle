@@ -1,4 +1,4 @@
-// node tools/targets_node.mjs program.wasm [--stats] < inputs.txt
+// node tools/backend/targets_node.mjs program.wasm [--stats] < inputs.txt
 import fs from 'node:fs';
 import {createInterface} from 'node:readline/promises';
 const messages = ['', 'division by zero', 'stack/address out of range', 'array index out of bounds', 'step limit', 'expected int32 input'];
@@ -6,7 +6,7 @@ let ex;
 function fail(code, line) { throw Error(`PC=${ex?.pc?.value ?? 0} line ${line}: ${messages[code] || 'runtime error'}`); }
 async function main() {
     const path = process.argv[2];
-    if (!path) throw Error('用法：node tools/targets_node.mjs 文件.wasm [--stats]');
+    if (!path) throw Error('用法：node tools/backend/targets_node.mjs 文件.wasm [--stats]');
     let input = [];
     if (process.stdin.isTTY) {
         const terminal = createInterface({input:process.stdin,output:process.stderr});

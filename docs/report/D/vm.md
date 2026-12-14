@@ -48,12 +48,12 @@ step() 取 CODE[p]，默认下一地址为 p+1。普通算术在表达式栈顶�
 
 ## 4. 验证
 
-用 Python 3 运行 `python3 tools/backend/vm_quality.py`。脚本先用 AddressSanitizer 与 UndefinedBehaviorSanitizer 跑断言，再用 llvm-profdata / llvm-cov 统计 vm.cpp 的行和分支覆盖率，最后用优化构建测试同一段 P-code 的两种执行方式。覆盖率只针对该源文件，速度只反映报告记录的机器。若只需功能验收，直接构建 tests/backend/vm_tests.cpp 和 src/vm/vm.cpp 即可。
+用 Python 3 运行 `python3 tools/backend/vm_quality.py`。脚本先用 AddressSanitizer 与 UndefinedBehaviorSanitizer 跑断言，再用 llvm-profdata / llvm-cov 统计 vm.cpp 的行和分支覆盖率，最后用优化构建测试同一段 P-code 的两种执行方式。覆盖率只针对该源文件，速度只反映报告记录的机器。若只需功能验收，在仓库根目录构建后运行 `ctest --preset debug -R backend.vm` 即可。
 
 tests/backend/vm_tests.cpp 覆盖十条指令、算术边界、带符号除法、递归三帧、嵌套遮蔽、值参、函数返回值、间接寻址、输入错误、资源上限、回退与改值重放。verify 输出中的 checks 是实际执行的断言次数，其中两种访存模式分别核对了不同输入。
 
 前端模糊测试入口在 tests/backend/fuzz_frontend.cpp。运行 `python3 tools/backend/fuzz_frontend.py` 会复制已有 PL/0 示例作为种子，执行一万轮覆盖率引导变异；每次执行最多 512 条 VM 指令。Linux 可使用自带 libFuzzer 的 Clang，缺少该运行库的 Apple Clang 可通过 LIBFUZZER_ARCHIVE 指向自行编译的同版本静态库。真实运行摘要见 evidence/frontend-fuzz.txt。
 
-吞吐量另测三档真实源文件，用 `python3 tools/backend/benchmark.py build/debug/bin/pl0` 重新生成。执行速度比较用预先生成的 P-code、Wasm、LLVM 目标，在同一输入下验证从第一行到最后一行的输出，并报告包括进程启动和输出耗时的三次中位数。GitHub Actions 的 Release 作业会在 Linux、Windows 构建并运行测试，再把两个二进制和 VSIX 一起归档。此次本地 Linux 构建与测试输出单独保存在 evidence/linux.txt。
+吞吐量另测三档真实源文件，用 `python3 tools/backend/benchmark.py build/debug/bin/pl0` 重新生成。执行速度比较用预先生成的 P-code、Wasm、LLVM 目标，在同一输入下验证从第一行到最后一行的输出，并报告包括进程启动和输出耗时的三次中位数。GitHub Actions 分别在 Linux 和 Windows 上运行回归，再构建 Release 并验证阶乘。每个平台的运行包包含该平台的可执行文件和 VSIX。此次本地 Linux 构建与测试输出单独保存在 evidence/linux.txt。
 
 兄弟过程互调可运行 `pl0 run examples/backend/siblings.ir --input=4`，结果为 1；输入 3 结果为 0。此例通过四元式接口送入两个互相调用的同层过程，区分后端调用约定与源语言声明的可见性。输入 0 到 10 在静态链与 Display 两个模式下共核对了 22 次。

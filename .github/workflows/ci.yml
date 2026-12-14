@@ -39,6 +39,14 @@ jobs:
       - name: 单元测试 + 用例 + 合规红线
         run: ctest --test-dir build -C Debug --output-on-failure
 
+      - name: 与 B 的原型对拍算术、嵌套和递归
+        if: matrix.name == 'Linux · GCC'
+        shell: bash
+        run: |
+          cmake -S prototype/pl0-lens -B build/prototype -DBUILD_TESTING=OFF
+          cmake --build build/prototype --parallel
+          python tests/backend/prototype_compare.py build/prototype/pl0 build/bin/pl0
+
       - name: 合规覆盖表
         if: always()
         run: python tests/run_cases.py --coverage

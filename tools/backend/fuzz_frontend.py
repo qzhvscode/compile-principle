@@ -1,4 +1,4 @@
-"""从仓库根目录运行 python3 tools/fuzz_frontend.py；语料变异在临时目录完成。"""
+"""从仓库根目录运行 python3 tools/backend/fuzz_frontend.py；语料变异在临时目录完成。"""
 from pathlib import Path
 import os
 import shutil

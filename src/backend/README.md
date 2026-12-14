@@ -26,3 +26,14 @@
 
 公共适配器识别现有 `QOp`，包括 `Label/Enter/Nop/Jz`，保留形参次序及已分配的槽位。
 数组、引用、函数返回等独立扩展可从 `.ir` 接入；内部 BND 只用于数组边界检查。
+
+## 用 B 的原型直接测 D 的 VM
+
+两条命令在仓库根目录运行。`B_PL0` 指向从 `prototype/pl0-lens` 构建的可执行文件。
+
+```sh
+"$B_PL0" dump prototype/pl0-lens/examples/nested.pl0 --what=pcode > build/nested.pcode
+build/debug/bin/pl0 exec build/nested.pcode --input=5
+```
+
+此样例累加 1 到 5，输出 15。原型清单的每行是 `PC OP L,A 行:列`，D 检查地址连续并保留源行。算术、嵌套调用和递归阶乘也可用 [原型对拍脚本](../../tests/backend/prototype_compare.py) 一次跑完。
