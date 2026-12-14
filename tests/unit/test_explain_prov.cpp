@@ -76,9 +76,15 @@ TEST_CASE("溯源：祖先升序去重，位置搜索采用广度及父节点顺
   const auto empty_child = registry.add(Stage::Run, std::nullopt, std::array{empty});
   CHECK((registry.ancestors(tie) == std::vector<ProvId>{old, far, left, right}));
   CHECK(registry.ancestors(empty).empty());
-  CHECK_EQ(registry.source_of(left).value().begin.offset, 200U);
-  CHECK_EQ(registry.source_of(tie).value().begin.offset, 300U);
-  CHECK_EQ(registry.source_of(near).value().begin.offset, 200U);
+  const auto from_left = registry.source_of(left);
+  CHECK(from_left.has_value());
+  if (from_left) CHECK_EQ(from_left->begin.offset, 200U);
+  const auto from_tie = registry.source_of(tie);
+  CHECK(from_tie.has_value());
+  if (from_tie) CHECK_EQ(from_tie->begin.offset, 300U);
+  const auto from_near = registry.source_of(near);
+  CHECK(from_near.has_value());
+  if (from_near) CHECK_EQ(from_near->begin.offset, 200U);
   CHECK(!registry.source_of(empty_child));
   const auto map = registry.source_map();
   CHECK_EQ(map.size(), 3U);
