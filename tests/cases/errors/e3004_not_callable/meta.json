@@ -1,0 +1,13 @@
+{
+  "title": "E3004 调用变量",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C08"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    3004
+  ]
+}

@@ -1,0 +1,2 @@
+program demo;
+begin write(missing) end

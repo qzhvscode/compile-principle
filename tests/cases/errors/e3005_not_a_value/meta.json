@@ -1,0 +1,13 @@
+{
+  "title": "E3005 过程用于值表达式",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C08"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    3005
+  ]
+}

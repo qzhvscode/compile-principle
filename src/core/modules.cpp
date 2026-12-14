@@ -12,7 +12,7 @@ constexpr std::array kModules = {
     ModuleInfo{"src/lex",       "A",    "词法分析",                  "M1", S::InProgress},
     ModuleInfo{"src/grammar",   "A",    "文法工具（FIRST/FOLLOW/表）", "M3", S::Planned},
     ModuleInfo{"src/parse",     "A",    "语法分析（四引擎）",        "M1", S::Planned},
-    ModuleInfo{"src/sema",      "B",    "语义分析与符号表",          "M1", S::Planned},
+    ModuleInfo{"src/sema",      "B",    "语义分析与符号表",          "M1", S::InProgress},
     ModuleInfo{"src/ir",        "B",    "中间代码与回填",            "M1", S::Planned},
     ModuleInfo{"src/explain",   "B",    "全链路溯源",                "M4", S::Planned},
     ModuleInfo{"src/quiz",      "B",    "答辩自测",                  "M4", S::Planned},

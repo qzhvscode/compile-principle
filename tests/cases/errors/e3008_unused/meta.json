@@ -1,0 +1,19 @@
+{
+  "title": "E3008 变量只写不读时给出警告",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C08"
+  ],
+  "expect": "run",
+  "diags": [
+    3008
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "0"
+    }
+  ]
+}

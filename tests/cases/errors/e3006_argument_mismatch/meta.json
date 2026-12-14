@@ -1,0 +1,14 @@
+{
+  "title": "E3006 调用过程时缺少实参",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C08",
+    "C12"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    3006
+  ]
+}

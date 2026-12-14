@@ -1,0 +1,20 @@
+{
+  "title": "E3009 内层变量遮蔽外层声明时给出提示",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C07",
+    "C08"
+  ],
+  "expect": "run",
+  "diags": [
+    3009
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n2"
+    }
+  ]
+}

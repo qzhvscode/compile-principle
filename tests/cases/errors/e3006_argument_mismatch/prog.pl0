@@ -1,0 +1,4 @@
+program demo;
+procedure p(x);
+  begin write(x) end
+begin call p end
