@@ -150,3 +150,30 @@ auto result = pipeline::compile_source(source, parser, {.record_events = true});
 - `src/grammar/opg.hpp` 的 FIRSTVT/LASTVT 与优先关系表是独立的文法工具产出
   （`src/grammar/README.md` 列出的「表达式部分的 FIRSTVT/LASTVT 与算符优先关系表」）。
 
+## 产生式覆盖率（合规 C02 的证据）
+
+`coverage.hpp/.cpp` 的 `ProductionCoverage` 是一个 `EventSink`：Enter 压栈、
+Exit 时按「子节点槽序列」在 `explain::event_productions()` 里找唯一匹配的产生式并计数。
+因为只依赖规范事件流，**与用哪个引擎无关**——四个引擎的覆盖结果必然相同。
+
+```bash
+pl0 coverage tests/cases/*/*/prog.pl0          # 合并统计，只列未覆盖的
+pl0 coverage tests/cases/*/*/prog.pl0 --all    # 逐条列计数
+```
+
+语法有错的程序只走了半条事件流，**单独跳过、不并入统计**（否则负例会污染覆盖率）。
+当前语料 24 个程序：69/69 产生式、0 次未匹配 Exit。缺口补全的记录见
+`tests/cases/grammar/coverage_full`（多常量、多过程、`<>`、`>=`、一元 `+`）。
+
+## 代价最小错误修复（独创点⑩）
+
+`repair.hpp/.cpp`：在第一条错误附近（默认前后各 3 个单词）枚举单词级编辑
+（插入 / 删除 / 替换），**每个候选都真的重新分析一遍**，按
+「剩余错误 → 代价（插 1 / 替 2 / 删 3）→ 改完能走多远」排序；
+一步改不好再叠加一步（`--max-cost`，默认 2）。插入时自动补空格，避免 `:`+`=` 粘成 `:=`。
+
+```bash
+pl0 fix bad.pl0 --limit=3 --window=3 --max-cost=2
+```
+
+只做词法/语法层：修完的源码还要再过 `pl0 dump` 看语义诊断。
