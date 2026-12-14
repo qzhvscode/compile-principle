@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "../explain/json_text.hpp"
+#include "../explain/syntax_tree.hpp"
 #include "../ir/forms.hpp"
 #include "../ir/ir_json.hpp"
 #include "../sema/sema_json.hpp"
@@ -39,6 +40,17 @@ void write_events(std::ostream& out, std::span<const RecordedEvent> events) {
   out << ']';
 }
 
+std::vector<explain::NameBinding> name_bindings(const CompileResult& result) {
+  std::vector<explain::NameBinding> bindings;
+  for (const auto& symbol : result.symbols) {
+    if (symbol.name_id != kNoName) bindings.push_back({symbol.decl, symbol.id});
+  }
+  for (const auto& entry : result.xref) {
+    for (const auto& ref : entry.references) bindings.push_back({ref.range, entry.symbol});
+  }
+  return bindings;
+}
+
 void write_reductions(std::ostream& out, std::span<const ir::Reduction> reductions) {
   out << '[';
   for (std::size_t i = 0; i < reductions.size(); ++i) {
@@ -66,6 +78,7 @@ std::string dump_json(const CompileResult& result, std::span<const std::string_v
   out << "{\"version\":1,\"profile\":";
   json_text::write_string(out, profile_name(result.profile));
   std::set<std::string_view> emitted;
+  std::optional<explain::ParseTree> tree;
   for (const auto view : views) {
     if (!emitted.insert(view).second) continue;
     out << ',';
@@ -74,6 +87,15 @@ std::string dump_json(const CompileResult& result, std::span<const std::string_v
     if (view == "events") {
       if (!result.events_recorded) throw std::invalid_argument("events 需要开启 record_events");
       write_events(out, result.recorded_events);
+    } else if (view == "parse_tree" || view == "ast") {
+      if (!result.events_recorded) {
+        throw std::invalid_argument(std::string(view) + " 需要开启 record_events");
+      }
+      if (!tree) tree = explain::build_parse_tree(result.recorded_events, result.tokens);
+      if (view == "parse_tree")
+        out << explain::parse_tree_json(*tree);
+      else
+        out << explain::ast_json(explain::build_ast(*tree, name_bindings(result)));
     } else if (view == "symtab")
       out << sema::symtab_json(result.symbols, result.hidden);
     else if (view == "xref")
