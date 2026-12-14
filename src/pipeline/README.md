@@ -5,3 +5,5 @@
 `dump_json` 按请求顺序输出 `events`、`symtab`、`xref`、`quad`、`backpatch` 和 `prov`。调用方请求事件前需设置 `record_events`。Token 事件的下标按词法扫描顺序计算，包含恢复中跳过的词。A 侧后续提供 `tokens` 视图。档位当前只影响外层 `profile` 字段。
 
 四份 M0 `expected-dump.json` 由测试引擎读入手算事件基准，结合真实扫描和转译生成，供工作台对照。
+
+基准内的 `prov` 只作为同一次编译内部的关联键。工作台应按此关联，具体编号随登记顺序变化，届时需要统一重新生成静态基准。

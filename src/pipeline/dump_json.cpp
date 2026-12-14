@@ -50,16 +50,17 @@ std::string dump_json(const CompileResult& result, std::span<const std::string_v
     out << ',';
     json_text::write_string(out, view);
     out << ':';
-    if (view == "events")
+    if (view == "events") {
+      if (!result.events_recorded) throw std::invalid_argument("events 需要开启 record_events");
       write_events(out, result.recorded_events);
-    else if (view == "symtab")
+    } else if (view == "symtab")
       out << sema::symtab_json(result.symbols, result.hidden);
     else if (view == "xref")
       out << sema::xref_json(result.xref);
     else if (view == "quad")
       out << (result.module ? ir::quad_json(*result.module) : "[]");
     else if (view == "backpatch")
-      out << ir::backpatch_json(result.ledger);
+      out << (result.module ? ir::backpatch_json(result.ledger) : "[]");
     else if (view == "prov")
       out << explain::prov_json(result.registry);
     else

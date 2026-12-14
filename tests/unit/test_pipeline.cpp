@@ -238,10 +238,13 @@ TEST_CASE("档位契约与管线：严格解析参数，按请求选择视图") 
   CHECK(parse_profile("advanced") == Profile::Advanced);
   for (auto bad : {"", "Basic", " advanced", "advanced ", "other"}) CHECK(!parse_profile(bad));
 
-  const auto empty = dump_json(CompileResult{}, kAllViews);
+  CompileResult failed;
+  failed.events_recorded = true;
+  failed.ledger.emplace_back();
+  const auto empty = dump_json(failed, kAllViews);
   CHECK_EQ(empty, R"({"version":1,"profile":"basic","events":[],"symtab":[],"xref":[],"quad":[],"backpatch":[],"prov":[]})");
   CHECK_EQ(dump_json(CompileResult{}, {}), R"({"version":1,"profile":"basic"})");
-  for (auto unknown : {"tokens"sv, "unknown"sv}) {
+  for (auto unknown : {"tokens"sv, "unknown"sv, "events"sv}) {
     try {
       dump_json(CompileResult{}, std::array{unknown});
       CHECK(false);
