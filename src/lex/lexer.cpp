@@ -66,6 +66,13 @@ constexpr std::array kKeywords = {
 
 }  // namespace
 
+std::optional<TokenKind> keyword_kind(std::string_view word) noexcept {
+  for (const auto& [spelling, kind] : kKeywords) {
+    if (word == spelling) return kind;
+  }
+  return std::nullopt;
+}
+
 Lexer::Lexer(std::string_view source, NameTable& names, DiagSink& diagnostics, std::uint32_t file)
     : source_(source), names_(names), diagnostics_(diagnostics), file_(file) {
   // 末列或末行可能比字节数多 1。
@@ -149,9 +156,7 @@ Token Lexer::scan_word() {
   } while (is_letter(peek()) || is_digit(peek()));
 
   const auto word = source_.substr(begin.offset, position_.offset - begin.offset);
-  for (const auto& [spelling, kind] : kKeywords) {
-    if (word == spelling) return make_token(kind, begin);
-  }
+  if (const auto kind = keyword_kind(word)) return make_token(*kind, begin);
   return make_token(Kind::Ident, begin, names_.intern(word));
 }
 

@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 #include "name_table.hpp"
@@ -9,6 +10,10 @@
 #include "pl0/token.hpp"
 
 namespace pl0 {
+
+/// 关键字表：词面是关键字就返回种别码，否则 std::nullopt。
+/// 手写词法器与表驱动词法器（dfa_lexer）共用这一张表，避免两份关键字表漂移。
+std::optional<TokenKind> keyword_kind(std::string_view word) noexcept;
 
 /// 严格模式 DFA。源文本缓冲区、名字表和诊断接收器由调用方持有。
 class Lexer {

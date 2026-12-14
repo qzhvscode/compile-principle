@@ -10,6 +10,7 @@
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
 #include "../grammar/command.hpp"
+#include "../lex/command.hpp"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -35,6 +36,10 @@ int cmd_doctor(std::string_view, const std::vector<std::string>& args);
 int cmd_grammar(std::string_view, const std::vector<std::string>& args) {
   return pl0::grammar::run_grammar_command(args);
 }
+// 词法 DFA 的生成与等价性判定放在 src/lex（负责人 A）。
+int cmd_dfa(std::string_view, const std::vector<std::string>& args) {
+  return pl0::lex::run_dfa_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--profile=basic|advanced] [--input=3]",
@@ -49,6 +54,8 @@ constexpr Command kCommands[] = {
     {"explain", "pl0 explain <file> --at 行:列 | pl0 explain E2003", "全链路溯源 / 错误编号说明", "B", "M4", nullptr},
     {"quiz",    "pl0 quiz <file> --topic lex|parse|backpatch|frame|opt", "答辩自测出题与判题", "B", "M4", nullptr},
     {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", cmd_grammar},
+    {"dfa",     "pl0 dfa [--spec|--nfa|--dfa|--min-dfa|--equiv|--scan <文件>] [--break=<改错名>]",
+                "词法 DFA：正规式→NFA→最小 DFA、等价性判定与表驱动扫描", "A", "M4", cmd_dfa},
     {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", run_backend_command},
     {"session", "pl0 session <file> [--input=3]", "调试适配器 JSON 会话", "D", "M5", run_backend_command},
     {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", run_backend_command},
