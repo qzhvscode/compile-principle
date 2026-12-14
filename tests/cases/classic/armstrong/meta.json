@@ -1,0 +1,18 @@
+{
+  "title": "三位水仙花数",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "153\n370\n371\n407"
+    }
+  ]
+}

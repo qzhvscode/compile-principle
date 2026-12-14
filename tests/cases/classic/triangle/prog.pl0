@@ -1,0 +1,16 @@
+program triangle;
+var a, b, c, kind
+begin
+  read(a, b, c);
+  kind := 3;
+  if a + b <= c then kind := 0;
+  if a + c <= b then kind := 0;
+  if b + c <= a then kind := 0;
+  if kind <> 0 then
+    if a = b then
+      if b = c then kind := 1 else kind := 2
+    else
+      if b = c then kind := 2
+      else if a = c then kind := 2;
+  write(kind)
+end

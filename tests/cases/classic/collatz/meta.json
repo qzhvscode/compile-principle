@@ -1,0 +1,30 @@
+{
+  "title": "考拉兹猜想：到达 1 的步数",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "1",
+      "output": "0"
+    },
+    {
+      "input": "6",
+      "output": "8"
+    },
+    {
+      "input": "7",
+      "output": "16"
+    },
+    {
+      "input": "27",
+      "output": "111"
+    }
+  ]
+}

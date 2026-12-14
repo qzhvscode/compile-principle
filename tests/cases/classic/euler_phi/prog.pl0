@@ -1,0 +1,21 @@
+program phi;
+var n, k, a, b, t, cnt
+begin
+  read(n);
+  cnt := 0;
+  k := 1;
+  while k <= n do
+  begin
+    a := n;
+    b := k;
+    while b <> 0 do
+    begin
+      t := a - a / b * b;
+      a := b;
+      b := t
+    end;
+    if a = 1 then cnt := cnt + 1;
+    k := k + 1
+  end;
+  write(cnt)
+end

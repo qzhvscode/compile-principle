@@ -1,0 +1,16 @@
+program factor;
+var n, d
+begin
+  read(n);
+  d := 2;
+  while d * d <= n do
+  begin
+    while n - n / d * d = 0 do
+    begin
+      write(d);
+      n := n / d
+    end;
+    d := d + 1
+  end;
+  if n > 1 then write(n)
+end

@@ -1,0 +1,20 @@
+program binom;
+var n, k, r
+procedure c(a, b);
+  var t
+begin
+  if b = 0 then r := 1
+  else if b = a then r := 1
+  else
+  begin
+    call c(a - 1, b - 1);
+    t := r;
+    call c(a - 1, b);
+    r := r + t
+  end
+end
+begin
+  read(n, k);
+  call c(n, k);
+  write(r)
+end

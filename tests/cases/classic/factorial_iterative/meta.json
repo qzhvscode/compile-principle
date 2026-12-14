@@ -1,0 +1,34 @@
+{
+  "title": "迭代阶乘：13!、14! 按 32 位回绕",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "0",
+      "output": "1"
+    },
+    {
+      "input": "5",
+      "output": "120"
+    },
+    {
+      "input": "12",
+      "output": "479001600"
+    },
+    {
+      "input": "13",
+      "output": "1932053504"
+    },
+    {
+      "input": "14",
+      "output": "1278945280"
+    }
+  ]
+}

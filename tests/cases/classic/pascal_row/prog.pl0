@@ -1,0 +1,13 @@
+program pascal;
+var n, k, c
+begin
+  read(n);
+  c := 1;
+  k := 0;
+  while k <= n do
+  begin
+    write(c);
+    c := c * (n - k) / (k + 1);
+    k := k + 1
+  end
+end

@@ -1,0 +1,17 @@
+program kadane;
+var n, x, best, cur, i
+begin
+  read(n);
+  read(x);
+  best := x;
+  cur := x;
+  i := 1;
+  while i < n do
+  begin
+    read(x);
+    if cur > 0 then cur := cur + x else cur := x;
+    if cur > best then best := cur;
+    i := i + 1
+  end;
+  write(best)
+end

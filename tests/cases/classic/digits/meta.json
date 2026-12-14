@@ -1,0 +1,30 @@
+{
+  "title": "各位数字之和与倒序数",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "12345",
+      "output": "15\n54321"
+    },
+    {
+      "input": "1000",
+      "output": "1\n1"
+    },
+    {
+      "input": "0",
+      "output": "0\n0"
+    },
+    {
+      "input": "907",
+      "output": "16\n709"
+    }
+  ]
+}

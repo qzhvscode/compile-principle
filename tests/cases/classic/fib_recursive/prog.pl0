@@ -1,0 +1,19 @@
+program fibrec;
+var n, r
+procedure fib(k);
+  var a
+begin
+  if k < 2 then r := k
+  else
+  begin
+    call fib(k - 1);
+    a := r;
+    call fib(k - 2);
+    r := r + a
+  end
+end
+begin
+  read(n);
+  call fib(n);
+  write(r)
+end

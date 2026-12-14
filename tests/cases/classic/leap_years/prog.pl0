@@ -1,0 +1,15 @@
+program leap;
+var a, b, y, cnt
+begin
+  read(a, b);
+  cnt := 0;
+  y := a;
+  while y <= b do
+  begin
+    if y - y / 4 * 4 = 0 then
+      if y - y / 100 * 100 <> 0 then cnt := cnt + 1
+      else if y - y / 400 * 400 = 0 then cnt := cnt + 1;
+    y := y + 1
+  end;
+  write(cnt)
+end

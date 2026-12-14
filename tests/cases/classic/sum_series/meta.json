@@ -1,0 +1,26 @@
+{
+  "title": "1 + … + n 逐项累加与公式 n(n+1)/2：n = 65535 时公式的中间结果回绕",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "0",
+      "output": "0\n0"
+    },
+    {
+      "input": "100",
+      "output": "5050\n5050"
+    },
+    {
+      "input": "65535",
+      "output": "2147450880\n-32768"
+    }
+  ]
+}

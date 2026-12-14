@@ -1,0 +1,31 @@
+{
+  "title": "汉诺塔：输出每一步（起柱 * 10 + 终柱）和总步数",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C01",
+    "C18",
+    "C21",
+    "C12"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "0",
+      "output": "0"
+    },
+    {
+      "input": "1",
+      "output": "13\n1"
+    },
+    {
+      "input": "2",
+      "output": "12\n13\n23\n3"
+    },
+    {
+      "input": "3",
+      "output": "13\n12\n32\n13\n21\n23\n13\n7"
+    }
+  ]
+}

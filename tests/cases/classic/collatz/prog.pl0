@@ -1,0 +1,12 @@
+program collatz;
+var n, steps
+begin
+  read(n);
+  steps := 0;
+  while n <> 1 do
+  begin
+    if odd n then n := 3 * n + 1 else n := n / 2;
+    steps := steps + 1
+  end;
+  write(steps)
+end

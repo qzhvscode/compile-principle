@@ -1,0 +1,14 @@
+program isqrt;
+var n, lo, hi, mid
+begin
+  read(n);
+  lo := 0;
+  hi := n;
+  if hi > 46340 then hi := 46340;
+  while lo < hi do
+  begin
+    mid := (lo + hi + 1) / 2;
+    if mid * mid <= n then lo := mid else hi := mid - 1
+  end;
+  write(lo)
+end
