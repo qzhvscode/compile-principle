@@ -22,8 +22,8 @@
 | 文法文件解析 | `grammar.cpp` | ✅ 已交付 |
 | FIRST / FOLLOW / SELECT | `grammar.cpp` | ✅ 已交付 |
 | LL(1) 预测分析表 + 冲突报告 | `ll1.cpp` | ✅ 已交付 |
-| LR(0) 项目集与 SLR(1) ACTION/GOTO | — | ⬜ 待做（a/engines-ll1-slr-opg） |
-| FIRSTVT / LASTVT 与算符优先表 | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+| LR(0) 项目集与 SLR(1) ACTION/GOTO | `slr_parser.cpp`（解析模块内） | ✅ 已交付 |
+| FIRSTVT / LASTVT 与算符优先表 | `opg.cpp` | ✅ 已交付（表达式子文法） |
 | 铁路图 | — | ⬜ 待做 |
 
 ### 用法

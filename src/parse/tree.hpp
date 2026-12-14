@@ -15,6 +15,7 @@
 //   Token   区间就是单词自己的区间。
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -42,6 +43,11 @@ class EventReplayer {
   /// 重放整棵树。root 必须是 Prog。
   void replay(const TreeNode& root);
 
+  /// 设置「边界超前词」：当重放的子树末尾有空的 ε 节点（如空 MulTail/AddTail），
+  /// 其 Enter 锚点应锚在「子树之外的下一个词」的起点。整棵树重放（引擎③）时
+  /// 树内总有下一个词，不需要它；子树重放（引擎④表达式）时用它补上树外超前词。
+  void set_boundary(const Token& token) { boundary_ = token; }
+
  private:
   void collect_tokens(const TreeNode& node);
   void replay_node(const TreeNode& node);
@@ -53,6 +59,7 @@ class EventReplayer {
   std::size_t token_index_ = 0;
   SourceRange last_{};          ///< 上一真实单词的终点（零宽）
   std::size_t consumed_ = 0;    ///< 已发出的 Token 事件数
+  std::optional<Token> boundary_;  ///< 树外超前词（子树重放时用）
 };
 
 /// 动作名 → ActionId。找不到返回 0。

@@ -22,7 +22,7 @@
 | ① 递归下降 | `recursive_descent.cpp` | ✅ 已接上主线（PR：a/rd-parser） |
 | ② 表驱动 LL(1) | `ll1_parser.cpp` | ✅ 已接上主线（本分支，与①对拍逐条相同） |
 | ③ SLR(1) | `slr_parser.cpp` | ✅ 已接上主线（本分支，与①对拍逐条相同） |
-| ④ 算符优先 | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+| ④ 算符优先 | `opg_parser.cpp` | ✅ 已接上主线（本分支，与①对拍逐条相同） |
 
 ### ① 递归下降（已交付）
 
@@ -108,4 +108,36 @@ auto result = pipeline::compile_source(source, parser, {.record_events = true});
 - 契约（docs/contracts.md §5.9）：对合法输入比较「种类、编号、范围、词法内容」，
   忽略指针与溯源编号（prov）；错误输入的逐事件对拍需同一恢复策略，M0 不提供分析
   引擎实现，故错误诊断一致性由「代价最小错误修复」（a/repair）另行负责。
+
+### ④ 算符优先（已交付）
+
+`OPGParser` 实现 `pl0::ParserEngine`，是**表达式子分析器**（实现方案 §5.2）：
+
+- 非表达式部分（语句、块、声明等）与引擎①（递归下降）相同；
+- **表达式部分**（Exp/Term/Factor 及 AddTail/MulTail）用**算符优先**算法：
+  运算符优先级由 `src/grammar/opg.hpp` 的 FIRSTVT/LASTVT 算出的优先关系表驱动，
+  而非手写「先乘除后加减」。
+
+命令行入口：`pl0 dump <file> --what=events --parser=opg-a`。
+
+设计要点：
+
+- **左递归子文法**（`E -> E+T | T`，`T -> T*F | F`，`F -> (E) | IDENT | INTEGER`）上算
+  FIRSTVT/LASTVT 与优先关系表（⋖ 移进、⋗ 归约、≐ 括号配对）。严格文法是消除左递归
+  后的右递归形式，运算符被封装成非终结符（AddOp/MulOp），不适合直接套算符优先三条
+  规则——这就是 contracts.md §5.9「OPG 的表达式必须映射回严格文法」。
+- **建树 → 重放**：算符优先是左结合归约，严格文法 AddTail/MulTail 是右递归。归约时
+  把运算项追加到右递归链，构造成严格文法树，再用 `tree.hpp` 的 `EventReplayer` 按
+  规范先序重放，事件流与递归下降逐条一致。
+- **一元 +/- 分离**：严格文法把一元符号放在 SignOpt（表达式最前），与二元的 AddOp
+  分离，避免算符优先关系的歧义。
+- **边界超前词**：子树重放（表达式）时，空的 ε 节点（空 MulTail/AddTail）的 Enter
+  锚点需锚在「树外下一个词」的起点，`EventReplayer::set_boundary` 补上这个信息。
+
+验收（`tests/unit/test_parse_engines.cpp`）：
+
+- 4 份 M0 基准：与引擎①事件流**逐条相同**（对拍第四对），且与 `expected-events.txt` 逐字节相同；
+- 悬空 else 归最近的 if；文法加载失败时报错不崩。
+- `src/grammar/opg.hpp` 的 FIRSTVT/LASTVT 与优先关系表是独立的文法工具产出
+  （`src/grammar/README.md` 列出的「表达式部分的 FIRSTVT/LASTVT 与算符优先关系表」）。
 

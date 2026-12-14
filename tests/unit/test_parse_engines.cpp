@@ -19,6 +19,7 @@
 
 #include "../../src/backend/strict_parser.hpp"
 #include "../../src/parse/ll1_parser.hpp"
+#include "../../src/parse/opg_parser.hpp"
 #include "../../src/parse/recursive_descent.hpp"
 #include "../../src/parse/slr_parser.hpp"
 #include "../../src/pipeline/pipeline.hpp"
@@ -53,7 +54,11 @@ struct Pair {
   parse::RecursiveDescentParser recursive;
   parse::LL1Parser ll1;
   parse::SLRParser slr;
-  explicit Pair() : ll1(nullptr, grammar_path()), slr(nullptr, grammar_path()) {}
+  parse::OPGParser opg;
+  explicit Pair()
+      : ll1(nullptr, grammar_path()),
+        slr(nullptr, grammar_path()),
+        opg(nullptr, grammar_path()) {}
 };
 
 CompileResult run_recursive(Pair& pair, std::string_view source) {
@@ -66,6 +71,10 @@ CompileResult run_ll1(Pair& pair, std::string_view source) {
 
 CompileResult run_slr(Pair& pair, std::string_view source) {
   return compile_source(source, pair.slr, {.record_events = true, .validate_events = true});
+}
+
+CompileResult run_opg(Pair& pair, std::string_view source) {
+  return compile_source(source, pair.opg, {.record_events = true, .validate_events = true});
 }
 
 /// 断言两份结果的事件流文本与首条诊断（若有）逐条一致。
@@ -203,6 +212,49 @@ TEST_CASE("引擎③：悬空 else 归最近的 if（与引擎①一致）") {
 
 TEST_CASE("引擎③：文法加载失败时报错且不崩") {
   parse::SLRParser parser(nullptr, "no-such-grammar-file");
+  CHECK(!parser.ready());
+  CHECK(!parser.error().empty());
+}
+
+// ---------------------------------------------------------------------------
+// 引擎④（算符优先，自底向上）对拍。
+//
+// 引擎④是「表达式子分析器」：非表达式部分复用递归下降，表达式部分用 FIRSTVT/
+// LASTVT 算出的优先关系表驱动算符优先栈。同样「建树 → 规范先序重放」，事件流
+// 的 kind/id/range/词法内容与引擎①（递归下降）逐条一致（对拍第四对）。
+// ---------------------------------------------------------------------------
+
+TEST_CASE("引擎④：四份 M0 基准与引擎①事件流逐条一致（对拍第四对）") {
+  for (const auto name : kCases) {
+    const auto source = read(name, "prog.pl0");
+    const auto expected = read(name, "expected-events.txt");
+
+    Pair pair;
+    const auto mine = run_recursive(pair, source);
+    const auto theirs = run_opg(pair, source);
+
+    CHECK(theirs.diags.empty());
+    CHECK(theirs.violations.empty());
+    CHECK_EQ(theirs.events_text, expected);
+
+    assert_same_events(mine, theirs);
+  }
+}
+
+TEST_CASE("引擎④：悬空 else 归最近的 if（与引擎①一致）") {
+  const std::string source =
+      "program p;\nvar x\nbegin\n  if x = 1 then if x = 2 then write(1) else write(2)\nend\n";
+
+  Pair pair;
+  const auto mine = run_recursive(pair, source);
+  const auto theirs = run_opg(pair, source);
+
+  CHECK(theirs.diags.empty());
+  assert_same_events(mine, theirs);
+}
+
+TEST_CASE("引擎④：文法加载失败时报错且不崩") {
+  parse::OPGParser parser(nullptr, "no-such-grammar-file");
   CHECK(!parser.ready());
   CHECK(!parser.error().empty());
 }

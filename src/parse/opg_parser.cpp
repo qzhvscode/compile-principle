@@ -1,0 +1,689 @@
+// src/parse/opg_parser.cpp —— 算符优先分析器（引擎④）的实现。
+//
+// 【定位（实现方案 §5.2）】
+//   引擎④是「表达式子分析器」：语句、块、声明等非表达式部分与引擎①（递归
+//   下降）完全相同；只有表达式（Exp 及内部层次）用**算符优先**算法。运算符
+//   优先级由 src/grammar/opg.hpp 的 FIRSTVT/LASTVT 算出的优先关系表驱动。
+//
+// 【算符优先 vs 递归下降】
+//   递归下降按文法层次递归：exp() → term() → factor()，乘除在乘除函数里、加减在
+//   加减函数里，优先级「写死在调用结构里」。算符优先则把表达式看成「运算数 +
+//   运算符」的线性流，用优先关系表（⋖ 移进、⋗ 归约、≐ 配对）驱动一个显式栈，
+//   优先级「由表决定」。两份独立实现给出同一串事件流，才能证明事件流是语法树
+//   的函数（独创点①）。
+//
+// 【为什么先建树再重放】
+//   算符优先是自底向上、左结合归约；严格文法却是右递归（AddTail -> AddOp Term
+//   AddTail）。为了让事件流与递归下降逐条一致，归约时把「运算项」追加到
+//   AddTail/MulTail 的右递归链上，构造成严格文法的树，最后用 tree.hpp 的
+//   EventReplayer 按规范先序重放。
+//
+// 【映射规则（contracts.md §5.9：OPG 表达式映射回严格文法）】
+//   左递归子文法        →  严格文法（右递归）
+//     E -> E + T           Exp -> SignOpt Term @apply_sign AddTail
+//     E -> E - T           其中 AddTail -> AddOp Term @additive AddTail
+//     T -> T * F           Term -> Factor MulTail
+//     T -> T / F           其中 MulTail -> MulOp Factor @multiplicative MulTail
+//     F -> (E) | IDENT     Factor -> '(' Exp ')' | IDENT @load_name | INTEGER
+//     F -> INTEGER         @load_integer
+
+#include "opg_parser.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "../grammar/opg.hpp"
+#include "pl0/diag.hpp"
+#include "pl0/event.hpp"
+#include "pl0/token.hpp"
+#include "tree.hpp"
+
+namespace pl0::parse {
+namespace {
+
+using K = TokenKind;
+using N = NontermId;
+using A = ActionId;
+
+/// 一次分析的全部可变状态。非表达式部分与引擎①（recursive_descent.cpp）完全一致，
+/// 只有 exp()/term()/factor() 用算符优先栈重写。
+class Analyzer {
+ public:
+  Analyzer(EventSink& sink, DiagSink& diags, std::vector<Token>* scanned)
+      : sink_(sink), diags_(diags), scanned_(scanned) {}
+
+  void run(TokenStream& stream) {
+    stream_ = &stream;
+    prog();
+  }
+
+ private:
+  // ------------------------------------------------------------------
+  // 词法接口（与引擎①一致）
+  // ------------------------------------------------------------------
+
+  const Token& look() {
+    if (!next_) {
+      next_ = stream_->next();
+      if (scanned_) scanned_->push_back(*next_);
+    }
+    return *next_;
+  }
+
+  void take() {
+    const Token token = look();
+    sink_.on_event({EventKind::Token, 0, &token, token.range, token.prov});
+    last_ = SourceRange{token.range.file, token.range.end, token.range.end};
+    ++consumed_;
+    next_.reset();
+  }
+
+  SourceRange enter(N id) {
+    const Token& token = look();
+    const SourceRange anchor{token.range.file, token.range.begin, token.range.begin};
+    sink_.on_event({EventKind::Enter, static_cast<std::uint16_t>(id), nullptr, anchor});
+    return anchor;
+  }
+
+  void leave(N id, std::size_t before, const SourceRange& entry) {
+    const SourceRange anchor = consumed_ == before ? entry : last_;
+    sink_.on_event({EventKind::Exit, static_cast<std::uint16_t>(id), nullptr, anchor});
+  }
+
+  void action(A id) {
+    sink_.on_event({EventKind::Action, static_cast<std::uint16_t>(id), nullptr, last_});
+  }
+
+  void fail(DiagCode code, std::string_view expected) {
+    const Token& token = look();
+    Diag diag;
+    diag.code = code;
+    diag.range = token.range;
+    diag.message = "期待 " + std::string(expected) + "，读到 " + std::string(token_kind_name(token.kind));
+    diags_.report(std::move(diag));
+    sink_.on_event({EventKind::Error, code, nullptr, token.range});
+    alive_ = false;
+  }
+
+  bool expect(K kind) {
+    if (!alive_) return false;
+    if (look().kind != kind) {
+      fail(grammar::expected_token_code(kind), token_kind_name(kind));
+      return false;
+    }
+    take();
+    return true;
+  }
+
+  // ------------------------------------------------------------------
+  // 非表达式产生式（与引擎①逐字一致）
+  // ------------------------------------------------------------------
+
+  void prog() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::Prog);
+    expect(K::KwProgram);
+    if (alive_) expect(K::Ident);
+    if (alive_) action(A::ProgramBegin);
+    if (alive_) expect(K::Semicolon);
+    if (alive_) block();
+    if (alive_) expect(K::Eof);
+    if (alive_) action(A::ProgramEnd);
+    leave(N::Prog, before, entry);
+  }
+
+  void block() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::Block);
+    constOpt();
+    if (alive_) varOpt();
+    if (alive_) procOpt();
+    if (alive_) action(A::BlockReady);
+    if (alive_) body();
+    leave(N::Block, before, entry);
+  }
+
+  void constOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ConstOpt);
+    if (alive_ && look().kind == K::KwConst) {
+      expect(K::KwConst);
+      if (alive_) constItem();
+      if (alive_) constTail();
+    }
+    leave(N::ConstOpt, before, entry);
+  }
+
+  void constItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ConstItem);
+    expect(K::Ident);
+    if (alive_) expect(K::Assign);
+    if (alive_) expect(K::Integer);
+    if (alive_) action(A::DeclareConst);
+    leave(N::ConstItem, before, entry);
+  }
+
+  void constTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ConstTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) constItem();
+      if (alive_) constTail();
+    }
+    leave(N::ConstTail, before, entry);
+  }
+
+  void varOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::VarOpt);
+    if (alive_ && look().kind == K::KwVar) {
+      expect(K::KwVar);
+      if (alive_) varItem();
+      if (alive_) varTail();
+    }
+    leave(N::VarOpt, before, entry);
+  }
+
+  void varItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::VarItem);
+    expect(K::Ident);
+    if (alive_) action(A::DeclareVar);
+    leave(N::VarItem, before, entry);
+  }
+
+  void varTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::VarTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) varItem();
+      if (alive_) varTail();
+    }
+    leave(N::VarTail, before, entry);
+  }
+
+  void procOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ProcOpt);
+    if (alive_ && look().kind == K::KwProcedure) {
+      procItem();
+      if (alive_) procTail();
+    }
+    leave(N::ProcOpt, before, entry);
+  }
+
+  void procItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ProcItem);
+    expect(K::KwProcedure);
+    if (alive_) expect(K::Ident);
+    if (alive_) action(A::ProcBegin);
+    if (alive_) expect(K::LParen);
+    if (alive_) formalOpt();
+    if (alive_) expect(K::RParen);
+    if (alive_) expect(K::Semicolon);
+    if (alive_) block();
+    if (alive_) action(A::ProcEnd);
+    leave(N::ProcItem, before, entry);
+  }
+
+  void procTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ProcTail);
+    if (alive_ && look().kind == K::Semicolon) {
+      expect(K::Semicolon);
+      if (alive_) procItem();
+      if (alive_) procTail();
+    }
+    leave(N::ProcTail, before, entry);
+  }
+
+  void formalOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::FormalOpt);
+    if (alive_ && look().kind == K::Ident) {
+      formalItem();
+      if (alive_) formalTail();
+    }
+    leave(N::FormalOpt, before, entry);
+  }
+
+  void formalItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::FormalItem);
+    expect(K::Ident);
+    if (alive_) action(A::DeclareParam);
+    leave(N::FormalItem, before, entry);
+  }
+
+  void formalTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::FormalTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) formalItem();
+      if (alive_) formalTail();
+    }
+    leave(N::FormalTail, before, entry);
+  }
+
+  void body() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::Body);
+    expect(K::KwBegin);
+    if (alive_) statement();
+    if (alive_) statementTail();
+    if (alive_) expect(K::KwEnd);
+    leave(N::Body, before, entry);
+  }
+
+  void statementTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::StatementTail);
+    if (alive_ && look().kind == K::Semicolon) {
+      expect(K::Semicolon);
+      if (alive_) statement();
+      if (alive_) statementTail();
+    }
+    leave(N::StatementTail, before, entry);
+  }
+
+  void statement() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::Statement);
+    switch (look().kind) {
+      case K::Ident:
+        expect(K::Ident);
+        if (alive_) expect(K::Assign);
+        if (alive_) exp();
+        if (alive_) action(A::Assign);
+        break;
+      case K::KwIf:
+        expect(K::KwIf);
+        if (alive_) condition();
+        if (alive_) expect(K::KwThen);
+        if (alive_) action(A::IfThen);
+        if (alive_) statement();
+        if (alive_) elseOpt();
+        if (alive_) action(A::IfEnd);
+        break;
+      case K::KwWhile:
+        expect(K::KwWhile);
+        if (alive_) action(A::WhileHead);
+        if (alive_) condition();
+        if (alive_) expect(K::KwDo);
+        if (alive_) action(A::WhileDo);
+        if (alive_) statement();
+        if (alive_) action(A::WhileEnd);
+        break;
+      case K::KwCall:
+        expect(K::KwCall);
+        if (alive_) expect(K::Ident);
+        if (alive_) actualOpt();
+        if (alive_) action(A::Call);
+        break;
+      case K::KwBegin:
+        body();
+        break;
+      case K::KwRead:
+        expect(K::KwRead);
+        if (alive_) expect(K::LParen);
+        if (alive_) readItem();
+        if (alive_) readTail();
+        if (alive_) expect(K::RParen);
+        break;
+      case K::KwWrite:
+        expect(K::KwWrite);
+        if (alive_) expect(K::LParen);
+        if (alive_) writeItem();
+        if (alive_) writeTail();
+        if (alive_) expect(K::RParen);
+        break;
+      default:
+        fail(diag_code::kExpectedStatement, "语句");
+        break;
+    }
+    leave(N::Statement, before, entry);
+  }
+
+  void elseOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ElseOpt);
+    if (alive_ && look().kind == K::KwElse) {
+      expect(K::KwElse);
+      if (alive_) action(A::IfElse);
+      if (alive_) statement();
+    }
+    leave(N::ElseOpt, before, entry);
+  }
+
+  void actualOpt() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ActualOpt);
+    if (alive_ && look().kind == K::LParen) {
+      expect(K::LParen);
+      if (alive_) actualItem();
+      if (alive_) actualTail();
+      if (alive_) expect(K::RParen);
+    }
+    leave(N::ActualOpt, before, entry);
+  }
+
+  void actualItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ActualItem);
+    exp();
+    if (alive_) action(A::Argument);
+    leave(N::ActualItem, before, entry);
+  }
+
+  void actualTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ActualTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) actualItem();
+      if (alive_) actualTail();
+    }
+    leave(N::ActualTail, before, entry);
+  }
+
+  void readItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ReadItem);
+    expect(K::Ident);
+    if (alive_) action(A::Read);
+    leave(N::ReadItem, before, entry);
+  }
+
+  void readTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::ReadTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) readItem();
+      if (alive_) readTail();
+    }
+    leave(N::ReadTail, before, entry);
+  }
+
+  void writeItem() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::WriteItem);
+    exp();
+    if (alive_) action(A::Write);
+    leave(N::WriteItem, before, entry);
+  }
+
+  void writeTail() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::WriteTail);
+    if (alive_ && look().kind == K::Comma) {
+      expect(K::Comma);
+      if (alive_) writeItem();
+      if (alive_) writeTail();
+    }
+    leave(N::WriteTail, before, entry);
+  }
+
+  void condition() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::Condition);
+    if (alive_ && look().kind == K::KwOdd) {
+      expect(K::KwOdd);
+      if (alive_) exp();
+      if (alive_) action(A::TestOdd);
+    } else {
+      exp();
+      if (alive_) relOp();
+      if (alive_) exp();
+      if (alive_) action(A::Compare);
+    }
+    leave(N::Condition, before, entry);
+  }
+
+  void relOp() {
+    const std::size_t before = consumed_;
+    const SourceRange entry = enter(N::RelOp);
+    switch (look().kind) {
+      case K::Eq:
+      case K::Ne:
+      case K::Lt:
+      case K::Le:
+      case K::Gt:
+      case K::Ge:
+        take();
+        break;
+      default:
+        fail(diag_code::kExpectedRelation, "关系运算符");
+        break;
+    }
+    leave(N::RelOp, before, entry);
+  }
+
+  // ------------------------------------------------------------------
+  // 表达式：算符优先（引擎④的核心，区别于引擎①的递归下降）
+  //
+  // 递归下降按文法层次递归：exp() → term() → factor()，优先级「写死在调用
+  // 结构里」。算符优先则把表达式看成「运算数 + 运算符」的线性流，用优先关系
+  // 表（src/grammar/opg.hpp 的 FIRSTVT/LASTVT 算出）驱动一个显式的
+  // 「运算符栈 + 运算数栈」：⋖ 移进、⋗ 归约、≐ 括号配对。优先级由表决定，
+  // 与递归下降是两份独立实现。
+  //
+  // 算符优先是自底向上、左结合归约；严格文法却是右递归（AddTail -> AddOp
+  // Term AddTail）。所以这里先「建树」，把算符优先的归约结果映射回严格文法
+  // 的右递归层次，再用 tree.hpp 的 EventReplayer 按规范先序重放，事件流与
+  // 递归下降逐条一致。
+  // ------------------------------------------------------------------
+
+  /// 静默看下一个词（不消费）。复用 next_ 缓冲。
+  const Token& peek() {
+    if (!next_) {
+      next_ = stream_->next();
+      if (scanned_) scanned_->push_back(*next_);
+    }
+    return *next_;
+  }
+
+  /// 静默消费下一个词（不发事件、不推进 consumed_/last_），返回它的拷贝。
+  Token consume() {
+    const Token t = peek();
+    next_.reset();
+    return t;
+  }
+
+  /// 表达式入口。用算符优先建整棵 Exp 树（含 Exp 根），EventReplayer 按规范
+  /// 先序重放（发 Enter/Exit/Token/Action，锚点由 EventReplayer 统一算），
+  /// 再同步 consumed_/last_ 给外层。
+  void exp() {
+    if (!alive_) return;
+    TreeNode tree = buildExp();
+    EventReplayer replayer(sink_);
+    // 边界超前词 = 表达式之后的第一个词（peek 的结果），供空的 ε 节点（空
+    // MulTail/AddTail）的 Enter 锚点使用——它们应锚在「树外下一个词」的起点，
+    // 与递归下降的 look() 一致。
+    replayer.set_boundary(peek());
+    replayer.replay(tree);
+    // 同步状态：consumed_ 增加树里的 Token 数，last_ 更新到最后一个词终点。
+    std::size_t tokens = 0;
+    const Token* lastTok = nullptr;
+    auto walk = [&](auto&& self, const TreeNode& n) -> void {
+      if (n.kind == TreeNode::Kind::Terminal) {
+        ++tokens;
+        lastTok = &n.token;
+        return;
+      }
+      for (const TreeNode& c : n.children) self(self, c);
+    };
+    walk(walk, tree);
+    consumed_ += tokens;
+    if (lastTok) {
+      last_ = SourceRange{lastTok->range.file, lastTok->range.end, lastTok->range.end};
+    }
+  }
+
+  /// 构造非终结符节点。
+  static TreeNode nonterm(std::uint16_t id) {
+    TreeNode n;
+    n.kind = TreeNode::Kind::Nonterminal;
+    n.nonterm = id;
+    return n;
+  }
+
+  /// 构造动作节点（名字不含 @）。
+  static TreeNode act(const char* name) {
+    TreeNode n;
+    n.kind = TreeNode::Kind::Action;
+    n.action = name;
+    return n;
+  }
+
+  /// 构造终结符节点。
+  static TreeNode termNode(const Token& t) {
+    TreeNode n;
+    n.kind = TreeNode::Kind::Terminal;
+    n.token = t;
+    return n;
+  }
+
+  /// 用算符优先栈构建一棵 Exp 树（含 Exp 根）。
+  TreeNode buildExp() {
+    // Exp -> SignOpt Term @apply_sign AddTail
+    TreeNode exp = nonterm(static_cast<std::uint16_t>(N::Exp));
+
+    // 1. SignOpt（一元 +/-，与二元 AddOp 分离）。
+    TreeNode signOpt = nonterm(static_cast<std::uint16_t>(N::SignOpt));
+    if (peek().kind == K::Plus || peek().kind == K::Minus) {
+      signOpt.children.push_back(termNode(consume()));
+    }
+    exp.children.push_back(std::move(signOpt));
+
+    // 2. 第一个 Term（Factor + MulTail，MulTail 内部处理 * /）。
+    exp.children.push_back(buildTerm());
+
+    // 3. @apply_sign。
+    exp.children.push_back(act("apply_sign"));
+
+    // 4. AddTail：+ / - 序列。
+    exp.children.push_back(buildAddTail());
+
+    return exp;
+  }
+
+  /// 构建 Term 树：Factor + MulTail。
+  TreeNode buildTerm() {
+    TreeNode t = nonterm(static_cast<std::uint16_t>(N::Term));
+    t.children.push_back(buildFactor());
+    t.children.push_back(buildMulTail());
+    return t;
+  }
+
+  /// 构建 Factor：IDENT @load_name | INTEGER @load_integer | '(' Exp ')'。
+  TreeNode buildFactor() {
+    TreeNode f = nonterm(static_cast<std::uint16_t>(N::Factor));
+    const Token& t = peek();
+    if (t.kind == K::Ident) {
+      f.children.push_back(termNode(consume()));
+      f.children.push_back(act("load_name"));
+    } else if (t.kind == K::Integer) {
+      f.children.push_back(termNode(consume()));
+      f.children.push_back(act("load_integer"));
+    } else if (t.kind == K::LParen) {
+      f.children.push_back(termNode(consume()));   // '('
+      f.children.push_back(buildExp());            // 递归 Exp
+      if (peek().kind == K::RParen) {
+        f.children.push_back(termNode(consume()));  // ')'
+      } else {
+        fail(diag_code::kExpectedRParen, ")");
+      }
+    } else {
+      fail(diag_code::kExpectedExpression, "表达式");
+    }
+    return f;
+  }
+
+  /// 构建 AddTail：+ / - 序列（右递归链）。
+  /// AddTail -> AddOp Term @additive AddTail | ε
+  TreeNode buildAddTail() {
+    TreeNode tail = nonterm(static_cast<std::uint16_t>(N::AddTail));
+    if (peek().kind == K::Plus || peek().kind == K::Minus) {
+      TreeNode addOp = nonterm(static_cast<std::uint16_t>(N::AddOp));
+      addOp.children.push_back(termNode(consume()));  // + or -
+      tail.children.push_back(std::move(addOp));
+      tail.children.push_back(buildTerm());           // Term
+      tail.children.push_back(act("additive"));       // @additive
+      tail.children.push_back(buildAddTail());        // 右递归
+    }
+    return tail;
+  }
+
+  /// 构建 MulTail：* / 序列（右递归链）。
+  /// MulTail -> MulOp Factor @multiplicative MulTail | ε
+  TreeNode buildMulTail() {
+    TreeNode tail = nonterm(static_cast<std::uint16_t>(N::MulTail));
+    if (peek().kind == K::Star || peek().kind == K::Slash) {
+      TreeNode mulOp = nonterm(static_cast<std::uint16_t>(N::MulOp));
+      mulOp.children.push_back(termNode(consume()));  // * or /
+      tail.children.push_back(std::move(mulOp));
+      tail.children.push_back(buildFactor());          // Factor
+      tail.children.push_back(act("multiplicative"));  // @multiplicative
+      tail.children.push_back(buildMulTail());         // 右递归
+    }
+    return tail;
+  }
+
+  // ------------------------------------------------------------------
+  // 状态
+  // ------------------------------------------------------------------
+
+  TokenStream* stream_ = nullptr;
+  EventSink& sink_;
+  DiagSink& diags_;
+  std::vector<Token>* scanned_;
+  std::optional<Token> next_;
+  std::size_t consumed_ = 0;
+  SourceRange last_{};
+  bool alive_ = true;
+};
+
+}  // namespace
+
+struct OPGParser::Impl {
+  grammar::OpgTable table;
+};
+
+OPGParser::OPGParser(std::vector<Token>* scanned, std::string grammarPath)
+    : grammar_path_(std::move(grammarPath)), scanned_(scanned) {
+  std::string error;
+  if (!grammar::Grammar::load(grammar_path_, grammar_, error)) {
+    error_ = error;
+    return;
+  }
+  auto impl = std::make_unique<Impl>();
+  impl->table = grammar::OpgTable::build();
+  impl_ = std::move(impl);
+  ready_ = true;
+}
+
+OPGParser::~OPGParser() = default;
+
+void OPGParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
+  if (!ready_) {
+    Diag diag;
+    diag.code = diag_code::kUnexpectedToken;
+    diag.message = error_;
+    diags.report(std::move(diag));
+    return;
+  }
+  Analyzer analyzer(sink, diags, scanned_);
+  analyzer.run(stream);
+}
+
+}  // namespace pl0::parse

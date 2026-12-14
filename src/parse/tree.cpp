@@ -32,6 +32,11 @@ SourceRange EventReplayer::lookahead_anchor() const {
     const SourceRange& range = tokens_[token_index_].range;
     return SourceRange{range.file, range.begin, range.begin};
   }
+  // 树内没有下一个词了：若有边界超前词（子树重放），锚在它的起点；
+  // 否则锚在上一个真实单词的终点（整棵树重放时的 EOF 之后）。
+  if (boundary_) {
+    return SourceRange{boundary_->range.file, boundary_->range.begin, boundary_->range.begin};
+  }
   return last_;
 }
 
