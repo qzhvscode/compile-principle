@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "../../src/backend/module.hpp"
+#include "../../src/ir/event_tools.hpp"
 #include "../../src/ir/translator.hpp"
 #include "../../src/lex/name_table.hpp"
 #include "../../src/vm/vm.hpp"
@@ -93,15 +94,19 @@ class EventScript {
   EventScript& operator=(const EventScript&) = delete;
 
   void replay(Translator& translator, bool report_errors = true) const {
+    replay_into(translator, report_errors ? &translator.diagnostics() : nullptr);
+  }
+
+  void replay_into(EventSink& sink, DiagSink* diagnostics = nullptr) const {
     for (const auto& event : events_) {
-      if (report_errors && event.kind == EventKind::Error) {
+      if (diagnostics && event.kind == EventKind::Error) {
         Diag diag;
         diag.code = event.id;
         diag.range = event.range;
         diag.message = "脚本中的语法错误";
-        translator.diagnostics().report(std::move(diag));
+        diagnostics->report(std::move(diag));
       }
-      translator.on_event(event);
+      sink.on_event(event);
     }
   }
 
@@ -491,10 +496,27 @@ struct Scenario {
   Translator translator{names, diags};
 };
 
+void replay_golden(const EventScript& script, std::string_view source, std::string_view name,
+                   Translator& translator) {
+  EventValidator validator(source);
+  EventRecorder recorder(&translator);
+  TeeEventSink pipeline(validator, recorder);
+  script.replay_into(pipeline);
+  for (const auto& problem : validator.finish()) {
+    check::fail(
+        __FILE__, __LINE__,
+        std::string{name} + " #" + std::to_string(problem.sequence) + " " + problem.message);
+  }
+  auto expected = fixture(name, "expected-events.txt");
+  std::erase(expected, '\r');
+  CHECK_EQ(recorder.text(), expected);
+}
+
 TEST_CASE("翻译与 VM：算术手算四元式逐条一致，关闭和开启优化均输出 7") {
   Scenario s;
-  EventScript script(s.names, fixture("arithmetic", "prog.pl0"), k_arithmetic);
-  script.replay(s.translator);
+  const auto source = fixture("arithmetic", "prog.pl0");
+  EventScript script(s.names, source, k_arithmetic);
+  replay_golden(script, source, "arithmetic", s.translator);
   auto result = s.translator.finish();
   CHECK(result.executable && result.module);
   CHECK(s.diags.items.empty());
@@ -508,8 +530,9 @@ TEST_CASE("翻译与 VM：算术手算四元式逐条一致，关闭和开启优
 
 TEST_CASE("翻译与 VM：分支循环逐条对拍，账本顺序与 odd 输出一致") {
   Scenario s;
-  EventScript script(s.names, fixture("branch_loop", "prog.pl0"), k_branch_loop);
-  script.replay(s.translator);
+  const auto source = fixture("branch_loop", "prog.pl0");
+  EventScript script(s.names, source, k_branch_loop);
+  replay_golden(script, source, "branch_loop", s.translator);
   auto result = s.translator.finish();
   CHECK(result.executable && result.module);
   CHECK(s.diags.items.empty());
@@ -524,8 +547,9 @@ TEST_CASE("翻译与 VM：分支循环逐条对拍，账本顺序与 odd 输出�
 
 TEST_CASE("翻译与 VM：嵌套调用逐条对拍并验证三层静态作用域") {
   Scenario s;
-  EventScript script(s.names, fixture("nested_call", "prog.pl0"), k_nested_call);
-  script.replay(s.translator);
+  const auto source = fixture("nested_call", "prog.pl0");
+  EventScript script(s.names, source, k_nested_call);
+  replay_golden(script, source, "nested_call", s.translator);
   auto result = s.translator.finish();
   CHECK(result.executable && result.module);
   CHECK(s.diags.items.empty());
@@ -552,8 +576,9 @@ TEST_CASE("翻译与 VM：嵌套调用逐条对拍并验证三层静态作用域
 
 TEST_CASE("翻译与 VM：阶乘主程序和递归体逐条对拍，四组输入都正确") {
   Scenario s;
-  EventScript script(s.names, fixture("fact_recursive", "prog.pl0"), k_fact_recursive);
-  script.replay(s.translator);
+  const auto source = fixture("fact_recursive", "prog.pl0");
+  EventScript script(s.names, source, k_fact_recursive);
+  replay_golden(script, source, "fact_recursive", s.translator);
   auto result = s.translator.finish();
   CHECK(result.executable && result.module);
   CHECK(s.diags.items.empty());
