@@ -177,7 +177,7 @@ CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 | 角色 | `basic` | `advanced` |
 |---|---|---|
 | A | 严格文法，关闭扩展 | 允许扩展，扩展组合与引擎适用范围待定 |
-| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图 | 共有视图不变，并行验证自底向上翻译，增加 `backpatch_bottom_up` 与 `reductions` |
+| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图，录制事件时提供 `parse_tree` 与 `ast` | 共有视图不变，并行验证自底向上翻译，开放 `backpatch_bottom_up`、`reductions`，录制事件时另提供 `annotated_tree` 与 `attribute_graph` |
 | C | 关闭优化 | 允许优化，默认 pass 与工作台展示待定 |
 | D | 接收未优化的 `Module`，按课程要求生成与运行 P-code | 允许接入优化产物，后端与运行开关待定 |
 

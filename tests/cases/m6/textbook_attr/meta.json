@@ -1,0 +1,17 @@
+{
+  "title": "课件 S19–S24 属性传递",
+  "owner": "B",
+  "milestone": "M6",
+  "status": "todo",
+  "compliance": [
+    "C06",
+    "C13"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "19"
+    }
+  ]
+}

@@ -47,6 +47,7 @@ struct CompileResult {
   bool bottom_up_equal = false;
   std::vector<ir::PatchEntry> bottom_up_ledger;
   std::vector<ir::Reduction> reductions;
+  std::optional<explain::AttributeGraph> attribute_graph;
 };
 
 /// 两条路径均有产物时回填对拍标志，差异写入 violations。

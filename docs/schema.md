@@ -152,3 +152,24 @@
 | `range` | 对应源码范围，Name/Number 保留单词的精确范围 |
 
 Program 的子项为名称和块。Proc 的子项为名称、形参和块。块依次含声明与语句体。Assign 含左值和右值，If 含条件、真支和可选假支，While 含条件与循环体，Call 含过程名与实参。二元运算按源语言的优先级和左结合规则归组。
+
+## annotated_tree
+
+仅 `advanced` 档位开放，须开启 `record_events`。有可用归约结果时输出对象 `{nodes,attributes}`，`nodes` 与 `parse_tree` 相同，每条属性通过 `node` 挂载到节点。无可用结果时输出空数组。
+
+## attribute_graph
+
+仅 `advanced` 档位开放，须开启 `record_events`。有可用归约结果时输出对象 `{attributes,edges}`，无可用结果时输出空数组。两种属性视图共用以下实例字段。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `id`, `node` | 从 0 起的属性实例号和具体分析树节点号。实例按求值顺序排列 |
+| `name`, `value` | 属性名和格式化文本值，包括 place、op、inh、offset、nextlist、truelist、falselist、first、M.quad、N.nextlist。回填后的链另存为 patched.* 实例 |
+
+| edges 项字段 | 类型及含义 |
+|---|---|
+| `from`, `to` | 源和目标属性实例号，均满足 `from < to` |
+| `rule`, `is_backpatch` | 语义规则文本与回填标记 |
+| `patch` | 依赖边为 null。回填边为对象 `{seq,proc,target,sites}`，与 `backpatch_bottom_up` 中同序号的实际回填操作一一对应 |
+
+回填边从目标地址属性指向回填后的链实例，链的原状态也以一条普通依赖边连接到该实例。两个视图在 `basic` 请求时抛出需要 `advanced` 的 `std::invalid_argument`。任一档位在缺少事件录制时请求其已开放的树或属性视图，均抛出需要 `record_events` 的 `std::invalid_argument`。

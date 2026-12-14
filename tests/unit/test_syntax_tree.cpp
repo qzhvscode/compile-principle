@@ -123,20 +123,27 @@ void check_ast(const CompileResult& result, const Ast& ast) {
         }));
       }
     }
-    // 单函数手算例的节点顺序为后序构造顺序，逐个比较实际运算符。
-    if (result.module->functions.size() != 1) continue;
+    const auto scope = std::ranges::find_if(ast, [&](const AstNode& node) {
+      return (node.kind == AstKind::Program || node.kind == AstKind::Proc) &&
+             ast.at(node.children.at(0)).sym == fn.proc;
+    });
+    CHECK(scope != ast.end());
+    if (scope == ast.end()) continue;
     std::vector<std::string_view> actual;
-    for (const auto& node : ast) {
+    const auto postorder = [&](auto&& self, const AstNode& node) -> void {
+      if (node.kind == AstKind::Proc) return;
+      for (auto child : node.children) self(self, ast.at(child));
       if (node.kind == AstKind::Binary) actual.push_back(node.text);
       if (node.kind == AstKind::Neg) actual.push_back("neg");
       if (node.kind == AstKind::Odd) actual.push_back("odd");
-    }
+    };
+    postorder(postorder, ast.at(scope->children.back()));
     CHECK(actual == expected);
   }
 }
 
 TEST_CASE("分析树与 AST：产生式、真实单词、范围、绑定和手写基准") {
-  for (const auto name : {"arithmetic"sv, "branch_loop"sv, "m3/textbook_s23"sv, "m3/call_args"sv}) {
+  for (const auto name : {"arithmetic"sv, "branch_loop"sv, "fact_recursive"sv, "m3/textbook_s23"sv, "m3/call_args"sv}) {
     const auto result = p5_test::compile_fixture(name, Profile::Basic);
     if (!result.module) continue;
     const auto tree = build_parse_tree(result.recorded_events, result.tokens);
