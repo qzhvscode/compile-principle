@@ -1,0 +1,102 @@
+ENTER Prog
+TOKEN program - 1:1-1:8
+TOKEN IDENT arithmetic 1:9-1:19
+ACTION ProgramBegin 1:19
+TOKEN ; - 1:19-1:20
+ENTER Block
+ENTER ConstOpt
+EXIT ConstOpt
+ENTER VarOpt
+TOKEN var - 2:1-2:4
+ENTER VarItem
+TOKEN IDENT x 2:5-2:6
+ACTION DeclareVar 2:6
+EXIT VarItem
+ENTER VarTail
+EXIT VarTail
+EXIT VarOpt
+ENTER ProcOpt
+EXIT ProcOpt
+ACTION BlockReady 2:6
+ENTER Body
+TOKEN begin - 3:1-3:6
+ENTER Statement
+TOKEN IDENT x 4:3-4:4
+TOKEN := - 4:5-4:7
+ENTER Exp
+ENTER SignOpt
+EXIT SignOpt
+ENTER Term
+ENTER Factor
+TOKEN INTEGER 1 4:8-4:9
+ACTION LoadInteger 4:9
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ACTION ApplySign 4:9
+ENTER AddTail
+EXIT AddTail
+EXIT Exp
+ACTION Assign 4:9
+EXIT Statement
+ENTER StatementTail
+TOKEN ; - 4:9-4:10
+ENTER Statement
+TOKEN write - 5:3-5:8
+TOKEN ( - 5:8-5:9
+ENTER WriteItem
+ENTER Exp
+ENTER SignOpt
+EXIT SignOpt
+ENTER Term
+ENTER Factor
+TOKEN IDENT x 5:9-5:10
+ACTION LoadName 5:10
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ACTION ApplySign 5:10
+ENTER AddTail
+ENTER AddOp
+TOKEN + - 5:11-5:12
+EXIT AddOp
+ENTER Term
+ENTER Factor
+TOKEN INTEGER 2 5:13-5:14
+ACTION LoadInteger 5:14
+EXIT Factor
+ENTER MulTail
+ENTER MulOp
+TOKEN * - 5:15-5:16
+EXIT MulOp
+ENTER Factor
+TOKEN INTEGER 3 5:17-5:18
+ACTION LoadInteger 5:18
+EXIT Factor
+ACTION Multiplicative 5:18
+ENTER MulTail
+EXIT MulTail
+EXIT MulTail
+EXIT Term
+ACTION Additive 5:18
+ENTER AddTail
+EXIT AddTail
+EXIT AddTail
+EXIT Exp
+ACTION Write 5:18
+EXIT WriteItem
+ENTER WriteTail
+EXIT WriteTail
+TOKEN ) - 5:18-5:19
+EXIT Statement
+ENTER StatementTail
+EXIT StatementTail
+EXIT StatementTail
+TOKEN end - 6:1-6:4
+EXIT Body
+EXIT Block
+TOKEN EOF - 7:1-7:1
+ACTION ProgramEnd 7:1
+EXIT Prog
