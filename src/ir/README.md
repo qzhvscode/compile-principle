@@ -25,4 +25,14 @@
 
 `ir_json.hpp` 提供 `quad_json(module)` 和 `backpatch_json(ledger)`。两者返回与 [JSON 契约](../../docs/schema.md) 对应的数组值，后续命令行可按需写入带版本号的对象。函数级 prov 当前为 0，每条四元式保留 emit 传入的编号。
 
-`tests/unit/test_ir_core.cpp` 直接构建和逐条核对手写四元式及回填序列。解析事件、语义动作、S07 和 B→D 实跑由下一棒接入。
+`tests/unit/test_ir_core.cpp` 直接构建和逐条核对手写四元式及回填序列。
+
+## 规范事件翻译
+
+`Translator(names, sink)` 消费 [公共事件契约](../../docs/contracts.md#4-事件流与语义动作) 中的 26 个动作。词法器和语法分析器使用 `translator.diagnostics()` 报告诊断，语法分析器把规范事件交给 `on_event`。Token 事件的标识符属性来自同一张名字表。翻译器复制属性与区间，保留产生式自己的标识符、运算符和实参，在表达式尾部按动作顺序归并操作数。运算生成新临时量，常量符号读取直接取值。
+
+`finish()` 返回可执行标记与可选的未优化 `Module`。`symbols()` 和 `ledger()` 可查询说明—引用和回填账本，`sources()` 提供 `ProvId → SourceRange`。每条四元式使用独立的非零溯源号，区间取动作锚点。makelist 共享其跳转四元式的溯源号，实际回填另记当时的锚点。嵌套 if/while 分别保存自己的真、假链，已知循环回边直接发射。
+
+首次 Error、Fatal 或 Error 事件使本次翻译进入仅语义检查模式。后续声明与可检查的引用继续处理，IR 构建器停止接收调用。退出受损产生式时以该帧的入口高度恢复操作数栈，缺失值用未知操作数占位。若语法恢复导致实参数量缺项，仍检查目标类型。坏过程头沿用符号表的恢复作用域。错误结果不提供 Module。S07 的 E3007 沿用现有 `kKnownZeroDivisor` 常量，直接常量零触发警告并保留 Div。
+
+`tests/unit/test_ir_translator.cpp` 将四个 M0 样例的手写事件翻译为 Module，与手算表和回填顺序对照，再将 Module 和溯源表传给 D 后端。测试覆盖关闭和开启优化、静态链和 Display，以及 VM 的 E5000 运行时除零。

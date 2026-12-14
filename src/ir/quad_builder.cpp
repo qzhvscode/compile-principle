@@ -40,17 +40,24 @@ void QuadBuilder::begin_function(SymId proc, std::int32_t level) {
       std::ranges::any_of(stack_, [proc](const Active& f) { return f.function.proc == proc; })) {
     throw std::logic_error("重复构建同一个过程");
   }
-  if (!stack_.empty() && !current().function.code.empty()) {
-    throw std::logic_error("外层函数开始发射后不能再构建内层过程");
+  std::optional<SymId> parent;
+  if (!stack_.empty()) {
+    const auto& outer = current().function;
+    if (!outer.code.empty()) throw std::logic_error("外层函数开始发射后不能再构建内层过程");
+    if (level == 0 || level - 1 != outer.level) {
+      throw std::logic_error("内层过程体层数必须为当前层加一");
+    }
+    parent = outer.proc;
   }
   stack_.push_back(
-      Active{Function{proc, level, {}}, 0, std::make_shared<PatchList::FunctionTag>()});
+      Active{Function{proc, level, {}}, 0, std::make_shared<PatchList::FunctionTag>(), parent});
 }
 
 // 方案 §7.2。输入当前函数，检查入口、结束和所有跳转后归档。
 // 失败时保持活跃函数及其账本，便于补发目标或回填后重试。
 void QuadBuilder::end_function() {
-  auto& f = current().function;
+  auto& active = current();
+  auto& f = active.function;
   for (const auto& q : f.code) {
     if (!is_jump(q.op)) continue;
     if (q.res.kind == Kind::None) throw std::logic_error("函数存在未回填跳转");
@@ -63,7 +70,8 @@ void QuadBuilder::end_function() {
       f.code.front().a1.value != f.proc || f.code.back().op != QOp::Ret) {
     throw std::logic_error("函数必须以本过程的 Enter 开始并以 Ret 结束");
   }
-  finished_.emplace(f.proc, std::move(f));
+  auto& archived = finished_.try_emplace(f.proc).first->second;
+  archived = Archived{std::move(f), active.parent};
   stack_.pop_back();
 }
 
@@ -148,7 +156,8 @@ void QuadBuilder::backpatch(const PatchList& list, std::uint32_t target, ProvId 
 // 检查函数和符号编号、作用域及层差的结构约定，按过程编号拷贝已归档函数。
 Module QuadBuilder::finish_module(std::vector<Symbol> symbols) const {
   if (!stack_.empty()) throw std::logic_error("仍有函数尚未结束");
-  if (finished_.empty() || finished_.begin()->first != 0 || finished_.begin()->second.level != 0) {
+  if (finished_.empty() || finished_.begin()->first != 0 ||
+      finished_.begin()->second.function.level != 0) {
     throw std::logic_error("模块缺少第 0 层主程序函数");
   }
   for (std::size_t i = 0; i < symbols.size(); ++i) {
@@ -157,7 +166,8 @@ Module QuadBuilder::finish_module(std::vector<Symbol> symbols) const {
 
   Module result{std::move(symbols), {}};
   result.functions.reserve(finished_.size());
-  for (const auto& [proc, f] : finished_) {
+  for (const auto& [proc, entry] : finished_) {
+    const auto& f = entry.function;
     if (proc != 0) {
       if (proc >= result.symbols.size()) throw std::logic_error("过程没有对应的声明符号");
       const auto& decl = result.symbols[proc];
@@ -166,7 +176,8 @@ Module QuadBuilder::finish_module(std::vector<Symbol> symbols) const {
       }
       const auto parent = finished_.find(decl.scope);
       if (f.level < 1 || decl.level != f.level - 1 || parent == finished_.end() ||
-          parent->second.level != decl.level) {
+          parent->second.function.level != decl.level ||
+          (entry.parent && *entry.parent != decl.scope)) {
         throw std::logic_error("过程声明的父作用域或层数与函数不符");
       }
     }

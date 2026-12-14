@@ -69,7 +69,7 @@
 |---|---|
 | `seq`, `op`, `proc`, `prov` | 0 起序号、`makelist` / `merge` / `backpatch`、过程 SymId 与溯源编号 |
 | `inputs` | 输入链数组。makelist 为空，merge 有两条，backpatch 有一条 |
-| `sites` | 操作涉及的下标序列。makelist 为单元素，merge 为拼接结果，backpatch 为改写位置 |
+| `sites` | 操作涉及的下标序列。makelist 为单元素，merge 为按首次出现顺序去重的拼接结果，backpatch 为改写位置 |
 | `target` | backpatch 的目标下标，其余为 null |
 | `changes` | backpatch 每项为 `{index, before, after}`，before/after 为 quad 操作数对象，分别为 None 与 QuadIndex。其他操作为空数组 |
 

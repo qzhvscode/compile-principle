@@ -55,6 +55,8 @@ class QuadBuilder {
   QuadBuilder() = default;
   QuadBuilder(const QuadBuilder&) = delete;
   QuadBuilder& operator=(const QuadBuilder&) = delete;
+  QuadBuilder(QuadBuilder&&) = default;
+  QuadBuilder& operator=(QuadBuilder&&) = default;
 
   void begin_function(SymId proc, std::int32_t level);
   void end_function();
@@ -75,6 +77,12 @@ class QuadBuilder {
     Function function;
     std::int64_t next_temp = 0;
     std::shared_ptr<const PatchList::FunctionTag> owner;
+    std::optional<SymId> parent;
+  };
+
+  struct Archived {
+    Function function;
+    std::optional<SymId> parent;
   };
 
   const Active& current() const;
@@ -83,7 +91,7 @@ class QuadBuilder {
   void require_pending(const PatchList& list) const;
 
   std::vector<Active> stack_;
-  std::map<SymId, Function> finished_;
+  std::map<SymId, Archived> finished_;
   std::vector<PatchEntry> ledger_;
 };
 

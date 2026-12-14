@@ -1,0 +1,15 @@
+{
+  "title": "E3007 常量零除数给出警告并保留运行时除零",
+  "status": "todo",
+  "owner": "B",
+  "milestone": "M2",
+  "compliance": [
+    "C08",
+    "C14"
+  ],
+  "expect": "runtime-error",
+  "diags": [
+    3007,
+    5000
+  ]
+}
