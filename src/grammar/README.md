@@ -14,3 +14,51 @@
 - 本模块对外接口写在 `include/pl0/` 中（新增公共头文件要在 PR 里说明），模块内部头文件留在本目录。
 - 单元测试写在 `tests/unit/test_grammar.cpp`，端到端用例放 `tests/cases/`。
 - 用到的课件算法在代码注释里标出“课件第 x 章 Sxx”，方便报告和答辩对照。
+
+## 当前进度
+
+| 能力 | 文件 | 状态 |
+|---|---|---|
+| 文法文件解析 | `grammar.cpp` | ✅ 已交付 |
+| FIRST / FOLLOW / SELECT | `grammar.cpp` | ✅ 已交付 |
+| LL(1) 预测分析表 + 冲突报告 | `ll1.cpp` | ✅ 已交付 |
+| LR(0) 项目集与 SLR(1) ACTION/GOTO | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+| FIRSTVT / LASTVT 与算符优先表 | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+| 铁路图 | — | ⬜ 待做 |
+
+### 用法
+
+```sh
+pl0 grammar                       # 摘要：非终结符数、产生式数、动作数、冲突数
+pl0 grammar --first               # FIRST 集
+pl0 grammar --follow              # FOLLOW 集
+pl0 grammar --select              # 每个产生式的 SELECT 集
+pl0 grammar --ll1                 # LL(1) 预测分析表 + 冲突报告
+pl0 grammar --grammar=<路径>      # 换一个文法文件
+```
+
+实现放在本目录，`src/driver` 只做参数解析与调度。
+
+### 设计要点
+
+- **文法文件是唯一事实来源**。解析出来的非终结符编号按左部首次出现的顺序，
+  与 `include/pl0/event.hpp` 锁定的 `NontermId` 逐个对齐（单元测试守着这条）。
+- **动作符号 `@name` 在 FIRST/FOLLOW 算法里当 ε**：它不消费终结符，也不影响可空性；
+  但它在右部里的**位置**保留着，事件流要按位置发动作（契约 §4）。
+  一条产生式可以有多个动作（`'if'` 那条有 `@if_then` 与 `@if_end`）。
+- **SELECT(A→α) = FIRST(α) ∪（α 可空时加 FOLLOW(A)）**。
+- **冲突只报告、不改表**。本文法应当只报一个冲突：悬空 else
+  （`ElseOpt → 'else' Statement | ε`，两者在 `M[ElseOpt][else]` 上相遇）。
+  消解办法是教材里的老规矩「else 归最近的 if」，实现上靠优先移进。
+
+### 实测（`pl0 grammar`）
+
+```
+非终结符：35 个
+产生式  ：69 条
+动作符号：26 个
+终结符  ：33 个
+LL(1) 冲突：1 个
+  · ElseOpt 在前瞻符 else 上移进-归约冲突：同一个前瞻符上既要移进 'else'，又要按空产生式归约
+```
+

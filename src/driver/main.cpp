@@ -9,6 +9,7 @@
 #include "backend_commands.hpp"
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
+#include "../grammar/command.hpp"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -30,6 +31,10 @@ struct Command {
 int cmd_help(std::string_view, const std::vector<std::string>& args);
 int cmd_version(std::string_view, const std::vector<std::string>& args);
 int cmd_doctor(std::string_view, const std::vector<std::string>& args);
+// 文法工具的实现放在 src/grammar（负责人 A），driver 只做调度。
+int cmd_grammar(std::string_view, const std::vector<std::string>& args) {
+  return pl0::grammar::run_grammar_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--profile=basic|advanced] [--input=3]",
@@ -43,7 +48,7 @@ constexpr Command kCommands[] = {
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
     {"explain", "pl0 explain <file> --at 行:列 | pl0 explain E2003", "全链路溯源 / 错误编号说明", "B", "M4", nullptr},
     {"quiz",    "pl0 quiz <file> --topic lex|parse|backpatch|frame|opt", "答辩自测出题与判题", "B", "M4", nullptr},
-    {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", nullptr},
+    {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", cmd_grammar},
     {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", run_backend_command},
     {"session", "pl0 session <file> [--input=3]", "调试适配器 JSON 会话", "D", "M5", run_backend_command},
     {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", run_backend_command},

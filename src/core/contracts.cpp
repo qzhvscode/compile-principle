@@ -1,6 +1,7 @@
 // 公共契约中需要实现体的小函数（名字表等）。
 // 改这里的任何编号都要同时改 docs/contracts.md 与 tests/unit/test_contracts.cpp，并经四人同意。
 #include <array>
+#include <optional>
 #include <string>
 
 #include "pl0/event.hpp"
@@ -9,19 +10,29 @@
 
 namespace pl0 {
 
+namespace {
+constexpr std::array<std::string_view, static_cast<std::size_t>(TokenKind::Count_)> kTokenNames = {
+    "EOF",     "ERROR",   "IDENT",     "INTEGER",
+    "program", "const",   "var",       "procedure", "begin", "end",
+    "if",      "then",    "else",      "while",     "do",    "call",
+    "read",    "write",   "odd",
+    "+",       "-",       "*",         "/",
+    "=",       "<>",      "<",         "<=",        ">",     ">=",
+    ":=",
+    "(",       ")",       ",",         ";",
+};
+}  // namespace
+
 std::string_view token_kind_name(TokenKind k) noexcept {
-  static constexpr std::array<std::string_view, static_cast<std::size_t>(TokenKind::Count_)> kNames = {
-      "EOF",     "ERROR",   "IDENT",     "INTEGER",
-      "program", "const",   "var",       "procedure", "begin", "end",
-      "if",      "then",    "else",      "while",     "do",    "call",
-      "read",    "write",   "odd",
-      "+",       "-",       "*",         "/",
-      "=",       "<>",      "<",         "<=",        ">",     ">=",
-      ":=",
-      "(",       ")",       ",",         ";",
-  };
   const auto i = static_cast<std::size_t>(k);
-  return i < kNames.size() ? kNames[i] : std::string_view{"?"};
+  return i < kTokenNames.size() ? kTokenNames[i] : std::string_view{"?"};
+}
+
+std::optional<TokenKind> token_kind_from_name(std::string_view name) noexcept {
+  for (std::size_t i = 0; i < kTokenNames.size(); ++i) {
+    if (kTokenNames[i] == name) return static_cast<TokenKind>(i);
+  }
+  return std::nullopt;
 }
 
 std::string_view nonterm_name(NontermId id) noexcept {

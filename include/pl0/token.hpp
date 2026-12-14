@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -69,5 +70,10 @@ struct Token {
 
 /// 种别名（用于 --dump=tokens 与报告），定义在 src/core/contracts.cpp。
 std::string_view token_kind_name(TokenKind k) noexcept;
+
+/// 种别码词面 → 种别码。文法工具（FIRST/FOLLOW/SELECT、分析表）按词面读文法，
+/// 需要把词面还原成种别码才能和词法器对上。未知词面返回 std::nullopt。
+/// 定义在 src/core/contracts.cpp。
+std::optional<TokenKind> token_kind_from_name(std::string_view name) noexcept;
 
 }  // namespace pl0
