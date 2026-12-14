@@ -64,6 +64,7 @@ ctest --test-dir build --output-on-failure
 build/debug/bin/pl0 help                  # 全部子命令（未实现的会标出负责人和里程碑）
 build/debug/bin/pl0 doctor                # 环境与各模块进度
 build/debug/bin/pl0 run examples/fact.pl0 # 键盘输入 3，输出 6
+build/debug/bin/pl0 dump examples/fact.pl0 --what=symtab,xref,quad,backpatch --json -o fact.json
 python tests/run_cases.py --coverage      # 合规条目 C01–C25 的用例覆盖情况
 ```
 

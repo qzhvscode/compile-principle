@@ -2,7 +2,7 @@
   "title": "while 内嵌 if/else 与两类回填",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C02",
     "C13",

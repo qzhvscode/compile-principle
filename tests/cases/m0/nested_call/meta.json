@@ -2,7 +2,7 @@
   "title": "三层嵌套调用与跨层变量",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C02",
     "C06",

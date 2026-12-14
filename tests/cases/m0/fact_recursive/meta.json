@@ -2,7 +2,7 @@
   "title": "递归阶乘（契约手算标准，方案 §7.3）",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": ["C06", "C11", "C12", "C13", "C14"],
   "expect": "run",
   "runs": [

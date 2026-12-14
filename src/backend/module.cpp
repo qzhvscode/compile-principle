@@ -56,7 +56,8 @@ const char* quad_name(QOp op) {
 }
 }  // namespace
 
-Program compile_module(const Module& module, const ModuleLayout& layout, bool optimize) {
+Program compile_module(const Module& module, const ModuleLayout& layout, bool optimize,
+                       std::istream* rules) {
   if (module.functions.empty() || module.functions.front().proc != 0 ||
       module.functions.front().level != 0)
     invalid("首个函数应是主程序");
@@ -185,7 +186,7 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
     text << "end\n";
   }
   std::istringstream input(text.str());
-  auto program = compile_ir(input, optimize);
+  auto program = compile_ir(input, optimize, rules);
   for (auto& ins : program.code) {
     if (ins.quad >= 0) {
       const auto& origin = origins.at(static_cast<size_t>(ins.quad));
