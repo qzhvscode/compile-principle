@@ -20,6 +20,7 @@
 #include "../../src/backend/strict_parser.hpp"
 #include "../../src/parse/ll1_parser.hpp"
 #include "../../src/parse/recursive_descent.hpp"
+#include "../../src/parse/slr_parser.hpp"
 #include "../../src/pipeline/pipeline.hpp"
 #include "check.hpp"
 
@@ -51,7 +52,8 @@ std::string grammar_path() {
 struct Pair {
   parse::RecursiveDescentParser recursive;
   parse::LL1Parser ll1;
-  explicit Pair() : ll1(nullptr, grammar_path()) {}
+  parse::SLRParser slr;
+  explicit Pair() : ll1(nullptr, grammar_path()), slr(nullptr, grammar_path()) {}
 };
 
 CompileResult run_recursive(Pair& pair, std::string_view source) {
@@ -60,6 +62,10 @@ CompileResult run_recursive(Pair& pair, std::string_view source) {
 
 CompileResult run_ll1(Pair& pair, std::string_view source) {
   return compile_source(source, pair.ll1, {.record_events = true, .validate_events = true});
+}
+
+CompileResult run_slr(Pair& pair, std::string_view source) {
+  return compile_source(source, pair.slr, {.record_events = true, .validate_events = true});
 }
 
 /// 断言两份结果的事件流文本与首条诊断（若有）逐条一致。
@@ -150,6 +156,53 @@ TEST_CASE("引擎②：悬空 else 归最近的 if（与引擎①一致）") {
 
 TEST_CASE("引擎②：文法加载失败时报错且不崩") {
   parse::LL1Parser parser(nullptr, "no-such-grammar-file");
+  CHECK(!parser.ready());
+  CHECK(!parser.error().empty());
+}
+
+// ---------------------------------------------------------------------------
+// 引擎③（SLR(1)，自底向上）对拍。
+//
+// 契约（docs/contracts.md §5.9）：对同一合法输入比较规范事件（种类、编号、
+// 范围和词法内容），忽略指针与溯源编号（prov）。自底向上引擎先建树、再按规范
+// 先序重放，事件流的种类/编号/范围/词法内容应与引擎①（递归下降）逐条一致。
+//
+// 注意：错误输入的逐事件对拍需「同一恢复策略」，M0 不提供分析引擎实现，故这里
+// 只对合法程序做逐条对拍；错误诊断一致性由代价最小修复模块（a/repair）另行负责。
+// ---------------------------------------------------------------------------
+
+TEST_CASE("引擎③：四份 M0 基准与引擎①事件流逐条一致（对拍第三对）") {
+  for (const auto name : kCases) {
+    const auto source = read(name, "prog.pl0");
+    const auto expected = read(name, "expected-events.txt");
+
+    Pair pair;
+    const auto mine = run_recursive(pair, source);
+    const auto theirs = run_slr(pair, source);
+
+    // 引擎③单独也要满足：零违规、事件文本与基准逐字节相同（文本不含 prov）。
+    CHECK(theirs.diags.empty());
+    CHECK(theirs.violations.empty());
+    CHECK_EQ(theirs.events_text, expected);
+
+    assert_same_events(mine, theirs);
+  }
+}
+
+TEST_CASE("引擎③：悬空 else 归最近的 if（与引擎①一致）") {
+  const std::string source =
+      "program p;\nvar x\nbegin\n  if x = 1 then if x = 2 then write(1) else write(2)\nend\n";
+
+  Pair pair;
+  const auto mine = run_recursive(pair, source);
+  const auto theirs = run_slr(pair, source);
+
+  CHECK(theirs.diags.empty());
+  assert_same_events(mine, theirs);
+}
+
+TEST_CASE("引擎③：文法加载失败时报错且不崩") {
+  parse::SLRParser parser(nullptr, "no-such-grammar-file");
   CHECK(!parser.ready());
   CHECK(!parser.error().empty());
 }

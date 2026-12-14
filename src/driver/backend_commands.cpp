@@ -23,6 +23,7 @@
 #include "../explain/json_text.hpp"
 #include "../parse/ll1_parser.hpp"
 #include "../parse/recursive_descent.hpp"
+#include "../parse/slr_parser.hpp"
 #include "../pipeline/dump_json.hpp"
 #include "../vm/vm.hpp"
 #ifdef _WIN32
@@ -151,6 +152,8 @@ struct Options {
   bool rdA = false;
   // A 的表驱动 LL(1) 引擎（src/parse）。
   bool ll1A = false;
+  // A 的 SLR(1) 引擎（src/parse）。
+  bool slrA = false;
   bool json = false, trace = false, opt = false, lift = false, haveInput = false, delegated = false;
   VMOptions vm;
 };
@@ -199,6 +202,8 @@ Options options(const std::vector<string>& args) {
       o.rdA = true;
     } else if (s == "--parser=ll1-a") {
       o.ll1A = true;
+    } else if (s == "--parser=slr-a") {
+      o.slrA = true;
     } else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
       o.delegated = true;
     else if (!s.empty() && s[0] != '-' && o.file.empty())
@@ -309,11 +314,13 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
   StrictParser strict(tokens ? &scanned : nullptr);
   pl0::parse::RecursiveDescentParser recursive(tokens ? &scanned : nullptr);
   pl0::parse::LL1Parser ll1(tokens ? &scanned : nullptr);
-  // 三个引擎都实现 ParserEngine 接口，这里只换一个实现，流水线的其余部分完全不变。
+  pl0::parse::SLRParser slr(tokens ? &scanned : nullptr);
+  // 四个引擎都实现 ParserEngine 接口，这里只换一个实现，流水线的其余部分完全不变。
   pl0::ParserEngine& parser =
-      o.rdA ? static_cast<pl0::ParserEngine&>(recursive)
-            : (o.ll1A ? static_cast<pl0::ParserEngine&>(ll1)
-                      : static_cast<pl0::ParserEngine&>(strict));
+      o.rdA   ? static_cast<pl0::ParserEngine&>(recursive)
+      : o.ll1A ? static_cast<pl0::ParserEngine&>(ll1)
+      : o.slrA ? static_cast<pl0::ParserEngine&>(slr)
+               : static_cast<pl0::ParserEngine&>(strict);
   const string source{std::istreambuf_iterator<char>(in), {}};
   auto result = pipeline::compile_source(
       source, parser, {.profile = o.profile.value_or(Profile::Basic), .record_events = events});
