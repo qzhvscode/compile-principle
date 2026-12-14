@@ -36,7 +36,7 @@ ROLES = {
     "A": ("刘有康", "liuyoukang@pl0-lens.invalid",
           ["src/lex", "src/grammar", "src/parse", "grammar", "web", "vscode"], "a"),
     "B": ("钱梓恒", "", ["src/sema", "src/ir", "src/explain", "src/quiz"], "b"),
-    "C": ("刘通亮", "", ["src/opt", "src/ssa", "src/egraph", "oracle"], "c"),
+    "C": ("刘通良", "", ["src/opt", "src/ssa", "src/egraph", "oracle"], "c"),
     "D": ("金正扬", "", ["src/backend", "src/vm", "src/wasm", "src/llvm", "src/driver", "dap"], "d"),
 }
 

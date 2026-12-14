@@ -1,5 +1,5 @@
 # 自动请求审查人（规则见 CONTRIBUTING.md §3）。后面的规则覆盖前面的。
-# 账号：qzhvscode = B 钱梓恒（也代推 A 刘有康的代码），fox-114514 = C 刘通亮，YYY0702 = D 金正扬。
+# 账号：qzhvscode = B 钱梓恒（也代推 A 刘有康的代码），fox-114514 = C 刘通良，YYY0702 = D 金正扬。
 # GitHub 不允许批准自己开的 PR，所以 qzhvscode 开的 PR（A、B 的代码）由 C 或 D 批准。
 
 # 默认：工程文件、文档等
