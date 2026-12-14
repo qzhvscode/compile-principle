@@ -1,10 +1,13 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <vector>
 
+#include "../explain/prov_registry.hpp"
 #include "../sema/symbol_table.hpp"
 #include "pl0/event.hpp"
 #include "quad_builder.hpp"
@@ -20,6 +23,7 @@ struct Translation {
 class Translator final : public EventSink {
  public:
   Translator(const NameTable& names, DiagSink& sink);
+  Translator(const NameTable& names, DiagSink& sink, explain::ProvRegistry& registry);
   Translator(const Translator&) = delete;
   Translator& operator=(const Translator&) = delete;
 
@@ -29,6 +33,7 @@ class Translator final : public EventSink {
   /// 词法、语法和语义诊断经此接收器转发。Error 事件本身只标记恢复位置。
   DiagSink& diagnostics() noexcept { return diagnostics_; }
   const SymbolTable& symbols() const noexcept { return symbols_; }
+  const explain::ProvRegistry& registry() const noexcept { return registry_; }
   const std::vector<PatchEntry>& ledger() const noexcept { return builder_.ledger(); }
   const std::map<ProvId, SourceRange>& sources() const noexcept { return sources_; }
 
@@ -47,6 +52,19 @@ class Translator final : public EventSink {
     TokenKind kind;
     std::int64_t value;
     SourceRange range;
+    ProvId prov;
+  };
+
+  struct Value {
+    Operand operand;
+    std::array<ProvId, 2> origins;
+    Value(Operand value = {}, ProvId first = kNoProv, ProvId second = kNoProv)
+        : operand(value), origins{first, second} {}
+  };
+
+  struct Procedure {
+    SymId symbol;
+    std::vector<ProvId> quads;
   };
 
   struct Frame {
@@ -55,7 +73,7 @@ class Translator final : public EventSink {
     std::optional<Leaf> ident;
     std::optional<Leaf> integer;
     std::optional<Leaf> op;
-    std::vector<Operand> arguments;
+    std::vector<Value> arguments;
     bool damaged = false;
     bool opened_scope = false;
     bool damaged_arguments = false;
@@ -73,33 +91,38 @@ class Translator final : public EventSink {
   void enter(NontermId rule, SourceRange range);
   void leave(NontermId rule, SourceRange range);
   void accept_token(const Token& token);
-  void act(ActionId id, SourceRange anchor);
+  void act(ActionId id, SourceRange anchor, ProvId event_prov);
 
-  void begin_scope(Frame& frame, SourceRange anchor);
+  void begin_scope(Frame& frame, SourceRange anchor, ProvId action);
   void end_scope(Frame& frame, SourceRange anchor);
   void declare(ActionId action, const Frame& frame);
   void load_name(const Frame& frame);
   void call(const Frame& frame, SourceRange anchor);
   void binary(Frame& frame, SourceRange anchor);
-  Operand take(const Frame& frame);
-  Operand compute(QOp op, Operand left, Operand right, SourceRange anchor);
+  Value take(const Frame& frame);
+  Value compute(QOp op, Value left, Value right, SourceRange anchor);
 
   void condition(bool odd, Frame& frame, SourceRange anchor);
   void control_action(ActionId id, SourceRange anchor);
   Control& control(std::size_t statement);
-  PatchList pending_jump(QOp op, Operand left, Operand right, SourceRange anchor);
+  PatchList pending_jump(QOp op, Value left, Value right, SourceRange anchor);
   void patch(const PatchList& list, SourceRange anchor);
-  ProvId remember(SourceRange anchor);
-  void emit(SourceRange anchor, QOp op, Operand a1 = {}, Operand a2 = {}, Operand res = {});
+  ProvId record(Stage stage, SourceRange range, std::initializer_list<ProvId> parents);
+  ProvId record_action(SourceRange anchor, ProvId event_prov, const Frame* frame);
+  ProvId emit(SourceRange anchor, QOp op, Value a1 = {}, Value a2 = {}, Value res = {});
 
+  std::optional<explain::ProvRegistry> owned_registry_;
+  explain::ProvRegistry& registry_;
   Diagnostics diagnostics_;
   SymbolTable symbols_;
   QuadBuilder builder_;
   std::map<ProvId, SourceRange> sources_;
   std::vector<Frame> frames_;
-  std::vector<Operand> operands_;
+  std::vector<Value> operands_;
+  std::vector<ProvId> token_provenance_;
   std::vector<Control> controls_;
-  std::vector<SymId> procedures_;
+  std::vector<Procedure> procedures_;
+  ProvId action_prov_ = kNoProv;
   bool poisoned_ = false;
   bool closed_ = false;
 };

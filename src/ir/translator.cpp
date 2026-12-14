@@ -1,6 +1,5 @@
 #include "translator.hpp"
 
-#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -44,7 +43,13 @@ NameId identifier(std::int64_t value) {
 }  // namespace
 
 Translator::Translator(const NameTable& names, DiagSink& sink)
-    : diagnostics_(*this, sink), symbols_(names, diagnostics_) {}
+    : owned_registry_(std::in_place),
+      registry_(*owned_registry_),
+      diagnostics_(*this, sink),
+      symbols_(names, diagnostics_) {}
+
+Translator::Translator(const NameTable& names, DiagSink& sink, explain::ProvRegistry& registry)
+    : registry_(registry), diagnostics_(*this, sink), symbols_(names, diagnostics_) {}
 
 void Translator::Diagnostics::report(Diag diag) {
   if (diag.severity == Severity::Error || diag.severity == Severity::Fatal) translator_.poison();
@@ -70,7 +75,7 @@ void Translator::on_event(const Event& event) {
       else if (!poisoned_)
         throw std::logic_error("Token 事件缺少单词");
       break;
-    case EventKind::Action: act(static_cast<A>(event.id), event.range); break;
+    case EventKind::Action: act(static_cast<A>(event.id), event.range, event.prov); break;
     case EventKind::Error:
       poison();
       if (!frames_.empty()) frames_.back().damaged = true;
@@ -83,7 +88,9 @@ void Translator::enter(N rule, SourceRange range) {
     auto& parent = frames_.back();
     if (!parent.opened_scope && (parent.rule == N::Prog || parent.rule == N::ProcItem)) {
       // 恢复时若头部动作被跳过，仍在块或形参进入前隔离它的语义作用域。
-      if (rule == N::Block || rule == N::FormalOpt) begin_scope(parent, range);
+      if (rule == N::Block || rule == N::FormalOpt) {
+        begin_scope(parent, range, record_action(range, kNoProv, &parent));
+      }
     }
   }
   frames_.push_back(Frame{rule, operands_.size(), {}, {}, {}, {}});
@@ -125,12 +132,16 @@ void Translator::leave(N rule, SourceRange range) {
 }
 
 void Translator::accept_token(const Token& token) {
+  // 一次 Token 回调对应一个词法来源，后续动作复用保存的编号。
+  const auto prov =
+      registry_.contains(token.prov) ? token.prov : registry_.add(Stage::Token, token.range);
+  token_provenance_.push_back(prov);
   if (frames_.empty()) {
     if (poisoned_) return;
     throw std::logic_error("单词事件不在产生式内");
   }
   auto& frame = frames_.back();
-  const Leaf leaf{token.kind, token.value, token.range};
+  const Leaf leaf{token.kind, token.value, token.range, prov};
   if (token.kind == K::Ident)
     frame.ident = leaf;
   else if (token.kind == K::Integer)
@@ -140,7 +151,7 @@ void Translator::accept_token(const Token& token) {
 }
 
 // 方案 §6.1 与 §7.1。输入程序或过程头属性；先建立语义作用域，再开启 IR 函数。
-void Translator::begin_scope(Frame& frame, SourceRange anchor) {
+void Translator::begin_scope(Frame& frame, SourceRange anchor, ProvId action) {
   const auto name = frame.ident ? identifier(frame.ident->value) : kNoName;
   const auto range = frame.ident ? frame.ident->range : anchor;
   if (name == kNoName) {
@@ -151,11 +162,12 @@ void Translator::begin_scope(Frame& frame, SourceRange anchor) {
     if (poisoned_) return;
     throw std::logic_error("过程缺少父作用域");
   }
-  const auto proc =
-      is_program ? symbols_.begin_program(name, range) : symbols_.begin_proc(name, range);
+  const auto prov = record(Stage::Symbol, range, {action});
+  const auto proc = is_program ? symbols_.begin_program(name, range, prov)
+                               : symbols_.begin_proc(name, range, prov);
   if (proc == kNoSym) poison();
   frame.opened_scope = true;
-  procedures_.push_back(proc);
+  procedures_.push_back({proc, {}});
   if (!poisoned_) builder_.begin_function(proc, symbols_.symbol(proc).level + 1);
 }
 
@@ -168,7 +180,7 @@ void Translator::end_scope(Frame& frame, SourceRange anchor) {
   }
   if (!poisoned_) {
     if (!operands_.empty() || !controls_.empty()) throw std::logic_error("函数结束时翻译栈未平衡");
-    emit(anchor, QOp::Ret);
+    emit(anchor, QOp::Ret, Value{{}, symbols_.symbol(procedures_.back().symbol).prov});
     builder_.end_function();
   }
   if (frame.rule == N::Prog) {
@@ -188,11 +200,14 @@ void Translator::declare(A action, const Frame& frame) {
   }
   const auto name = identifier(frame.ident->value);
   const auto range = frame.ident->range;
+  const auto prov = record(Stage::Symbol, range, {action_prov_});
   SymId id;
   switch (action) {
-    case A::DeclareConst: id = symbols_.declare_const(name, frame.integer->value, range); break;
-    case A::DeclareVar: id = symbols_.declare_var(name, range); break;
-    default: id = symbols_.declare_param(name, range); break;
+    case A::DeclareConst:
+      id = symbols_.declare_const(name, frame.integer->value, range, prov);
+      break;
+    case A::DeclareVar: id = symbols_.declare_var(name, range, prov); break;
+    default: id = symbols_.declare_param(name, range, prov); break;
   }
   if (id == kNoSym) poison();
 }
@@ -202,15 +217,16 @@ void Translator::load_name(const Frame& frame) {
     if (poisoned_) return;
     throw std::logic_error("读取动作缺少标识符或作用域");
   }
-  const auto ref =
-      symbols_.resolve(identifier(frame.ident->value), RefUse::Read, frame.ident->range);
+  const auto ref = symbols_.resolve(identifier(frame.ident->value), RefUse::Read,
+                                    frame.ident->range, action_prov_);
   if (!ref) {
     poison();
     operands_.push_back({});
     return;
   }
   const auto& decl = symbols_.symbol(ref.symbol);
-  operands_.push_back(decl.kind == SymKind::Const ? O::constant(decl.value) : O::sym(ref.symbol));
+  const auto operand = decl.kind == SymKind::Const ? O::constant(decl.value) : O::sym(ref.symbol);
+  operands_.emplace_back(operand, frame.ident->prov, decl.prov);
 }
 
 // 方案 §6.2、§7.3。输入调用产生式的名称和已按源序求值的实参。
@@ -223,16 +239,17 @@ void Translator::call(const Frame& frame, SourceRange anchor) {
   const auto name = identifier(frame.ident->value);
   const auto range = frame.ident->range;
   const auto ref = frame.damaged_arguments
-                       ? symbols_.resolve(name, RefUse::Call, range)
-                       : symbols_.resolve_call(name, frame.arguments.size(), range);
+                       ? symbols_.resolve(name, RefUse::Call, range, action_prov_)
+                       : symbols_.resolve_call(name, frame.arguments.size(), range, action_prov_);
   if (!ref) poison();
   if (poisoned_) return;
-  for (auto argument : frame.arguments) emit(anchor, QOp::Param, argument);
-  emit(anchor, QOp::Call, O::sym(ref.symbol),
+  for (const auto& argument : frame.arguments) emit(anchor, QOp::Param, argument);
+  emit(anchor, QOp::Call,
+       Value{O::sym(ref.symbol), frame.ident->prov, symbols_.symbol(ref.symbol).prov},
        O::constant(static_cast<std::int64_t>(frame.arguments.size())));
 }
 
-Operand Translator::take(const Frame& frame) {
+Translator::Value Translator::take(const Frame& frame) {
   if (operands_.size() <= frame.base) {
     if (poisoned_) return {};
     throw std::logic_error("表达式动作缺少操作数");
@@ -244,9 +261,9 @@ Operand Translator::take(const Frame& frame) {
 
 // 方案 §6.2 S07 与 §7.1。输入算术操作数，输出新临时量。
 // 直接常量零触发警告；保留除法或取余，以便运行期仍能报告除零。
-Operand Translator::compute(QOp op, O left, O right, SourceRange anchor) {
-  if ((op == QOp::Div || op == QOp::Mod) && left.kind != O::Kind::None &&
-      right.kind == O::Kind::Const && right.value == 0) {
+Translator::Value Translator::compute(QOp op, Value left, Value right, SourceRange anchor) {
+  if ((op == QOp::Div || op == QOp::Mod) && left.operand.kind != O::Kind::None &&
+      right.operand.kind == O::Kind::Const && right.operand.value == 0) {
     Diag diag;
     diag.code = diag_code::kKnownZeroDivisor;
     diag.severity = Severity::Warning;
@@ -256,8 +273,7 @@ Operand Translator::compute(QOp op, O left, O right, SourceRange anchor) {
   }
   if (poisoned_) return {};
   const auto dest = builder_.newtemp();
-  emit(anchor, op, left, right, dest);
-  return dest;
+  return {dest, emit(anchor, op, left, right, dest)};
 }
 
 void Translator::binary(Frame& frame, SourceRange anchor) {
@@ -334,7 +350,8 @@ void Translator::control_action(A id, SourceRange anchor) {
   }
 }
 
-void Translator::act(A id, SourceRange anchor) {
+void Translator::act(A id, SourceRange anchor, ProvId event_prov) {
+  action_prov_ = record_action(anchor, event_prov, frames_.empty() ? nullptr : &frames_.back());
   if (frames_.empty()) {
     if (poisoned_) return;
     throw std::logic_error("语义动作不在产生式内");
@@ -342,7 +359,7 @@ void Translator::act(A id, SourceRange anchor) {
   auto& frame = frames_.back();
   switch (id) {
     case A::ProgramBegin:
-    case A::ProcBegin: begin_scope(frame, anchor); break;
+    case A::ProcBegin: begin_scope(frame, anchor, action_prov_); break;
     case A::ProgramEnd:
     case A::ProcEnd: end_scope(frame, anchor); break;
     case A::DeclareConst:
@@ -354,20 +371,25 @@ void Translator::act(A id, SourceRange anchor) {
         break;
       }
       symbols_.block_ready();
-      if (!poisoned_) emit(anchor, QOp::Enter, O::sym(procedures_.back()));
+      if (!poisoned_) {
+        const auto proc = procedures_.back().symbol;
+        emit(anchor, QOp::Enter, Value{O::sym(proc), symbols_.symbol(proc).prov});
+      }
       break;
     case A::Assign:
     case A::Read: {
-      const auto value = id == A::Assign ? take(frame) : O{};
+      const auto value = id == A::Assign ? take(frame) : Value{};
       if (!frame.ident || procedures_.empty()) {
         if (!poisoned_) throw std::logic_error("写入动作缺少目标或作用域");
         break;
       }
-      const auto ref =
-          symbols_.resolve(identifier(frame.ident->value), RefUse::Write, frame.ident->range);
+      const auto ref = symbols_.resolve(identifier(frame.ident->value), RefUse::Write,
+                                        frame.ident->range, action_prov_);
       if (!ref) poison();
-      if (!poisoned_)
-        emit(anchor, id == A::Assign ? QOp::Assign : QOp::Read, value, {}, O::sym(ref.symbol));
+      if (!poisoned_) {
+        const Value dest{O::sym(ref.symbol), frame.ident->prov, symbols_.symbol(ref.symbol).prov};
+        emit(anchor, id == A::Assign ? QOp::Assign : QOp::Read, value, {}, dest);
+      }
       break;
     }
     case A::Write: {
@@ -391,7 +413,7 @@ void Translator::act(A id, SourceRange anchor) {
     case A::LoadName: load_name(frame); break;
     case A::LoadInteger:
       if (frame.integer)
-        operands_.push_back(O::constant(frame.integer->value));
+        operands_.emplace_back(O::constant(frame.integer->value), frame.integer->prov);
       else if (!poisoned_)
         throw std::logic_error("整数字面量动作缺少单词");
       break;
@@ -415,26 +437,51 @@ void Translator::act(A id, SourceRange anchor) {
   }
 }
 
-ProvId Translator::remember(SourceRange anchor) {
-  if (sources_.size() >= std::numeric_limits<ProvId>::max()) {
-    throw std::logic_error("溯源编号耗尽");
+ProvId Translator::record(Stage stage, SourceRange range, std::initializer_list<ProvId> parents) {
+  std::vector<ProvId> known;
+  known.reserve(parents.size());
+  for (auto id : parents) {
+    if (id != kNoProv) known.push_back(id);
   }
-  const auto prov = static_cast<ProvId>(sources_.size() + 1);
+  return registry_.add(stage, range, known);
+}
+
+// 契约 §7：先记已有事件编号，再记产生式的属性词。无直接属性的动作沿用最近单词。
+ProvId Translator::record_action(SourceRange anchor, ProvId event_prov, const Frame* frame) {
+  const auto ident = frame && frame->ident ? frame->ident->prov : kNoProv;
+  const auto integer = frame && frame->integer ? frame->integer->prov : kNoProv;
+  const auto op = frame && frame->op ? frame->op->prov : kNoProv;
+  const auto fallback =
+      ident == kNoProv && integer == kNoProv && op == kNoProv && !token_provenance_.empty()
+          ? token_provenance_.back()
+          : kNoProv;
+  return record(
+      Stage::Parse, anchor,
+      {registry_.contains(event_prov) ? event_prov : kNoProv, ident, integer, op, fallback});
+}
+
+// 契约 §7：每条四元式引用动作及操作数来源，并保留旧后端使用的锚点映射。
+ProvId Translator::emit(SourceRange anchor, QOp op, Value a1, Value a2, Value res) {
+  const auto prov = record(Stage::Quad, anchor,
+                           {action_prov_, a1.origins[0], a1.origins[1], a2.origins[0],
+                            a2.origins[1], res.origins[0], res.origins[1]});
+  builder_.emit(op, a1.operand, a2.operand, res.operand, prov);
+  procedures_.back().quads.push_back(prov);
   sources_.emplace(prov, anchor);
   return prov;
 }
 
-void Translator::emit(SourceRange anchor, QOp op, O a1, O a2, O res) {
-  builder_.emit(op, a1, a2, res, remember(anchor));
-}
-
-PatchList Translator::pending_jump(QOp op, O left, O right, SourceRange anchor) {
-  const auto prov = remember(anchor);
-  return builder_.makelist(builder_.emit(op, left, right, {}, prov), prov);
+PatchList Translator::pending_jump(QOp op, Value left, Value right, SourceRange anchor) {
+  const auto site = builder_.nextquad();
+  return builder_.makelist(site, emit(anchor, op, left, right));
 }
 
 void Translator::patch(const PatchList& list, SourceRange anchor) {
-  builder_.backpatch(list, builder_.nextquad(), remember(anchor));
+  std::vector<ProvId> parents{action_prov_};
+  for (auto site : list.sites()) parents.push_back(procedures_.back().quads.at(site));
+  const auto prov = registry_.add(Stage::Parse, anchor, parents);
+  builder_.backpatch(list, builder_.nextquad(), prov);
+  sources_.emplace(prov, anchor);
 }
 
 Translation Translator::finish() const {

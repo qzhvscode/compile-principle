@@ -109,6 +109,8 @@ constexpr EventProduction kProductions[] = {
     rule(N::Factor, t(K::LParen), n(N::Exp), t(K::RParen)),
 };
 
+static_assert(std::ranges::is_sorted(kProductions, {}, &EventProduction::lhs));
+
 constexpr auto kActionHosts = [] {
   std::array<N, static_cast<std::size_t>(A::Count_)> hosts{};
   for (const auto& production : kProductions) {
@@ -331,15 +333,17 @@ void EventValidator::consume(EventSlot slot, SourceRange range) {
   if (stack_.empty()) return;
   auto& frame = stack_.back();
   if (frame.candidates.empty()) return;
-  std::erase_if(frame.candidates, [&](Candidate& candidate) {
+  auto kept = frame.candidates.begin();
+  for (auto candidate : frame.candidates) {
     const auto rhs = candidate.production->slots();
     if (frame.recovered) {
       while (candidate.next < rhs.size() && rhs[candidate.next] != slot) ++candidate.next;
     }
-    if (candidate.next == rhs.size() || rhs[candidate.next] != slot) return true;
+    if (candidate.next == rhs.size() || rhs[candidate.next] != slot) continue;
     ++candidate.next;
-    return false;
-  });
+    *kept++ = candidate;
+  }
+  frame.candidates.erase(kept, frame.candidates.end());
   if (frame.candidates.empty()) {
     reject(range, "事件不符合 " + std::string{nonterm_name(frame.rule)} +
                       " 的文法右部，存在缺项、重复或顺序错误");
