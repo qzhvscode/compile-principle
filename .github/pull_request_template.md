@@ -23,4 +23,4 @@
 - [ ] 已在 `docs/worklog/` 记录工时
 - [ ] 这次提交的每一行我都能在答辩时讲清楚
 
-审查人：搭档（A↔B，C↔D）
+审查人：见 CONTRIBUTING §3（内容由搭档审查；qzhvscode 开的 PR 由 fox-114514 或 YYY0702 批准）

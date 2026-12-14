@@ -1,22 +1,39 @@
-# 审查人自动指派。填入每位组员的 GitHub 用户名后取消注释（把 <X的用户名> 换成 @用户名）。
-# 搭档审查：A↔B，C↔D；契约四人共管。
-#
-# /src/lex/        <B的用户名>
-# /src/grammar/    <B的用户名>
-# /src/parse/      <B的用户名>
-# /grammar/        <B的用户名>
-# /src/sema/       <A的用户名>
-# /src/ir/         <A的用户名>
-# /src/explain/    <A的用户名>
-# /src/quiz/       <A的用户名>
-# /src/opt/        <D的用户名>
-# /src/ssa/        <D的用户名>
-# /src/egraph/     <D的用户名>
-# /oracle/         <D的用户名>
-# /src/backend/    <C的用户名>
-# /src/vm/         <C的用户名>
-# /src/wasm/       <C的用户名>
-# /src/llvm/       <C的用户名>
-# /src/driver/     <C的用户名>
-# /include/pl0/    <A的用户名> <B的用户名> <C的用户名> <D的用户名>
-# /src/core/       <A的用户名> <B的用户名> <C的用户名> <D的用户名>
+# 自动请求审查人（规则见 CONTRIBUTING.md §3）。后面的规则覆盖前面的。
+# 账号：qzhvscode = B 钱梓恒（也代推 A 刘有康的代码），fox-114514 = C 刘通亮，YYY0702 = D 金正扬。
+# GitHub 不允许批准自己开的 PR，所以 qzhvscode 开的 PR（A、B 的代码）由 C 或 D 批准。
+
+# 默认：工程文件、文档等
+*                 @fox-114514 @YYY0702
+
+# A 前端（钱梓恒代推）
+/src/lex/         @fox-114514 @YYY0702
+/src/grammar/     @fox-114514 @YYY0702
+/src/parse/       @fox-114514 @YYY0702
+/grammar/         @fox-114514 @YYY0702
+/web/             @fox-114514 @YYY0702
+/vscode/          @fox-114514 @YYY0702
+
+# B 中端
+/src/sema/        @fox-114514 @YYY0702
+/src/ir/          @fox-114514 @YYY0702
+/src/explain/     @fox-114514 @YYY0702
+/src/quiz/        @fox-114514 @YYY0702
+
+# C 优化（D 审查）
+/src/opt/         @YYY0702
+/src/ssa/         @YYY0702
+/src/egraph/      @YYY0702
+/oracle/          @YYY0702
+
+# D 后端（C 审查）
+/src/backend/     @fox-114514
+/src/vm/          @fox-114514
+/src/wasm/        @fox-114514
+/src/llvm/        @fox-114514
+/src/driver/      @fox-114514
+/dap/             @fox-114514
+
+# 契约：三个账号都要看
+/include/pl0/     @qzhvscode @fox-114514 @YYY0702
+/src/core/        @qzhvscode @fox-114514 @YYY0702
+/docs/contracts.md @qzhvscode @fox-114514 @YYY0702
