@@ -173,3 +173,20 @@ Program 的子项为名称和块。Proc 的子项为名称、形参和块。块�
 | `patch` | 依赖边为 null。回填边为对象 `{seq,proc,target,sites}`，与 `backpatch_bottom_up` 中同序号的实际回填操作一一对应 |
 
 回填边从目标地址属性指向回填后的链实例，链的原状态也以一条普通依赖边连接到该实例。两个视图在 `basic` 请求时抛出需要 `advanced` 的 `std::invalid_argument`。任一档位在缺少事件录制时请求其已开放的树或属性视图，均抛出需要 `record_events` 的 `std::invalid_argument`。
+
+## explain
+
+按位置讲解仅在 `advanced` 且开启 `record_events` 时可用。外层为 `{"version":1,"profile":"advanced","explain":{...}}`。错误码目录独立于按位置讲解，两档均可使用。下表中的数组没有记录时用空数组，可空对象或下标没有记录时用 null。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `query` | 位置对象 `{line,col,offset}`。行列从 1 起，列和偏移按字节计算。能由同一行的词法位置推算时返回字节偏移，否则为 0 |
+| `token` | 命中的词法下标，可空。先匹配同一文件左闭右开区间。空白或注释回退到同一行左侧最近单词，并追加说明。超出 EOF 或左侧无单词时仅返回覆盖位置的诊断，EOF 不参与匹配 |
+| `syntax_path` | 从根到命中 Token 的事件栈快照，项为 `{rule,range}`。规则名为字符串，范围来自 Enter/Exit，未闭合时截至已消费的词。错误恢复的 Error 事件不抹去路径 |
+| `ast_path` | 按根至叶排列的 AST 节点号。查询点优先，空白回退使用命中单词的位置。AST 缺失时为空 |
+| `symbol` | 可空。字段为 `{id,name,kind,level,offset,value,decl,use}`，种类与用量同 symtab，偏移、常量值分别可空。标识符先匹配声明，再匹配引用。经检查已绑定但用途非法时，可附声明信息 |
+| `reference` | 可空，成功引用时为 `{range,use,level_diff,prov}`，与 xref 引用项一致 |
+| `quads` | 按 `(proc,index)` 排序的数组，每项为 `{proc,index,text,prov,relation,patches}`。text 为四元式文本，relation 为 token 溯源可达的 direct 或最内层语句覆盖四元式锚点的 statement，direct 优先且只入表一次。尾部零宽动作算在所属语句；patches 是同过程的 sites 或 inputs 中含该下标的账本序号，排序去重 |
+| `downstream` | 按 `(stage,index)` 排序去重的数组，项为 `{stage,index,text,quad_prov,line}`。stage 为 pcode 或 run，指令号和步号在各自阶段唯一，line 可空。仅关联已选中的四元式，外部记录优先。注册表独立节点没有指令号或反汇编时用登记号和阶段名作为占位，行号沿溯源区间取得 |
+| `diags` | 按原始上报顺序列出覆盖查询点或与命中 Token 重叠的诊断，零宽诊断在锚点命中。项含 `{code,severity,range,message,message_en,notes,fixes,catalog}`。severity 为 note/warning/error/fatal，notes 为字符串数组，fixes 为 `{range,replacement}` 数组，catalog 为 `{rule,title,example,hint}` 或 null |
+| `notes` | 字符串数组，位置回退时记录“按左侧最近单词解释” |
