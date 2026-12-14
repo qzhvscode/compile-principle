@@ -1,0 +1,6 @@
+
+program demo; var x
+procedure p(a, b); begin write(a, b) end
+begin x := 0; while x < 1 do
+  begin if x = 0 then call p(-3, x + 2 * 3); x := x + 1 end
+end
