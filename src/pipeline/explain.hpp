@@ -4,7 +4,11 @@
 #include <memory>
 #include <span>
 
+// 讲解与自测消费者共用的编译视图。
+#include "../explain/diag_catalog.hpp"
+#include "../explain/json_text.hpp"
 #include "../explain/query.hpp"
+#include "../ir/forms.hpp"
 #include "pipeline.hpp"
 
 namespace pl0::pipeline {

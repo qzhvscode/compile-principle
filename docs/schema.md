@@ -190,3 +190,32 @@ Program 的子项为名称和块。Proc 的子项为名称、形参和块。块�
 | `downstream` | 按 `(stage,index,from_registry)` 排序去重的数组，项为 `{stage,index,text,quad_prov,line,from_registry}`。stage 为 pcode 或 run，line 可空。仅关联已选中的四元式。外部指令和步号的 from_registry 为 false，注册表登记号为 true，两套编号互不覆盖。调用方可为同一登记号补充 true 明细，优先于自动占位。自动记录以登记号作为 index，阶段名作为 text，行号沿溯源区间取得 |
 | `diags` | 按原始上报顺序列出覆盖查询点或与命中 Token 重叠的诊断，零宽诊断在锚点命中。项含 `{code,severity,range,message,message_en,notes,fixes,catalog}`。severity 为 note/warning/error/fatal，notes 为字符串数组，fixes 为 `{range,replacement}` 数组，catalog 为 `{rule,title,example,hint}` 或 null |
 | `notes` | 字符串数组，位置回退时记录“按左侧最近单词解释” |
+
+## quiz
+
+自测 JSON 为 `{"version":1,"profile":"basic","quiz":{...}}`，profile 为实际档位。quiz 含无符号 64 位整数 `seed`、题目数组 `questions`。需要在 JavaScript 精确保留大于安全整数上界的种子时，应使用无损 JSON 读取。`keys` 仅在明确请求答案时输出。
+
+| questions 项字段 | 类型及含义 |
+|---|---|
+| `id` | 字符串 `<kind>-<16 位十六进制哈希>`。用题型与编译证据主键生成，与 seed 无关 |
+| `kind` | level_diff、frame_layout、backpatch_target、backpatch_order、postfix、triples、indirect_order、semantic_rule、attribute_value、attribute_dependency、explain_chain |
+| `chapter`, `difficulty` | 课件章节，难度整数 1–3 |
+| `prompt`, `excerpt` | 题干和题面材料，均为字符串 |
+| `form` | single、multiple、integer、sequence 或 text |
+| `choices` | `{id,text}` 数组，id 使用 A 起的大写字母，无选项时为空 |
+| `evidence` | `{view,keys,ranges,prov}` 数组。view 为目标视图名，keys 为证据定位键字符串数组，ranges 为源码区间数组，prov 为编译内溯源编号数组 |
+
+keys 项为 `{question,answer,explanation}`。question 关联题目 id，answer 是字符串数组，选择题和带选项的排序题使用选项 id，无选项的顺序题使用下标文本，填空题使用整数或文本。explanation 为中文解析。未请求答案时，题面与证据中均无答案和解析字段。
+
+## grade
+
+判题 JSON 为 `{"version":1,"profile":"basic","grade":[...]}`，profile 为实际档位。数组顺序和题序一致。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `question`, `correct` | 题目 id 与布尔判定 |
+| `expected`, `given` | 标准答案和提交内容的字符串数组，缺答时 given 为空 |
+| `first_mismatch` | 顺序题首个不匹配的 0 起位置，包括截断位置。其余情况为 null |
+| `explanation`, `evidence` | 解析字符串及与题目相同的证据数组 |
+
+整数按有符号十进制值判断。选项和排序元素忽略首尾空白和 ASCII 大小写，多选按去重集合比较。文本归并连续空白和 ASCII 大小写，允许用题中实际绑定的 sN 代替源码名称。
