@@ -23,6 +23,7 @@ struct Translation {
 class Translator final : public EventSink {
  public:
   Translator(const NameTable& names, DiagSink& sink);
+  /// 使用外部 ProvRegistry；外部注册表的生命周期须长于本 Translator，同一次编译共用同一注册表。
   Translator(const NameTable& names, DiagSink& sink, explain::ProvRegistry& registry);
   Translator(const Translator&) = delete;
   Translator& operator=(const Translator&) = delete;
@@ -58,6 +59,7 @@ class Translator final : public EventSink {
   struct Value {
     Operand operand;
     std::array<ProvId, 2> origins;
+    /// 允许从裸 Operand 隐式构造，仅用于无来源的回边 QuadIndex 等无独立溯源操作数。
     Value(Operand value = {}, ProvId first = kNoProv, ProvId second = kNoProv)
         : operand(value), origins{first, second} {}
   };
@@ -90,6 +92,7 @@ class Translator final : public EventSink {
   void poison();
   void enter(NontermId rule, SourceRange range);
   void leave(NontermId rule, SourceRange range);
+  void pop_frame(SourceRange range);
   void accept_token(const Token& token);
   void act(ActionId id, SourceRange anchor, ProvId event_prov);
 
@@ -100,7 +103,8 @@ class Translator final : public EventSink {
   void call(const Frame& frame, SourceRange anchor);
   void binary(Frame& frame, SourceRange anchor);
   Value take(const Frame& frame);
-  Value compute(QOp op, Value left, Value right, SourceRange anchor);
+  Value compute(QOp op, Value left, Value right, SourceRange anchor,
+                std::optional<SourceRange> diag_range = std::nullopt);
 
   void condition(bool odd, Frame& frame, SourceRange anchor);
   void control_action(ActionId id, SourceRange anchor);

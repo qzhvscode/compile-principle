@@ -162,6 +162,10 @@ Module QuadBuilder::finish_module(std::vector<Symbol> symbols) const {
   }
   for (std::size_t i = 0; i < symbols.size(); ++i) {
     if (symbols[i].id != i) throw std::logic_error("符号编号必须与归档下标一致");
+    if ((symbols[i].kind == SymKind::Proc || symbols[i].kind == SymKind::Func) &&
+        !finished_.contains(static_cast<SymId>(i))) {
+      throw std::logic_error("已声明的过程缺少对应的已建函数");
+    }
   }
 
   Module result{std::move(symbols), {}};
@@ -179,6 +183,14 @@ Module QuadBuilder::finish_module(std::vector<Symbol> symbols) const {
           parent->second.function.level != decl.level ||
           (entry.parent && *entry.parent != decl.scope)) {
         throw std::logic_error("过程声明的父作用域或层数与函数不符");
+      }
+    }
+    for (const auto& q : f.code) {
+      if (q.op != QOp::Call) continue;
+      if (q.a1.kind != Kind::Sym || q.a1.value < 0 ||
+          static_cast<std::uint64_t>(q.a1.value) >= result.symbols.size() ||
+          !finished_.contains(static_cast<SymId>(q.a1.value))) {
+        throw std::logic_error("Call 指令的目标未指向已建函数");
       }
     }
     result.functions.push_back(f);
