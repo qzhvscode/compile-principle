@@ -49,6 +49,19 @@ class CollectedDiags final : public DiagSink {
 
 }  // namespace
 
+void record_ir_comparison(CompileResult& result, const Module& reduced) {
+  result.bottom_up_equal = false;
+  if (!result.module) return;
+  const auto difference = ir::first_ir_difference(*result.module, reduced);
+  result.bottom_up_equal = !difference;
+  if (difference) {
+    const auto source = result.sources.find(difference->prov);
+    const auto range = source == result.sources.end() ? difference->range : source->second;
+    result.violations.push_back({result.recorded_events.size(), range,
+                                 "双路径翻译差异：" + difference->message});
+  }
+}
+
 CompileResult compile_source(std::string_view source, ParserEngine& parser,
                              const CompileOptions& options) {
   CompileResult result;
@@ -99,7 +112,7 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
   if (validator) result.violations = validator->finish();
   if (bottom_up && result.module) {
     if (const auto reduced = bottom_up->finish(); reduced) {
-      result.bottom_up_equal = ir::same_ir(*result.module, *reduced);
+      record_ir_comparison(result, *reduced);
       result.bottom_up_ledger = bottom_up->ledger();
       result.reductions = bottom_up->reductions();
     } else {

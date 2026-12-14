@@ -364,15 +364,46 @@ void BottomUpTranslator::reduce(const Event& event) {
   reductions_.push_back(std::move(step));
 }
 
+std::optional<IrDifference> first_ir_difference(const Module& left, const Module& right) {
+  for (std::size_t i = 0; i < std::min(left.symbols.size(), right.symbols.size()); ++i) {
+    const auto& a = left.symbols[i];
+    if (!same_symbol(a, right.symbols[i])) {
+      return IrDifference{"符号 s" + std::to_string(a.id) + " (" + a.name + ") 属性不同", a.decl};
+    }
+  }
+  if (left.symbols.size() != right.symbols.size()) {
+    return IrDifference{"符号表条数不同，首个缺失位置 " +
+                        std::to_string(std::min(left.symbols.size(), right.symbols.size()))};
+  }
+  for (std::size_t i = 0; i < std::min(left.functions.size(), right.functions.size()); ++i) {
+    const auto& a = left.functions[i];
+    const auto& b = right.functions[i];
+    const auto proc = "proc " + std::to_string(a.proc);
+    if (a.proc != b.proc || a.level != b.level) return IrDifference{proc + " 的编号或层数不同"};
+    for (std::size_t q = 0; q < std::min(a.code.size(), b.code.size()); ++q) {
+      const auto& x = a.code[q];
+      const auto& y = b.code[q];
+      if (x.op != y.op || !same_operand(x.a1, y.a1) || !same_operand(x.a2, y.a2) ||
+          !same_operand(x.res, y.res)) {
+        return IrDifference{proc + " 四元式 " + std::to_string(q) + " 不同", {}, x.prov};
+      }
+    }
+    if (a.code.size() != b.code.size()) {
+      const auto q = std::min(a.code.size(), b.code.size());
+      return IrDifference{proc + " 四元式 " + std::to_string(q) + " 缺失", {},
+                          q < a.code.size() ? a.code[q].prov : kNoProv};
+    }
+  }
+  if (left.functions.size() != right.functions.size()) {
+    const auto i = std::min(left.functions.size(), right.functions.size());
+    const auto& longer = left.functions.size() > i ? left.functions : right.functions;
+    return IrDifference{"proc " + std::to_string(longer[i].proc) + " 缺失"};
+  }
+  return std::nullopt;
+}
+
 bool same_ir(const Module& left, const Module& right) {
-  return std::ranges::equal(left.symbols, right.symbols, same_symbol) &&
-         std::ranges::equal(left.functions, right.functions, [](const Function& a, const Function& b) {
-           return a.proc == b.proc && a.level == b.level &&
-                  std::ranges::equal(a.code, b.code, [](const Quad& x, const Quad& y) {
-                    return x.op == y.op && same_operand(x.a1, y.a1) && same_operand(x.a2, y.a2) &&
-                           same_operand(x.res, y.res);
-                  });
-         });
+  return !first_ir_difference(left, right);
 }
 
 }  // namespace pl0::ir

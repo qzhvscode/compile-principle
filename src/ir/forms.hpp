@@ -57,6 +57,7 @@ using Triples = std::vector<FormFunction<std::vector<Triple>>>;
 using IndirectTriples = std::vector<FormFunction<IndirectCode>>;
 using Postfix = std::vector<FormFunction<std::vector<PostfixGroup>>>;
 
+/// 三种转换均接收 B 侧未优化 Module，操作数不含 C 侧引入的 Label。
 Triples to_triples(const Module& module);
 IndirectTriples to_indirect(const Module& module);
 Postfix to_postfix(const Module& module);

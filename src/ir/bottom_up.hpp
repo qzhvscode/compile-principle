@@ -91,6 +91,13 @@ class BottomUpTranslator final : public EventSink, private DiagSink {
 };
 
 /// 比较四元式及符号表全部语义字段，忽略两条翻译路径各自的溯源号。
+struct IrDifference {
+  std::string message;
+  SourceRange range{};
+  ProvId prov = kNoProv;
+};
+
+std::optional<IrDifference> first_ir_difference(const Module& left, const Module& right);
 bool same_ir(const Module& left, const Module& right);
 
 }  // namespace pl0::ir
