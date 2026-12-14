@@ -19,7 +19,7 @@ bool operator_rule(N rule) {
   return rule == N::SignOpt || rule == N::RelOp || rule == N::AddOp || rule == N::MulOp;
 }
 
-QOp operation(K kind) {
+std::optional<QOp> operation(K kind) noexcept {
   switch (kind) {
     case K::Plus: return QOp::Add;
     case K::Minus: return QOp::Sub;
@@ -31,12 +31,23 @@ QOp operation(K kind) {
     case K::Le: return QOp::JLe;
     case K::Gt: return QOp::JGt;
     case K::Ge: return QOp::JGe;
-    default: throw std::logic_error("语义动作缺少合法运算符");
+    default: return std::nullopt;
   }
 }
 
-NameId identifier(std::int64_t value) {
-  if (value < 0 || value >= kNoName) throw std::logic_error("标识符属性不是有效名字编号");
+bool same_pos(SourcePos a, SourcePos b) noexcept {
+  return a.line == b.line && a.col == b.col && a.offset == b.offset;
+}
+
+bool same_range(SourceRange a, SourceRange b) noexcept {
+  return a.file == b.file && same_pos(a.begin, b.begin) && same_pos(a.end, b.end);
+}
+
+NameId identifier(std::int64_t value, bool poisoned) {
+  if (value < 0 || value >= kNoName) {
+    if (poisoned) return kNoName;
+    throw std::logic_error("标识符属性不是有效名字编号");
+  }
   return static_cast<NameId>(value);
 }
 
@@ -97,28 +108,44 @@ void Translator::enter(N rule, SourceRange range) {
 }
 
 // 契约 §4。输入退出事件，将子产生式的运算符或值交还父产生式。
-// 出错表达式恢复到进入时的栈高度并传递未知值；语义作用域随产生式退出兜底关闭。
+// 中毒状态下若 Exit 与栈顶不匹配，向下查找最近匹配规则并依次弹出（途中关闭作用域）；全栈无匹配则忽略。
 void Translator::leave(N rule, SourceRange range) {
-  if (frames_.empty() || frames_.back().rule != rule) {
-    if (poisoned_) return;
-    throw std::logic_error("解析产生式进出事件不匹配");
+  if (!frames_.empty() && frames_.back().rule == rule) {
+    pop_frame(range);
+    return;
   }
+  if (!poisoned_) throw std::logic_error("解析产生式进出事件不匹配");
+
+  std::optional<std::size_t> match;
+  for (std::size_t i = frames_.size(); i > 0; --i) {
+    if (frames_[i - 1].rule == rule) {
+      match = i - 1;
+      break;
+    }
+  }
+  if (!match) return;
+  while (frames_.size() > *match) pop_frame(range);
+}
+
+// 弹出栈顶产生式帧：兜底关闭作用域、平衡操作数栈，并将运算符及受损状态传给父帧。
+void Translator::pop_frame(SourceRange range) {
   auto& frame = frames_.back();
   if (frame.opened_scope) {
     if (!poisoned_) throw std::logic_error("缺少程序或过程结束动作");
     end_scope(frame, range);
   }
 
-  const auto count = frame.base + (produces_value(rule) ? 1U : 0U);
+  const auto count = frame.base + (produces_value(frame.rule) ? 1U : 0U);
   if (!poisoned_) {
     if (operands_.size() != count) throw std::logic_error("产生式退出时操作数栈未平衡");
   } else {
-    if (frame.damaged && produces_value(rule) && operands_.size() > frame.base) {
+    if (frame.damaged && produces_value(frame.rule) && operands_.size() > frame.base) {
       operands_.resize(frame.base);
     }
     operands_.resize(count);
   }
 
+  const auto rule = frame.rule;
   const auto op = frame.op;
   const bool damaged = frame.damaged;
   frames_.pop_back();
@@ -132,9 +159,14 @@ void Translator::leave(N rule, SourceRange range) {
 }
 
 void Translator::accept_token(const Token& token) {
-  // 一次 Token 回调对应一个词法来源，后续动作复用保存的编号。
-  const auto prov =
-      registry_.contains(token.prov) ? token.prov : registry_.add(Stage::Token, token.range);
+  // 一次 Token 回调对应一个词法来源；仅当外部编号存在且阶段为 Token、区间完全一致时复用。
+  bool reusable = false;
+  if (registry_.contains(token.prov)) {
+    const auto& existing = registry_.at(token.prov);
+    reusable = existing.stage == Stage::Token && existing.range &&
+               same_range(*existing.range, token.range);
+  }
+  const auto prov = reusable ? token.prov : registry_.add(Stage::Token, token.range);
   token_provenance_.push_back(prov);
   if (frames_.empty()) {
     if (poisoned_) return;
@@ -152,12 +184,16 @@ void Translator::accept_token(const Token& token) {
 
 // 方案 §6.1 与 §7.1。输入程序或过程头属性；先建立语义作用域，再开启 IR 函数。
 void Translator::begin_scope(Frame& frame, SourceRange anchor, ProvId action) {
-  const auto name = frame.ident ? identifier(frame.ident->value) : kNoName;
+  const auto name = frame.ident ? identifier(frame.ident->value, poisoned_) : kNoName;
   const auto range = frame.ident ? frame.ident->range : anchor;
   if (name == kNoName) {
     if (!poisoned_) throw std::logic_error("程序或过程头缺少标识符");
   }
   const bool is_program = frame.rule == N::Prog;
+  if (is_program && (frame.opened_scope || !procedures_.empty() || closed_)) {
+    if (poisoned_) return;
+    throw std::logic_error("重复进入主程序作用域");
+  }
   if (!is_program && procedures_.empty()) {
     if (poisoned_) return;
     throw std::logic_error("过程缺少父作用域");
@@ -174,7 +210,7 @@ void Translator::begin_scope(Frame& frame, SourceRange anchor, ProvId action) {
 // 方案 §7.2。语句结束时已回填到 nextquad；若没有后续语句，这个目标就是 Ret。
 // 输入作用域结束动作，验证控制与值栈并依次归档函数与语义作用域。
 void Translator::end_scope(Frame& frame, SourceRange anchor) {
-  if (!frame.opened_scope) {
+  if (!frame.opened_scope || procedures_.empty()) {
     if (poisoned_) return;
     throw std::logic_error("结束动作没有对应的作用域");
   }
@@ -184,9 +220,19 @@ void Translator::end_scope(Frame& frame, SourceRange anchor) {
     builder_.end_function();
   }
   if (frame.rule == N::Prog) {
+    if (poisoned_ && procedures_.size() != 1) {
+      while (procedures_.size() > 1) {
+        symbols_.end_proc();
+        procedures_.pop_back();
+      }
+    }
     symbols_.end_program();
     closed_ = true;
   } else {
+    if (poisoned_ && procedures_.size() <= 1) {
+      frame.opened_scope = false;
+      return;
+    }
     symbols_.end_proc();
   }
   procedures_.pop_back();
@@ -198,7 +244,8 @@ void Translator::declare(A action, const Frame& frame) {
     if (poisoned_) return;
     throw std::logic_error("声明动作缺少作用域或属性");
   }
-  const auto name = identifier(frame.ident->value);
+  const auto name = identifier(frame.ident->value, poisoned_);
+  if (name == kNoName) return;
   const auto range = frame.ident->range;
   const auto prov = record(Stage::Symbol, range, {action_prov_});
   SymId id;
@@ -217,7 +264,7 @@ void Translator::load_name(const Frame& frame) {
     if (poisoned_) return;
     throw std::logic_error("读取动作缺少标识符或作用域");
   }
-  const auto ref = symbols_.resolve(identifier(frame.ident->value), RefUse::Read,
+  const auto ref = symbols_.resolve(identifier(frame.ident->value, poisoned_), RefUse::Read,
                                     frame.ident->range, action_prov_);
   if (!ref) {
     poison();
@@ -236,7 +283,8 @@ void Translator::call(const Frame& frame, SourceRange anchor) {
     if (poisoned_) return;
     throw std::logic_error("调用动作缺少标识符或作用域");
   }
-  const auto name = identifier(frame.ident->value);
+  const auto name = identifier(frame.ident->value, poisoned_);
+  if (name == kNoName) return;
   const auto range = frame.ident->range;
   const auto ref = frame.damaged_arguments
                        ? symbols_.resolve(name, RefUse::Call, range, action_prov_)
@@ -260,14 +308,15 @@ Translator::Value Translator::take(const Frame& frame) {
 }
 
 // 方案 §6.2 S07 与 §7.1。输入算术操作数，输出新临时量。
-// 直接常量零触发警告；保留除法或取余，以便运行期仍能报告除零。
-Translator::Value Translator::compute(QOp op, Value left, Value right, SourceRange anchor) {
+// 直接常量零触发警告（区间从除号起点到除数末词终点）；保留除法或取余，以便运行期仍能报告除零。
+Translator::Value Translator::compute(QOp op, Value left, Value right, SourceRange anchor,
+                                      std::optional<SourceRange> diag_range) {
   if ((op == QOp::Div || op == QOp::Mod) && left.operand.kind != O::Kind::None &&
       right.operand.kind == O::Kind::Const && right.operand.value == 0) {
     Diag diag;
     diag.code = diag_code::kKnownZeroDivisor;
     diag.severity = Severity::Warning;
-    diag.range = anchor;
+    diag.range = diag_range.value_or(anchor);
     diag.message = "编译期已知除数为零";
     diagnostics_.report(std::move(diag));
   }
@@ -277,13 +326,22 @@ Translator::Value Translator::compute(QOp op, Value left, Value right, SourceRan
 }
 
 void Translator::binary(Frame& frame, SourceRange anchor) {
-  if (frame.base == 0 || operands_.size() <= frame.base || !frame.op) {
-    if (poisoned_) return;
-    throw std::logic_error("二元动作缺少左值、右值或运算符");
+  const auto op = frame.op ? operation(frame.op->kind) : std::nullopt;
+  if (frame.base == 0 || operands_.size() <= frame.base || !op) {
+    if (!poisoned_) {
+      throw std::logic_error(!op ? "语义动作缺少合法运算符" : "二元动作缺少左值、右值或运算符");
+    }
+    if (operands_.size() > frame.base) operands_.resize(frame.base);
+    if (frame.base > 0 && operands_.size() >= frame.base) operands_[frame.base - 1] = {};
+    return;
   }
   const auto right = take(frame);
   const auto left = operands_.back();
-  operands_.back() = compute(operation(frame.op->kind), left, right, anchor);
+  SourceRange diag_range = anchor;
+  if (frame.op->range.file == anchor.file && frame.op->range.begin.offset <= anchor.end.offset) {
+    diag_range = SourceRange{frame.op->range.file, frame.op->range.begin, anchor.end};
+  }
+  operands_.back() = compute(*op, left, right, anchor, diag_range);
 }
 
 // 方案 §7.2，课件第 7 章拉链回填。输入条件产生式，建立其所属语句的真、假链。
@@ -303,10 +361,11 @@ void Translator::condition(bool odd, Frame& frame, SourceRange anchor) {
     item.on_false = pending_jump(QOp::Jz, value, {}, anchor);
     item.on_true = pending_jump(QOp::Jmp, {}, {}, anchor);
   } else {
-    if (!frame.op) throw std::logic_error("比较动作缺少关系运算符");
+    const auto op = frame.op ? operation(frame.op->kind) : std::nullopt;
+    if (!op) throw std::logic_error("比较动作缺少合法关系运算符");
     const auto right = take(frame);
     const auto left = take(frame);
-    item.on_true = pending_jump(operation(frame.op->kind), left, right, anchor);
+    item.on_true = pending_jump(*op, left, right, anchor);
     item.on_false = pending_jump(QOp::Jmp, {}, {}, anchor);
   }
 }
@@ -383,7 +442,7 @@ void Translator::act(A id, SourceRange anchor, ProvId event_prov) {
         if (!poisoned_) throw std::logic_error("写入动作缺少目标或作用域");
         break;
       }
-      const auto ref = symbols_.resolve(identifier(frame.ident->value), RefUse::Write,
+      const auto ref = symbols_.resolve(identifier(frame.ident->value, poisoned_), RefUse::Write,
                                         frame.ident->range, action_prov_);
       if (!ref) poison();
       if (!poisoned_) {
@@ -433,7 +492,9 @@ void Translator::act(A id, SourceRange anchor, ProvId event_prov) {
     case A::WhileHead:
     case A::WhileDo:
     case A::WhileEnd: control_action(id, anchor); break;
-    default: throw std::logic_error("未知语义动作");
+    default:
+      if (!poisoned_) throw std::logic_error("未知语义动作");
+      break;
   }
 }
 
@@ -446,7 +507,7 @@ ProvId Translator::record(Stage stage, SourceRange range, std::initializer_list<
   return registry_.add(stage, range, known);
 }
 
-// 契约 §7：先记已有事件编号，再记产生式的属性词。无直接属性的动作沿用最近单词。
+// 契约 §7：先记已有事件编号（须为已登记的 Parse 记录），再记产生式的属性词。无直接属性的动作沿用最近单词。
 ProvId Translator::record_action(SourceRange anchor, ProvId event_prov, const Frame* frame) {
   const auto ident = frame && frame->ident ? frame->ident->prov : kNoProv;
   const auto integer = frame && frame->integer ? frame->integer->prov : kNoProv;
@@ -455,9 +516,11 @@ ProvId Translator::record_action(SourceRange anchor, ProvId event_prov, const Fr
       ident == kNoProv && integer == kNoProv && op == kNoProv && !token_provenance_.empty()
           ? token_provenance_.back()
           : kNoProv;
-  return record(
-      Stage::Parse, anchor,
-      {registry_.contains(event_prov) ? event_prov : kNoProv, ident, integer, op, fallback});
+  const auto upstream =
+      registry_.contains(event_prov) && registry_.at(event_prov).stage == Stage::Parse
+          ? event_prov
+          : kNoProv;
+  return record(Stage::Parse, anchor, {upstream, ident, integer, op, fallback});
 }
 
 // 契约 §7：每条四元式引用动作及操作数来源，并保留旧后端使用的锚点映射。

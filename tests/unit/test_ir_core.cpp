@@ -367,6 +367,28 @@ TEST_CASE("IR：模块组装拒绝未结束函数、缺主程序、重复过程�
   b.end_function();
   expect_logic([&] { b.finish_module({proc_symbol(1, kNoSym, -1)}); }, "下标一致");
   expect_logic([&] { b.finish_module({proc_symbol(0, kNoSym, -1)}); }, "没有对应");
+
+  // 完整性检查：已声明的 Proc 符号缺少对应已建函数。
+  QuadBuilder missing_fn;
+  missing_fn.begin_function(0, 0);
+  missing_fn.emit(Q::Enter, O::sym(0));
+  missing_fn.emit(Q::Ret);
+  missing_fn.end_function();
+  expect_logic(
+      [&] { missing_fn.finish_module({proc_symbol(0, kNoSym, -1), proc_symbol(1, 0, 0)}); },
+      "缺少对应的已建函数");
+
+  // 完整性检查：Call 指令的 a1 未指向已建函数（非 Sym 或指向变量/不存在的函数）。
+  for (auto bad_target : {O::constant(0), O::sym(1), O::sym(9)}) {
+    QuadBuilder bad_call;
+    bad_call.begin_function(0, 0);
+    bad_call.emit(Q::Enter, O::sym(0));
+    bad_call.emit(Q::Call, bad_target, O::constant(0));
+    bad_call.emit(Q::Ret);
+    bad_call.end_function();
+    expect_logic([&] { bad_call.finish_module({proc_symbol(0, kNoSym, -1), slot(1, 0, 0, 3)}); },
+                 "未指向已建函数");
+  }
 }
 
 TEST_CASE("IR：导出的 quad 与 backpatch 数组覆盖全部契约字段") {

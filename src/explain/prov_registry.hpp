@@ -29,9 +29,13 @@ class ProvRegistry {
   ProvRegistry(ProvRegistry&&) noexcept = default;
   ProvRegistry& operator=(ProvRegistry&&) noexcept = default;
 
+  /// 登记一条新的溯源记录并返回从 1 起的连续编号。
+  /// 注意：调用 add() 可能触发内部存储重分配，先前取得的 at() 引用与 records() 视图可能失效。
   ProvId add(Stage stage, std::optional<SourceRange> range, std::span<const ProvId> parents = {});
   bool contains(ProvId id) const noexcept;
+  /// 按编号查询记录；后续调用 add() 后该引用可能失效。
   const ProvRecord& at(ProvId id) const;
+  /// 返回全部记录的只读视图；后续调用 add() 后该视图可能失效。
   std::span<const ProvRecord> records() const noexcept { return records_; }
   std::size_t size() const noexcept { return records_.size(); }
 

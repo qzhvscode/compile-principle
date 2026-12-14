@@ -109,6 +109,9 @@ class EventScript {
     action_it->prov = id;
   }
 
+  Token& token_at(std::size_t index) { return tokens_.at(index); }
+  std::vector<Event>& raw_events() { return events_; }
+
   EventScript(const EventScript&) = delete;
   EventScript& operator=(const EventScript&) = delete;
 
@@ -322,7 +325,7 @@ constexpr auto k_extra = R"events(
 +Body begin +Statement if +Condition +Exp +SignOpt -SignOpt +Term +Factor x @load_name -Factor +MulTail
 -MulTail -Term @apply_sign +AddTail -AddTail -Exp +RelOp = -RelOp +Exp +SignOpt -SignOpt +Term +Factor 0
 @load_integer -Factor +MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @compare -Condition then
-@if_then +Statement call p +ActualOpt ( +ActualItem +Exp +SignOpt - -SignOpt +Term +Factor x @load_name
+@if_then +Statement call p +ActualOpt ( +ActualItem +Exp +SignOpt - -SignOpt +Term +Factor 3 @load_integer
 -Factor +MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @argument -ActualItem +ActualTail ,
 +ActualItem +Exp +SignOpt -SignOpt +Term +Factor x @load_name -Factor +MulTail -MulTail -Term @apply_sign
 +AddTail +AddOp + -AddOp +Term +Factor 2 @load_integer -Factor +MulTail +MulOp * -MulOp +Factor 3
@@ -646,7 +649,7 @@ TEST_CASE("翻译与 VM：裸 if、单目负号、多个实参与 write 列表")
 program demo; var x
 procedure p(a, b); begin write(a, b) end
 begin x := 0; while x < 1 do
-  begin if x = 0 then call p(-x, x + 2 * 3); x := x + 1 end
+  begin if x = 0 then call p(-3, x + 2 * 3); x := x + 1 end
 end)";
   Scenario s;
   EventScript script(s.names, source, k_extra);
@@ -656,29 +659,43 @@ end)";
   CHECK(s.diags.items.empty());
   if (!result.module) return;
   const auto& code = result.module->functions.at(0).code;
+  bool has_neg = false;
   bool contiguous = false;
-  for (std::size_t i = 2; i < code.size(); ++i) {
-    if (code[i].op != Q::Call) continue;
-    contiguous = code[i - 2].op == Q::Param && code[i - 1].op == Q::Param;
-    same_operand(code[i].a2, O::constant(2));
+  for (std::size_t i = 0; i < code.size(); ++i) {
+    if (code[i].op == Q::Neg && code[i].a1.kind == O::Kind::Const && code[i].a1.value == 3) {
+      has_neg = true;
+    }
+    if (i >= 2 && code[i].op == Q::Call) {
+      contiguous = code[i - 2].op == Q::Param && code[i - 1].op == Q::Param;
+      same_operand(code[i].a2, O::constant(2));
+    }
   }
+  CHECK(has_neg);
   CHECK(contiguous);
-  check_vm(*result.module, s.translator, {{"", {0, 6}}});
+  check_vm(*result.module, s.translator, {{"", {-3, 6}}});
 }
 
 TEST_CASE("翻译：S07 字面量零和常量名零均警告并保留 Div") {
   Scenario s;
-  EventScript script(s.names, "program demo; const z := 0\nbegin write(1 / 0);\nwrite(1 / z) end",
-                     k_zero);
+  const std::string_view source =
+      "program demo; const z := 0\nbegin write(1 / 0);\nwrite(1 / z) end";
+  EventScript script(s.names, source, k_zero);
   script.replay(s.translator);
   auto result = s.translator.finish();
   CHECK(result.executable && result.module);
   CHECK_EQ(s.diags.items.size(), 2U);
+  // 诊断区间精确覆盖从 `/` 起点到除数最后一个单词终点："/ 0"（2:15-2:18）与 "/ z"（3:9-3:12）。
+  constexpr std::uint32_t expected_cols[2][2] = {{15U, 18U}, {9U, 12U}};
   for (std::size_t i = 0; i < s.diags.items.size(); ++i) {
     const auto& d = s.diags.items[i];
     CHECK_EQ(d.code, diag_code::kKnownZeroDivisor);
     CHECK(d.severity == Severity::Warning);
     CHECK_EQ(d.range.begin.line, i + 2);
+    CHECK_EQ(d.range.end.line, i + 2);
+    CHECK_EQ(d.range.begin.col, expected_cols[i][0]);
+    CHECK_EQ(d.range.end.col, expected_cols[i][1]);
+    CHECK_EQ(source.substr(d.range.begin.offset, d.range.end.offset - d.range.begin.offset),
+             i == 0 ? "/ 0" : "/ z");
   }
   if (!result.module) return;
   std::vector<ProvId> divisions;
@@ -923,6 +940,150 @@ TEST_CASE("翻译溯源：外部注册表的词和动作编号得到复用") {
     const auto& record = registry.at(id);
     CHECK(record.stage == Stage::Quad);
     CHECK_EQ(range.begin.offset, record.range.value().begin.offset);
+  }
+}
+
+TEST_CASE("翻译：中毒后异常运算符绝不抛异常，且保留后续 S07 与语义检查") {
+  const auto events = R"(
++Prog program demo @program_begin ; +Block +ConstOpt -ConstOpt +VarOpt var +VarItem x @declare_var
+-VarItem +VarTail -VarTail -VarOpt +ProcOpt -ProcOpt @block_ready +Body begin +Statement if
++Condition +Exp +SignOpt -SignOpt +Term +Factor x @load_name -Factor +MulTail -MulTail -Term
+@apply_sign +AddTail -AddTail -Exp +RelOp !2011 := -RelOp +Exp +SignOpt -SignOpt +Term +Factor 1
+@load_integer -Factor +MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @compare
+-Condition then @if_then +Statement write ( +WriteItem +Exp +SignOpt -SignOpt +Term +Factor 1
+@load_integer -Factor +MulTail +MulOp := -MulOp +Factor 2 @load_integer -Factor @multiplicative
++MulTail -MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @write -WriteItem +WriteTail
+-WriteTail ) -Statement +ElseOpt -ElseOpt @if_end -Statement +StatementTail ; +Statement write (
++WriteItem +Exp +SignOpt -SignOpt +Term +Factor 1 @load_integer -Factor +MulTail +MulOp / -MulOp
++Factor 0 @load_integer -Factor @multiplicative +MulTail -MulTail -MulTail -Term @apply_sign
++AddTail -AddTail -Exp @write -WriteItem +WriteTail -WriteTail ) -Statement +StatementTail ;
++Statement write ( +WriteItem +Exp +SignOpt -SignOpt +Term +Factor missing @load_name -Factor
++MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @write -WriteItem +WriteTail -WriteTail
+) -Statement +StatementTail -StatementTail -StatementTail -StatementTail end -Body -Block EOF
+@program_end -Prog
+)";
+  Scenario s;
+  EventScript script(
+      s.names,
+      "program demo; var x begin if x := 1 then write(1 := 2); write(1 / 0); write(missing) end",
+      events);
+  script.replay(s.translator);
+  const auto result = s.translator.finish();
+  CHECK(!result.executable);
+  CHECK(!result.module);
+  CHECK_EQ(s.diags.items.size(), 3U);
+  if (s.diags.items.size() == 3) {
+    CHECK_EQ(s.diags.items[0].code, diag_code::kExpectedRelation);
+    CHECK_EQ(s.diags.items[1].code, diag_code::kKnownZeroDivisor);
+    CHECK_EQ(s.diags.items[2].code, diag_code::kUndeclaredName);
+  }
+}
+
+TEST_CASE("翻译：中毒时 Exit 多余或缺失均安全恢复并保持后续语义检查") {
+  // 场景 1：多余 Exit（全栈无匹配）被忽略，后续语义检查正常。
+  {
+    Scenario s;
+    EventScript script(s.names, "program demo; begin write(1 / ); write(missing); write(1 / 0) end",
+                       k_recovery);
+    auto& events = script.raw_events();
+    const auto err_it = std::ranges::find_if(
+        events, [](const Event& e) { return e.kind == EventKind::Error; });
+    CHECK(err_it != events.end());
+    if (err_it != events.end()) {
+      events.insert(err_it + 1, Event{EventKind::Exit, static_cast<std::uint16_t>(N::ProcItem),
+                                      nullptr, err_it->range});
+    }
+    script.replay(s.translator);
+    CHECK(!s.translator.finish().executable);
+    CHECK_EQ(s.diags.items.size(), 3U);
+    if (s.diags.items.size() == 3) {
+      CHECK_EQ(s.diags.items[0].code, diag_code::kExpectedExpression);
+      CHECK_EQ(s.diags.items[1].code, diag_code::kUndeclaredName);
+      CHECK_EQ(s.diags.items[2].code, diag_code::kKnownZeroDivisor);
+    }
+  }
+
+  // 场景 2：过程内缺失 -Body 和 -Block，直接收到 -ProcItem 时向下匹配并正常关闭过程作用域。
+  {
+    const auto base = R"(
++Prog program demo @program_begin ; +Block +ConstOpt -ConstOpt +VarOpt -VarOpt +ProcOpt +ProcItem
+procedure p @proc_begin ( +FormalOpt -FormalOpt ) ; +Block +ConstOpt -ConstOpt +VarOpt var +VarItem
+local @declare_var -VarItem +VarTail -VarTail -VarOpt +ProcOpt -ProcOpt @block_ready +Body begin
++Statement !2010 -Statement +StatementTail -StatementTail end -Body -Block -ProcItem +ProcTail
+-ProcTail -ProcOpt @block_ready +Body begin +Statement call p +ActualOpt -ActualOpt @call
+-Statement +StatementTail ; +Statement write ( +WriteItem +Exp +SignOpt -SignOpt +Term +Factor
+missing @load_name -Factor +MulTail -MulTail -Term @apply_sign +AddTail -AddTail -Exp @write
+-WriteItem +WriteTail -WriteTail ) -Statement +StatementTail -StatementTail -StatementTail end
+-Body -Block EOF @program_end -Prog
+)";
+    Scenario s;
+    EventScript script(
+        s.names, "program demo; procedure p(); var local begin end begin call p; write(missing) end",
+        base);
+    auto& events = script.raw_events();
+    // 删掉过程 p 退出前的 -Body 与 -Block（只留 -ProcItem）。
+    const auto proc_exit = std::ranges::find_if(events, [](const Event& e) {
+      return e.kind == EventKind::Exit && e.id == static_cast<std::uint16_t>(N::ProcItem);
+    });
+    CHECK(proc_exit != events.end());
+    if (proc_exit != events.end() && proc_exit - events.begin() >= 2) {
+      events.erase(proc_exit - 2, proc_exit);
+    }
+    script.replay(s.translator);
+    CHECK(!s.translator.finish().executable);
+    // 过程作用域被正确关闭（报 local 未使用 E3008），主程序恢复正常（call p 成功且 missing 报 E3001）。
+    CHECK_EQ(s.diags.items.size(), 3U);
+    if (s.diags.items.size() == 3) {
+      CHECK_EQ(s.diags.items[0].code, diag_code::kExpectedStatement);
+      CHECK_EQ(s.diags.items[1].code, diag_code::kUnusedDeclaration);
+      CHECK_EQ(s.diags.items[2].code, diag_code::kUndeclaredName);
+    }
+    CHECK_EQ(s.translator.symbols().symbol(1).use.calls, 1U);
+  }
+}
+
+TEST_CASE("翻译溯源：外部编号阶段或区间不匹配时不误复用而是重新登记") {
+  NameTable names;
+  CollectedDiags diags;
+  explain::ProvRegistry registry;
+  EventScript script(names, fixture("arithmetic", "prog.pl0"), k_arithmetic);
+
+  // 1) Token 携带非 Token 阶段编号 -> 不复用，重新登记。
+  const auto bad_stage_prov = registry.add(Stage::Parse, script.token_at(0).range);
+  script.token_at(0).prov = bad_stage_prov;
+
+  // 2) Token 携带 Token 阶段但区间不一致的编号 -> 不复用，重新登记。
+  SourceRange wrong_range = script.token_at(1).range;
+  ++wrong_range.end.offset;
+  const auto bad_range_prov = registry.add(Stage::Token, wrong_range);
+  script.token_at(1).prov = bad_range_prov;
+
+  // 3) Action 携带非 Parse 阶段编号 -> 不作为 Parse 动作的父节点复用。
+  const auto non_parse_prov = registry.add(Stage::Token, script.token_at(2).range);
+  script.seed_first_action(non_parse_prov);
+
+  Translator translator(names, diags, registry);
+  script.replay(translator);
+  const auto result = translator.finish();
+  CHECK(result.executable && result.module);
+  if (!result.module) return;
+
+  // 预置了 2 条 Token（1 条错区间 + 1 条供非 Parse 动作测试）全部未被复用，
+  // 因此总 Token 记录数 = 预置 2 条 + 全量重新登记的 token_count()。
+  CHECK_EQ(std::ranges::count(registry.records(), Stage::Token, &explain::ProvRecord::stage),
+           static_cast<std::ptrdiff_t>(script.token_count() + 2));
+  const auto& decl = registry.at(result.module->symbols.front().prov);
+  const auto& begin_action = registry.at(decl.parents.front());
+  CHECK(begin_action.stage == Stage::Parse);
+  // 首条动作的父节点中不应混入非 Parse 阶段的 non_parse_prov，也不应混入错区间的 bad_range_prov。
+  CHECK(std::ranges::find(begin_action.parents, non_parse_prov) == begin_action.parents.end());
+  CHECK(std::ranges::find(begin_action.parents, bad_range_prov) == begin_action.parents.end());
+  CHECK_EQ(begin_action.parents.size(), 1U);
+  if (!begin_action.parents.empty()) {
+    const auto& ident_tok = registry.at(begin_action.parents.front());
+    CHECK(ident_tok.stage == Stage::Token);
+    CHECK(ident_tok.range.has_value());
+    if (ident_tok.range) CHECK_EQ(ident_tok.range->begin.offset, script.token_at(1).range.begin.offset);
   }
 }
 
