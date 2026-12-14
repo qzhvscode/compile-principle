@@ -86,3 +86,23 @@
 | `parents` | 按首次出现顺序去重的直接父节点编号数组，编号均小于本记录编号。无父节点为 [] |
 
 `cfg`、`dag`、`pcode`、`trace` 与 `diagnostics` 视图留待相应契约定义。
+
+## triples
+
+按函数排列，每组含整数 `proc`、`level` 和 `code` 数组。所有下标在当前函数内从 0 起。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `index`, `op` | 三元式下标、课件运算符字符串 |
+| `args` | 两个 `{kind,value}` 对象。种类为 `None`、`Const`、`Sym`、`Ref`、`Target`。None 用 0，Ref 指向产生值的三元式，Target 指向目标四元式的第一条三元式 |
+| `quad`, `temp` | 来源四元式下标、原临时量编号（无临时量时为 null） |
+
+关系跳转表示为比较后接 `jt`，两条归到同一个来源四元式。条件假跳为 `jf`，无条件跳为 `j`。
+
+## indirect_triples
+
+每组含 `proc`、`level`、`table`、`order`、`origins`。`table` 项沿用 triples 的字段，`index` 与 Ref 指向表下标，Target 仍指向执行位置。`order` 是按执行顺序排列的表下标数组，保留每次出现。`origins` 与 `order` 一一对应，每项包含 `quad`、`temp` 与两个 `refs`（该次出现的原 Ref 执行下标，其余为 null），可据此还原编号和引用关系。
+
+## postfix
+
+每组含 `proc`、`level` 和 `code`。每个 code 项含 `index`（组序号）、`quad`（组首四元式下标）、`op`（语句组的结束操作）和 `args`（完整后缀词序列）。词为 `{kind,value}`，操作符使用 kind `Op` 和字符串值，其他词沿用 triples 的整数参数种类，Target 指向组首四元式下标。
