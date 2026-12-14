@@ -1,0 +1,10 @@
+{
+  "title": "递归阶乘答辩自测",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "todo",
+  "source": "../../m0/fact_recursive/prog.pl0",
+  "compliance": ["C06", "C13", "C14"],
+  "expect": "run",
+  "runs": [{"input": "3", "output": "6"}]
+}
