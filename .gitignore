@@ -1,0 +1,39 @@
+# 构建
+build/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.a
+*.lib
+
+# 编辑器
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.vs/
+*.swp
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / 前端
+node_modules/
+dist/
+*.vsix
+
+# 运行产物
+*.pcode
+*.wat
+*.wasm
+*.ll
+/tmp/

@@ -1,0 +1,9 @@
+{
+  "title": "M1 贯通目标：write(1+2*3) 输出 7",
+  "owner": "全组",
+  "milestone": "M1",
+  "status": "todo",
+  "compliance": ["C01"],
+  "expect": "run",
+  "runs": [{ "input": "", "output": "7" }]
+}

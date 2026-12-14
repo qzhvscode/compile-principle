@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug（默认生成器：MSYS2/Linux 为 Makefiles，装了 VS 的 Windows 为 VS）",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "inherits": "debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug + AddressSanitizer/UBSan（Linux）",
+      "inherits": "debug",
+      "cacheVariables": { "PL0_SANITIZE": "ON" }
+    },
+    {
+      "name": "mingw",
+      "displayName": "Windows 原生 CMake + MinGW g++（如 CLion 自带 CMake）",
+      "inherits": "debug",
+      "generator": "MinGW Makefiles"
+    },
+    {
+      "name": "msvc",
+      "displayName": "Windows · Visual Studio 2022",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "generator": "Visual Studio 17 2022"
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug",   "configurePreset": "debug",   "configuration": "Debug" },
+    { "name": "release", "configurePreset": "release", "configuration": "Release" },
+    { "name": "asan",    "configurePreset": "asan" },
+    { "name": "mingw",   "configurePreset": "mingw" },
+    { "name": "msvc",    "configurePreset": "msvc",    "configuration": "Debug" }
+  ],
+  "testPresets": [
+    { "name": "debug",   "configurePreset": "debug",   "configuration": "Debug",   "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "release", "configuration": "Release", "output": { "outputOnFailure": true } },
+    { "name": "asan",    "configurePreset": "asan",    "output": { "outputOnFailure": true } },
+    { "name": "mingw",   "configurePreset": "mingw",   "output": { "outputOnFailure": true } },
+    { "name": "msvc",    "configurePreset": "msvc",    "configuration": "Debug",   "output": { "outputOnFailure": true } }
+  ]
+}

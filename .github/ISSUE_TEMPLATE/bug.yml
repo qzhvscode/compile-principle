@@ -1,0 +1,33 @@
+name: 缺陷单
+description: 发现了错误（编译结果不对、崩溃、与参考解释器不一致等）
+title: "[缺陷] "
+labels: ["缺陷"]
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: 所属模块（负责人）
+      options: ["A 词法/语法", "B 语义/中间代码", "C 优化/验证", "D 存储/代码生成/VM", "契约/工程", "不确定"]
+    validations: { required: true }
+  - type: textarea
+    id: program
+    attributes:
+      label: 最小复现程序
+      description: 尽量删到最短仍能复现
+      render: pascal
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: 命令与输入
+      placeholder: "pl0 run bug.pl0 -O2，输入 3"
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果 / 实际结果
+    validations: { required: true }
+  - type: input
+    id: commit
+    attributes:
+      label: 版本（提交号或 pl0 version）

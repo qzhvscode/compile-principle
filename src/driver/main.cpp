@@ -1,0 +1,126 @@
+// pl0 命令行总入口（负责人 D）。
+// 子命令表与方案 §11.1 一致；尚未实现的子命令会提示负责人和里程碑，退出码 2。
+#include <cstdio>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "pl0/modules.hpp"
+#include "pl0/version.hpp"
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
+namespace {
+
+struct Command {
+  std::string_view name;
+  std::string_view usage;
+  std::string_view summary;
+  std::string_view owner;
+  std::string_view milestone;
+  int (*handler)(const std::vector<std::string>& args);  // nullptr = 尚未实现
+};
+
+int cmd_help(const std::vector<std::string>& args);
+int cmd_version(const std::vector<std::string>& args);
+int cmd_doctor(const std::vector<std::string>& args);
+
+constexpr Command kCommands[] = {
+    {"run",     "pl0 run <file> [-O0|-O1|-O2] [--parser=rd|ll1|slr|op] [--compat] [--ext=...]",
+                "编译并在假想机上运行（编译无错时自动执行）", "D", "M1", nullptr},
+    {"build",   "pl0 build <file> --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", nullptr},
+    {"exec",    "pl0 exec <file.pcode>", "直接执行 P-code 文件", "D", "M2", nullptr},
+    {"dump",    "pl0 dump <file> --what=tokens,events,symtab,xref,quad,backpatch,cfg,dag,pcode,...",
+                "转储各阶段产物（文本或 --json）", "全组", "M1", nullptr},
+    {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", nullptr},
+    {"fmt",     "pl0 fmt <file>", "格式化源程序", "A", "M5", nullptr},
+    {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
+    {"explain", "pl0 explain <file> --at 行:列 | pl0 explain E2003", "全链路溯源 / 错误编号说明", "B", "M4", nullptr},
+    {"quiz",    "pl0 quiz <file> --topic lex|parse|backpatch|frame|opt", "答辩自测出题与判题", "B", "M4", nullptr},
+    {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", nullptr},
+    {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", nullptr},
+    {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", nullptr},
+    {"test",    "pl0 test", "运行内置用例", "C", "M2", nullptr},
+    {"doctor",  "pl0 doctor", "检查运行环境并列出各模块进度", "D", "M0", cmd_doctor},
+    {"version", "pl0 version", "显示版本", "D", "M0", cmd_version},
+    {"help",    "pl0 help [子命令]", "显示帮助", "D", "M0", cmd_help},
+};
+
+const Command* find_command(std::string_view name) {
+  for (const auto& c : kCommands) {
+    if (c.name == name) return &c;
+  }
+  return nullptr;
+}
+
+int cmd_help(const std::vector<std::string>& args) {
+  if (!args.empty()) {
+    if (const Command* c = find_command(args[0])) {
+      std::cout << c->usage << "\n  " << c->summary << "\n  负责人 " << c->owner
+                << "，计划里程碑 " << c->milestone << (c->handler ? "" : "（尚未实现）") << "\n";
+      return 0;
+    }
+    std::cerr << "未知子命令：" << args[0] << "\n";
+    return 1;
+  }
+  std::cout << "PL/0 Lens " << pl0::kVersion << " —— 可解释、可验证、可交互的 PL/0 编译系统\n\n"
+            << "用法：pl0 <子命令> [参数]\n\n子命令：\n";
+  for (const auto& c : kCommands) {
+    std::string name{c.name};
+    name.resize(9, ' ');
+    std::cout << "  " << name << c.summary << (c.handler ? "" : "  [待实现]") << "\n";
+  }
+  std::cout << "\n用 pl0 help <子命令> 查看详细用法。\n";
+  return 0;
+}
+
+int cmd_version(const std::vector<std::string>&) {
+  std::cout << "pl0 " << pl0::kVersion << "\n";
+  return 0;
+}
+
+int cmd_doctor(const std::vector<std::string>&) {
+  std::cout << "PL/0 Lens " << pl0::kVersion << "\n";
+#if defined(__clang__)
+  std::cout << "编译器：Clang " << __clang_major__ << "." << __clang_minor__ << "\n";
+#elif defined(__GNUC__)
+  std::cout << "编译器：GCC " << __GNUC__ << "." << __GNUC_MINOR__ << "\n";
+#elif defined(_MSC_VER)
+  std::cout << "编译器：MSVC " << _MSC_VER << "\n";
+#endif
+  std::cout << "C++ 标准：" << __cplusplus << "\n\n模块进度：\n";
+  for (const auto& m : pl0::modules()) {
+    std::cout << "  [" << pl0::status_name(m.status) << "] " << m.role << "\t" << m.milestone << "\t"
+              << m.dir << "  " << m.title << "\n";
+  }
+  return 0;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+#ifdef _WIN32
+  SetConsoleOutputCP(CP_UTF8);
+  SetConsoleCP(CP_UTF8);
+#endif
+  std::vector<std::string> args(argv + 1, argv + argc);
+  if (args.empty() || args[0] == "-h" || args[0] == "--help") return cmd_help({});
+  if (args[0] == "--version" || args[0] == "-V") return cmd_version({});
+
+  const Command* cmd = find_command(args[0]);
+  if (cmd == nullptr) {
+    std::cerr << "pl0: 未知子命令 '" << args[0] << "'，用 pl0 help 查看全部子命令。\n";
+    return 1;
+  }
+  args.erase(args.begin());
+  if (cmd->handler == nullptr) {
+    std::cerr << "pl0 " << cmd->name << "：尚未实现（负责人 " << cmd->owner << "，计划里程碑 "
+              << cmd->milestone << "）。\n";
+    return 2;
+  }
+  return cmd->handler(args);
+}

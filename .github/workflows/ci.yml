@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Linux · GCC",           os: ubuntu-latest,  cmake_args: "" }
+          - { name: "Linux · Clang + ASan",  os: ubuntu-latest,  cmake_args: "-DCMAKE_CXX_COMPILER=clang++ -DPL0_SANITIZE=ON" }
+          - { name: "Windows · MSVC",        os: windows-latest, cmake_args: "" }
+          - { name: "Windows · MinGW g++",   os: windows-latest, cmake_args: "-G \"MinGW Makefiles\"" }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 配置
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DPL0_WERROR=ON ${{ matrix.cmake_args }}
+
+      - name: 编译
+        run: cmake --build build --config Debug --parallel
+
+      - name: 单元测试 + 用例 + 合规红线
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+      - name: 合规覆盖表
+        if: always()
+        run: python tests/run_cases.py --coverage

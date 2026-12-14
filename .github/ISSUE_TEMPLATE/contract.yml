@@ -1,0 +1,23 @@
+name: 契约变更
+description: 修改 include/pl0/、src/core/、docs/contracts.md 或错误编号表
+title: "[契约] "
+labels: ["契约变更"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 改什么
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么
+    validations: { required: true }
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影响谁、要改哪些代码
+    validations: { required: true }
+  - type: markdown
+    attributes:
+      value: "受影响的人请在下面回复“同意”。PR 需至少三人批准。"

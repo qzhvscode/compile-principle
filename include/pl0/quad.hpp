@@ -1,0 +1,65 @@
+// 四元式中间代码。负责人 B（生成）、C（优化）、D（代码生成）。
+// 优化 pass 的输入输出都是它（同构），见 docs/contracts.md §6。
+// 契约状态：草案
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "pl0/prov.hpp"
+#include "pl0/symbol.hpp"
+
+namespace pl0 {
+
+enum class QOp : std::uint8_t {
+  // 运算：(op, a1, a2, res)
+  Add, Sub, Mul, Div, Mod, Neg, Odd,
+  Assign,        // (:=, a1, -, res)
+  // 跳转：res 为标号
+  Jmp,           // (j, -, -, L)
+  JEq, JNe, JLt, JLe, JGt, JGe,   // (jrop, a1, a2, L)
+  Jz,            // (jz, a1, -, L)：a1 为 0 则跳（JPC 语义）
+  Label,         // (label, -, -, L)
+  // 过程
+  Param,         // (param, a1, -, -)
+  Call,          // (call, proc, argc, -)
+  Ret,           // (ret, -, -, -)
+  Enter,         // (enter, proc, -, -)：过程入口（帧分配、局部量置零）
+  // 输入输出
+  Read,          // (read, -, -, res)
+  Write,         // (write, a1, -, -)
+  Nop,
+};
+
+struct Operand {
+  enum class Kind : std::uint8_t { None, Const, Sym, Temp, Label } kind = Kind::None;
+  std::int64_t value = 0;  ///< Const：值；Sym：SymId；Temp：临时量编号；Label：标号编号
+
+  static Operand none() { return {}; }
+  static Operand constant(std::int64_t v) { return {Kind::Const, v}; }
+  static Operand sym(SymId s) { return {Kind::Sym, static_cast<std::int64_t>(s)}; }
+  static Operand temp(std::int64_t t) { return {Kind::Temp, t}; }
+  static Operand label(std::int64_t l) { return {Kind::Label, l}; }
+};
+
+struct Quad {
+  QOp op = QOp::Nop;
+  Operand a1{}, a2{}, res{};
+  ProvId prov = kNoProv;
+};
+
+/// 一个过程（或主程序）的四元式序列。
+struct Function {
+  SymId proc = 0;              ///< 主程序为 0
+  std::int32_t level = 0;
+  std::vector<Quad> code;
+};
+
+/// 整个程序的中间表示。
+struct Module {
+  std::vector<Symbol> symbols;      ///< 按 SymId 下标
+  std::vector<Function> functions;  ///< functions[0] 为主程序
+};
+
+}  // namespace pl0

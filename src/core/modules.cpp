@@ -1,0 +1,47 @@
+#include "pl0/modules.hpp"
+
+#include <array>
+
+namespace pl0 {
+
+namespace {
+using S = ModuleStatus;
+constexpr std::array kModules = {
+    // dir               role  title                          milestone  status
+    ModuleInfo{"include/pl0",   "全组", "公共契约（数据结构）",      "M0", S::InProgress},
+    ModuleInfo{"src/lex",       "A",    "词法分析",                  "M1", S::Planned},
+    ModuleInfo{"src/grammar",   "A",    "文法工具（FIRST/FOLLOW/表）", "M3", S::Planned},
+    ModuleInfo{"src/parse",     "A",    "语法分析（四引擎）",        "M1", S::Planned},
+    ModuleInfo{"src/sema",      "B",    "语义分析与符号表",          "M1", S::Planned},
+    ModuleInfo{"src/ir",        "B",    "中间代码与回填",            "M1", S::Planned},
+    ModuleInfo{"src/explain",   "B",    "全链路溯源",                "M4", S::Planned},
+    ModuleInfo{"src/quiz",      "B",    "答辩自测",                  "M4", S::Planned},
+    ModuleInfo{"src/opt",       "C",    "优化（第 10 章）",          "M2", S::Planned},
+    ModuleInfo{"src/ssa",       "C",    "SSA / SCCP / GVN",          "M4", S::Planned},
+    ModuleInfo{"src/egraph",    "C",    "e-graph 等价饱和",          "M4", S::Planned},
+    ModuleInfo{"src/backend",   "D",    "存储分配与 P-code 生成",    "M1", S::Planned},
+    ModuleInfo{"src/vm",        "D",    "假想栈式机",                "M1", S::Planned},
+    ModuleInfo{"src/wasm",      "D",    "WebAssembly 后端",          "M4", S::Planned},
+    ModuleInfo{"src/llvm",      "D",    "LLVM IR 后端",              "M4", S::Planned},
+    ModuleInfo{"src/cminus",    "A+B",  "C− 前端",                   "M4", S::Planned},
+    ModuleInfo{"src/driver",    "D",    "pl0 命令行",                "M1", S::InProgress},
+    ModuleInfo{"oracle",        "C",    "Python 参考解释器与验证",   "M1", S::Planned},
+    ModuleInfo{"lsp",           "A+B",  "语言服务器",                "M5", S::Planned},
+    ModuleInfo{"dap",           "D",    "调试适配器",                "M5", S::Planned},
+    ModuleInfo{"vscode",        "A",    "VS Code 插件",              "M5", S::Planned},
+    ModuleInfo{"web",           "A",    "在线工作台",                "M5", S::Planned},
+};
+}  // namespace
+
+std::span<const ModuleInfo> modules() noexcept { return kModules; }
+
+std::string_view status_name(ModuleStatus s) noexcept {
+  switch (s) {
+    case ModuleStatus::Planned:    return "未开始";
+    case ModuleStatus::InProgress: return "进行中";
+    case ModuleStatus::Done:       return "已完成";
+  }
+  return "?";
+}
+
+}  // namespace pl0
