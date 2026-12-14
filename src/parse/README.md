@@ -14,3 +14,43 @@
 - 本模块对外接口写在 `include/pl0/` 中（新增公共头文件要在 PR 里说明），模块内部头文件留在本目录。
 - 单元测试写在 `tests/unit/test_parse.cpp`，端到端用例放 `tests/cases/`。
 - 用到的课件算法在代码注释里标出“课件第 x 章 Sxx”，方便报告和答辩对照。
+
+## 当前进度
+
+| 引擎 | 文件 | 状态 |
+|---|---|---|
+| ① 递归下降 | `recursive_descent.cpp` | ✅ 已接上主线（PR：a/rd-parser） |
+| ② 表驱动 LL(1) | — | ⬜ 下一步（a/grammar-tools 一并做） |
+| ③ SLR(1) | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+| ④ 算符优先 | — | ⬜ 待做（a/engines-ll1-slr-opg） |
+
+### ① 递归下降（已交付）
+
+`RecursiveDescentParser` 实现 `pl0::ParserEngine`（`include/pl0/parser_engine.hpp`）：
+
+```cpp
+pl0::parse::RecursiveDescentParser parser;
+auto result = pipeline::compile_source(source, parser, {.record_events = true});
+```
+
+命令行入口：`pl0 dump <file> --what=events --parser=rd-a`，
+与默认的表驱动严格解析器**产出逐字节相同**的事件流（用来对拍）。
+
+设计要点：
+
+- **手写而非查表**。每个非终结符一个函数，直接 match 终结符。
+  如果照着 `explain::event_productions()` 的产生式表走，它就退化成表驱动引擎的
+  复制品，对拍（独创点①）就失去了意义。两份独立实现必须给出同一串事件。
+- **事件锚点**（契约 §4）：Enter 锚在超前词起点；Exit 锚在本规则最后一个真实单词的
+  终点（没消费单词时锚在 Enter 的锚点）；Action 锚在上一真实单词的终点。
+- **悬空 else 自然就对了**：递归下降自顶向下，`else` 总是被最近的那个 if 拿走。
+- **错误处理**：一旦报错就停止展开新规则，把已进入的规则按逆序退出。
+  出错后继续分析（合规 C09）留给「代价最小错误修复」那一步，届时先与主审确认事件流契约。
+
+验收（`tests/unit/test_parse.cpp`）：
+
+- `tests/cases/m0/` 下 4 份 `expected-events.txt` **逐字节相同**（`EventRecorder` 录制）；
+- `EventValidator` **零违规**；
+- 四元式与 `expected-quads.md` 一致，送 D 的 VM 运行输出正确；
+- 与主线表驱动严格解析器的事件流**逐条相同**（对拍第一对）。
+
