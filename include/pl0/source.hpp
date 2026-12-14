@@ -6,7 +6,7 @@
 
 namespace pl0 {
 
-/// 行、列均从 1 开始；列按 UTF-8 字节计（与 LSP 交互时再换算为 UTF-16）。
+/// 行、列均从 1 开始；列按 UTF-8 字节计，Tab 计 1 列（LSP 交互时换算为 UTF-16）。
 struct SourcePos {
   std::uint32_t line = 1;
   std::uint32_t col = 1;

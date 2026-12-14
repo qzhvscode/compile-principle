@@ -1,0 +1,9 @@
+program branchloop;
+var x
+begin
+  x := 0;
+  while x < 3 do begin
+    if odd x then write(x) else write(0);
+    x := x + 1
+  end
+end

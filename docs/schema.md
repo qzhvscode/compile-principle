@@ -1,9 +1,76 @@
 # JSON 导出格式
 
-> 负责人：B 钱梓恒。状态：**未开始**（M0 起草）。契约 §10。
+> 状态 **草案 v1**，对应[公共契约 §10](contracts.md#10-json-导出格式)。
 
-`pl0 dump --what=... --json` 与 `--json` 诊断输出的字段定义。LSP、在线工作台、报告图表生成都只读这些 JSON，不直接依赖 C++ 内部结构。
+`pl0 dump --what=... --json` 返回一个 UTF-8 JSON 对象，包含整数 `version: 1` 及请求的顶层键。请求的视图无记录时为 `[]`，未请求的键省略。以下各表的字段均必填，标记可空的字段用 `null`。所有编号、偏移和计数用 JSON 整数。产物的 `prov` 为本次编译的溯源编号，0 表示未登记。位置统一为 `{"line":1,"col":1,"offset":0}`，范围统一为 `{"file":0,"begin":位置,"end":位置}`，单位及边界见[公共契约 §1](contracts.md#1-源码位置)。
 
-计划覆盖：`tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`cfg`、`dag`、`pcode`、`trace`、`diagnostics`、`prov`。
+## tokens
 
-每个对象都带 `prov` 字段（溯源编号），每个位置都用 `{"line":…, "col":…}`。
+按源码顺序的数组，包含 EOF。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `kind`, `name` | 整数种别码与 `token_kind_name` 字符串 |
+| `lexeme`, `value` | 原文字符串与整数词法属性。标识符为 NameId，整数为字面量属性，其余为 0 |
+| `range`, `prov` | 单词范围及溯源编号 |
+
+## events
+
+按规范事件顺序排列。即使没有请求 `tokens`，单词下标仍按同一次编译的完整词法序列计数。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `seq` | 自 0 递增的事件序号 |
+| `kind` | 字符串 `Token`、`Enter`、`Exit`、`Action`、`Error` |
+| `id` | Token 为 0，Enter/Exit 为 `NontermId` 的数值（1–35），Action 为动作编号，Error 为诊断编号 |
+| `token` | Token 在词法序列中的 0 起下标，其余为 null |
+| `range`, `prov` | 事件区间及溯源编号 |
+
+## symtab
+
+按 SymId 排序的数组。名字表和声明表使用独立编号。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `id`, `name_id`, `name` | 符号下标、词法名字下标（未绑定为 null）、名字字符串 |
+| `kind` | `Const`、`Var`、`Param`、`RefParam`、`Proc`、`Func`、`Array` |
+| `scope`, `level` | 所属过程的 SymId（主程序合成符号本身为 null），声明层数 |
+| `offset`, `value` | 相对帧偏移与常量值。不适用于该种别时各自为 null |
+| `entry`, `frame_size`, `params` | 入口标记（未分配为 null）、帧大小（未确定为 null）、按声明顺序的形参 SymId 数组。非过程及非函数前两项为 null，形参数组为空 |
+| `use` | 对象 `{references, reads, calls, assigned}`，前三者为计数，assigned 为布尔值 |
+| `array` | 非数组为 null，数组预留对象 `{dimensions, element_size}`，每维为 `{lower, upper}` |
+| `decl`, `prov` | 声明范围及溯源编号 |
+
+## xref
+
+按 SymId 排列的数组，每个用户声明一条，包括零次引用的声明。只收录成功绑定的引用，组内按文件和偏移排序。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `symbol`, `name_id`, `name`, `kind` | 声明的 SymId、NameId、拼写和种类 |
+| `level`, `offset`, `decl`, `prov` | 声明层、相对帧偏移（可空）、声明范围和溯源编号 |
+| `references` | 引用数组。每项含 `range`、`prov`、`use`（`read`、`write` 或 `call`）和 `level_diff`（引用层减声明层） |
+
+## quad
+
+按 `Module.functions` 顺序排列的数组，每组含 `proc`（过程 SymId，主程序为 0）、`level`（过程体层数）、`prov`（该函数的登记号，可为 0）及 `code` 数组。
+
+| `code` 项字段 | 类型及含义 |
+|---|---|
+| `index`, `op` | 当前函数内下标与整数 QOp 编号（见 `quad.hpp`） |
+| `a1`, `a2`, `res` | 操作数对象 `{kind, value}`。kind 为 `None`、`Const`、`Sym`、`Temp`、`Label` 或 `QuadIndex`。None 用 0，其余按种类解释整数 |
+| `prov` | 四元式溯源编号，源位置由溯源记录查得 |
+
+## backpatch
+
+按原语调用时间排列的数组。链中的整数始终是 `proc` 所在函数内的四元式下标。账本对应优化前的四元式。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `seq`, `op`, `proc`, `prov` | 0 起序号、`makelist` / `merge` / `backpatch`、过程 SymId 与溯源编号 |
+| `inputs` | 输入链数组。makelist 为空，merge 有两条，backpatch 有一条 |
+| `sites` | 操作涉及的下标序列。makelist 为单元素，merge 为拼接结果，backpatch 为改写位置 |
+| `target` | backpatch 的目标下标，其余为 null |
+| `changes` | backpatch 每项为 `{index, before, after}`，before/after 为 quad 操作数对象，分别为 None 与 QuadIndex。其他操作为空数组 |
+
+`cfg`、`dag`、`pcode`、`trace`、`diagnostics` 与独立 `prov` 视图留待相应契约定义。

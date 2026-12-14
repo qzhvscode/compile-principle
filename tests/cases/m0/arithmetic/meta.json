@@ -1,0 +1,18 @@
+{
+  "title": "算术优先级与赋值",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C02",
+    "C13",
+    "C14"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "7"
+    }
+  ]
+}
