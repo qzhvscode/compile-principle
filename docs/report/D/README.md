@@ -1,0 +1,28 @@
+# 金正扬的 D 后端
+
+仓库根目录构建、测试和运行：
+
+```sh
+cmake --preset debug -DPL0_WERROR=ON
+cmake --build --preset debug
+ctest --preset debug
+build/debug/bin/pl0 run examples/fact.pl0 --input=3
+build/debug/bin/pl0 trace examples/backend/factorial.ir --input=3
+```
+
+Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数。
+输入 3 输出 6，递归帧基址为 5、9、13，参数 k 的地址为 8、12、16。
+36 条指令的参考输出见 [阶乘 P-code](evidence/factorial-pcode.txt)。
+[算术](../../../tests/cases/m1/write_expr)、[递归阶乘](../../../tests/cases/runtime/fact_recursive)和[除零](../../../tests/cases/errors/vm_div_zero)已登记为 active。
+
+|用途|入口|
+|---|---|
+|A、B、C 联调|[C++ 公共 Module 转换](../../../src/backend/README.md)、[文本四元式格式](接口与联调.md)|
+|运行时与代码生成|[VM](vm.md)、[Wasm / LLVM 与非局部访问](targets.md)|
+|答辩|[个人报告](金正扬_D后端报告.docx)、[代码讲解稿](答辩讲解.txt)、[阶乘第 34 步](evidence/递归阶乘_第34步.png)|
+|调试和在线面板|[操作说明](debug.md)、[离线面板](../../../dap/panel/index.html)、[调试扩展源码](../../../dap)|
+|复测|[后端回归脚本](../../../tests/backend)、[随机与性能工具](../../../tools/backend)|
+
+当前严格 PL/0 源码入口位于 `src/backend/strict_source.cpp`，可独立演示。B 的原型也可以导出带 PC 和源位置的 P-code，直接交给 `pl0 exec`，详见[原型对拍步骤](../../../src/backend/README.md)。正式前端、中端或优化器可以把公共 `Module` 直接交给 `compile_module`。`dump --what=pcode --json` 导出指令数组，`dump --what=quad` 展示 D 的文本四元式，公共四元式 JSON 由中端接入。扩展数组、引用和函数通过 `.ir` 路径演示。带 `-O1/-O2` 的后端运行会执行 D 的窥孔优化。
+
+`evidence` 的覆盖率、模糊测试和性能文件以及 Word 报告记录 12 月 12 日个人版实测，报告中的短路径沿用当时的目录。当前仓库以本页路径、PR 的测试记录和 CI 检查为准。CI 通过的 Windows / Linux 构建在 Actions 运行页可以下载包含 CLI、样例、调试扩展与离线面板的压缩包。

@@ -1,0 +1,29 @@
+proc even main
+param n
+1 3 j<= n 0 6
+2 3 - n 1 %k
+3 3 param %k - -
+4 3 call odd 1 -
+5 3 ret - - -
+6 4 := 1 - answer
+7 4 ret - - -
+end
+proc odd main
+param n
+8 6 j<= n 0 13
+9 6 - n 1 %k
+10 6 param %k - -
+11 6 call even 1 -
+12 6 ret - - -
+13 7 := 0 - answer
+14 7 ret - - -
+end
+proc main -
+local n
+local answer
+15 10 read - - n
+16 11 param n - -
+17 11 call even 1 -
+18 12 write answer - -
+19 12 ret - - -
+end

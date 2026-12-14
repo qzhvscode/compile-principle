@@ -1,0 +1,17 @@
+proc rec main
+param n
+1 5 j<= n 0 6
+2 5 j - - 3
+3 6 - n 1 %next
+4 6 param %next - -
+5 6 call rec 1 -
+6 7 ret - - -
+end
+proc main -
+local n
+7 9 read - - n
+8 10 param n - -
+9 10 call rec 1 -
+10 11 write n - -
+11 11 ret - - -
+end

@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PL/0 · WebAssembly</title>
+<style>body{font:16px system-ui,sans-serif;max-width:45rem;margin:4rem auto;padding:0 1rem;background:#f7f6f2;color:#243542}h1{font-size:1.7rem}label{display:block;margin:1.2rem 0 .4rem}input{max-width:100%;box-sizing:border-box;padding:.6rem}#values{width:100%}button{margin:1rem 0;padding:.6rem 1rem;background:#174d4b;color:white;border:0;border-radius:.25rem}pre{background:white;padding:1rem;min-height:4rem;white-space:pre-wrap}small{color:#39534a}</style>
+<h1>运行 PL/0 的 WebAssembly 目标</h1><label for="module">本地 .wasm 文件</label><input id="module" type="file" accept=".wasm"><label for="values">输入整数（空格分隔）</label><input id="values" placeholder="3"><button id="run">运行</button><pre id="output" aria-live="polite"></pre><small id="stats"></small>
+<script>
+const $=id=>document.getElementById(id);
+$('run').onclick=async()=>{
+  $('output').textContent='';$('stats').textContent=''; const file=$('module').files[0];
+  if(!file){$('output').textContent='请选择生成的 .wasm 文件';return;}
+  const input=$('values').value.match(/\S+/g)||[], result=[];
+  let cursor=0,ex;
+  const fail=(code,line)=>{throw Error(`PC=${ex?.pc?.value ?? 0} · 第 ${line} 行 · ${['','除数为零','栈或地址越界','数组下标越界','步数超限','需要 32 位整数输入'][code]}`);};
+  try{
+    const {instance}=await WebAssembly.instantiate(await file.arrayBuffer(),{env:{fail,write:n=>result.push(n),read:line=>{
+      const s=input[cursor++],n=Number(s);if(cursor>100000||!s||!/^[+-]?\d+$/.test(s)||n< -2147483648||n>2147483647)fail(5,line);return n;}}});
+    ex=instance.exports;ex.run();$('stats').textContent=`执行 ${ex.steps.value} 条指令，调用 ${ex.calls.value} 次，沿静态链 ${ex.hops.value} 步，传递 ${ex.captures.value} 个捕获地址。`;
+  }catch(e){result.push(e instanceof RangeError&&ex?`PC=${ex.pc.value} · 第 ${ex.line.value} 行 · 宿主调用栈耗尽`:e.message);}
+  $('output').textContent=result.join('\n');
+};
+</script></html>

@@ -1,0 +1,130 @@
+{
+  "name": "pl0-lens-backend",
+  "displayName": "PL/0 Lens 后端调试",
+  "description": "单步、活动记录与反向调试",
+  "version": "1.0.0",
+  "publisher": "pl0-course",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Debuggers"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onDebugResolve:pl0-lens"
+  ],
+  "contributes": {
+    "breakpoints": [
+      {
+        "language": "pl0-lens-source"
+      },
+      {
+        "language": "pl0-lens-ir"
+      },
+      {
+        "language": "pl0-lens-pcode"
+      }
+    ],
+    "languages": [
+      {
+        "id": "pl0-lens-source",
+        "aliases": [
+          "PL/0"
+        ],
+        "extensions": [
+          ".pl0"
+        ]
+      },
+      {
+        "id": "pl0-lens-ir",
+        "aliases": [
+          "PL/0 IR"
+        ],
+        "extensions": [
+          ".ir"
+        ]
+      },
+      {
+        "id": "pl0-lens-pcode",
+        "aliases": [
+          "PL/0 P-code"
+        ],
+        "extensions": [
+          ".pcode"
+        ]
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "pl0-lens",
+        "label": "PL/0 Lens",
+        "languages": [
+          "pl0-lens-source",
+          "pl0-lens-ir",
+          "pl0-lens-pcode"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "VM 可加载的程序文件"
+              },
+              "source": {
+                "type": "string",
+                "description": "与行号映射对应的 PL/0 源码"
+              },
+              "pl0": {
+                "type": "string",
+                "description": "后端可执行文件",
+                "default": "pl0"
+              },
+              "input": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "default": [
+                  3
+                ]
+              },
+              "nonlocal": {
+                "type": "string",
+                "enum": [
+                  "chain",
+                  "display"
+                ],
+                "default": "chain"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": true
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "pl0-lens",
+            "request": "launch",
+            "name": "递归阶乘",
+            "program": "${workspaceFolder}/examples/fact.pl0",
+            "source": "${workspaceFolder}/examples/fact.pl0",
+            "pl0": "${workspaceFolder}/build/debug/bin/pl0",
+            "input": [
+              3
+            ],
+            "stopOnEntry": true,
+            "windows": {
+              "pl0": "${workspaceFolder}/build/debug/bin/pl0.exe"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+macOS-15.7.3-arm64-arm-64bit-Mach-O arm64
+Apple clang version 17.0.0 (clang-1700.0.13.3)
+ASan + UBSan: VM: 113 checks passed
+Coverage suite: VM: 113 checks passed
+Filename                                                                    Regions    Missed Regions     Cover   Functions  Missed Functions  Executed       Lines      Missed Lines     Cover    Branches   Missed Branches     Cover
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+src/vm.cpp         287                12    95.82%          19                 0   100.00%         238                 1    99.58%         250                37    85.20%
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                                                           287                12    95.82%          19                 0   100.00%         238                 1    99.58%         250                37    85.20%
+VM benchmark (-O2, direct C++ API)
+static steps=1600004 calls=100000 link-hops=300000 peak-stack=9 seconds=0.0673 instr/sec=23791173
+display steps=1600004 calls=100000 link-hops=0 peak-stack=9 seconds=0.0412 instr/sec=38812831

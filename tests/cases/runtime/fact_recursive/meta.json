@@ -2,7 +2,7 @@
   "title": "递归阶乘（全组共同讲解样例，方案 §7.3 / §9.5 手算核对过）",
   "owner": "全组",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": ["C01", "C11", "C12", "C15", "C16", "C18", "C19"],
   "expect": "run",
   "args": [],

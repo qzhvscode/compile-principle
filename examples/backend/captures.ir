@@ -1,0 +1,27 @@
+; main -> outer(seed) -> inner(delta)，inner 递归时修改两层之外的 sum。
+proc inner outer
+param delta
+1 5 + sum delta sum
+2 6 + seen 1 seen
+3 7 j<= delta 1 8
+4 7 j - - 5
+5 8 - delta 1 %next
+6 8 param %next - -
+7 8 call inner 1 -
+8 9 ret - - -
+end
+proc outer main
+param seed
+local seen
+10 12 param seed - -
+11 12 call inner 1 -
+12 13 write seen - -
+13 14 ret - - -
+end
+proc main -
+local sum
+20 17 param 3 - -
+21 17 call outer 1 -
+22 18 write sum - -
+23 19 ret - - -
+end

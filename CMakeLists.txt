@@ -54,6 +54,9 @@ target_link_libraries(pl0core PUBLIC pl0_options)
 file(GLOB_RECURSE PL0_DRIVER_SOURCES CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/driver/*.cpp")
 add_executable(pl0 ${PL0_DRIVER_SOURCES})
 target_link_libraries(pl0 PRIVATE pl0core)
+if(WIN32)
+  target_link_libraries(pl0 PRIVATE shell32)  # 读取 Windows 的 Unicode 命令行
+endif()
 
 # ---------- 测试 ----------
 if(PL0_BUILD_TESTS)

@@ -63,9 +63,11 @@ ctest --test-dir build --output-on-failure
 ```bash
 build/debug/bin/pl0 help                  # 全部子命令（未实现的会标出负责人和里程碑）
 build/debug/bin/pl0 doctor                # 环境与各模块进度
-build/debug/bin/pl0 run examples/fact.pl0 # M1 之后可用
+build/debug/bin/pl0 run examples/fact.pl0 # 键盘输入 3，输出 6
 python tests/run_cases.py --coverage      # 合规条目 C01–C25 的用例覆盖情况
 ```
+
+后端支持从源码、四元式或 P-code 运行。构建后的阶乘示例、VS Code 可逆调试和三目标测试见 [D 后端交付说明](docs/report/D/README.md)。
 
 > **MSYS2 用户注意**：请在 **UCRT64** 终端里构建，并安装 UCRT64 版的 CMake：
 > `pacman -S mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja`，再用 `cmake -S . -B build -G Ninja`。

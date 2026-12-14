@@ -1,0 +1,8 @@
+{
+  "title": "除数为零时停止执行并报告运行时错误",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "expect": "runtime-error",
+  "diags": [5000]
+}

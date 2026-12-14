@@ -39,6 +39,35 @@ jobs:
       - name: 单元测试 + 用例 + 合规红线
         run: ctest --test-dir build -C Debug --output-on-failure
 
+      - name: 与 B 的原型对拍算术、嵌套和递归
+        if: matrix.name == 'Linux · GCC'
+        shell: bash
+        run: |
+          cmake -S prototype/pl0-lens -B build/prototype -DBUILD_TESTING=OFF
+          cmake --build build/prototype --parallel
+          python tests/backend/prototype_compare.py build/prototype/pl0 build/bin/pl0
+
       - name: 合规覆盖表
         if: always()
         run: python tests/run_cases.py --coverage
+
+      - name: 构建并验证可分发的后端
+        if: matrix.name == 'Windows · MSVC' || matrix.name == 'Linux · GCC'
+        shell: bash
+        run: |
+          options=(-DCMAKE_BUILD_TYPE=Release -DPL0_BUILD_TESTS=OFF)
+          binary=pl0
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            options+=(-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+            binary=pl0.exe
+          fi
+          cmake -S . -B build/package "${options[@]}"
+          cmake --build build/package --config Release --parallel
+          python tools/backend/package_release.py "build/package/bin/$binary" build/pl0-backend.zip
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.name == 'Windows · MSVC' || matrix.name == 'Linux · GCC'
+        with:
+          name: pl0-backend-${{ runner.os }}-x64
+          path: build/pl0-backend.zip
+          if-no-files-found: error
