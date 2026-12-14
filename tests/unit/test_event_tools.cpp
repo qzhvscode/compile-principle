@@ -11,14 +11,14 @@
 #include <string_view>
 #include <vector>
 
-#include "../../src/ir/event_tools.hpp"
+#include "../../src/explain/event_tools.hpp"
 #include "../../src/lex/lexer.hpp"
 #include "check.hpp"
 
 namespace {
 
 using namespace pl0;
-using namespace pl0::ir;
+using namespace pl0::explain;
 using E = EventKind;
 using A = ActionId;
 using N = NontermId;
@@ -371,10 +371,12 @@ TEST_CASE("事件工具：录制器固定经典 locale、LF 并透传") {
   recorder.on_event(
       {E::Action, static_cast<std::uint16_t>(A::ProgramBegin), nullptr, point(range.end)});
   recorder.on_event({E::Error, 2001, nullptr, range});
+  recorder.on_event({E::Error, 0, nullptr, range});
   recorder.on_event(marker(E::Exit, N::Prog));
   CHECK_EQ(recorder.text(),
            "ENTER Prog\nTOKEN INTEGER 1234 1234:5-1234:9\n"
-           "ACTION ProgramBegin 1234:9\nERROR 1234:5-1234:9\nEXIT Prog\n");
+           "ACTION ProgramBegin 1234:9\nERROR 2001 1234:5-1234:9\n"
+           "ERROR - 1234:5-1234:9\nEXIT Prog\n");
   CHECK(has(downstream, "文法右部"));
 }
 

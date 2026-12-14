@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "../../src/backend/module.hpp"
-#include "../../src/ir/event_tools.hpp"
+#include "../../src/explain/event_tools.hpp"
 #include "../../src/ir/translator.hpp"
 #include "../../src/lex/name_table.hpp"
 #include "../../src/vm/vm.hpp"
@@ -541,9 +541,9 @@ struct Scenario {
 
 void replay_golden(const EventScript& script, std::string_view source, std::string_view name,
                    Translator& translator) {
-  EventValidator validator(source);
-  EventRecorder recorder(&translator);
-  TeeEventSink pipeline(validator, recorder);
+  explain::EventValidator validator(source);
+  explain::EventRecorder recorder(&translator);
+  explain::TeeEventSink pipeline(validator, recorder);
   script.replay_into(pipeline);
   for (const auto& problem : validator.finish()) {
     check::fail(

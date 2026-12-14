@@ -35,21 +35,4 @@
 
 首次 Error、Fatal 或 Error 事件使本次翻译进入仅语义检查模式。后续声明与可检查的引用继续处理，IR 构建器停止接收调用。中毒状态下遇到异常运算符（如恢复期 `RelOp`/`MulOp` 出现非法词）仍保留 S07 检查并压入未知值，遇到不匹配的 `Exit` 时向下匹配最近规则并依次关闭作用域（全栈无匹配则忽略），全程不抛异常。退出受损产生式时以该帧的入口高度恢复操作数栈，缺失值用未知操作数占位。若语法恢复导致实参数量缺项，仍检查目标类型。坏过程头沿用符号表的隐藏恢复作用域，其过程体照常接受语义检查。错误结果不提供 Module。S07 的 E3007 沿用现有 `kKnownZeroDivisor` 常量，直接常量零触发警告（区间从除号起点到除数末词终点）并保留 Div。外部传入 `ProvRegistry` 复用编号前须核对阶段（`Token`/`Parse`）与词法区间一致。
 
-`tests/unit/test_ir_translator.cpp` 将四个 M0 样例的手写事件翻译为 Module，与手算表和回填顺序对照，再将 Module 和溯源表传给 D 后端。测试覆盖关闭和开启优化、静态链和 Display，以及 VM 的 E5000 运行时除零。
-
-## 规范事件基准和校验
-
-`event_tools.hpp` 中的 `EventRecorder` 按经典 locale 录制 UTF-8 文本，每个事件占一行，以 LF 结束，可选向下游原样转发。`TeeEventSink` 可以将同一事件送到校验器和连接翻译器的录制器。
-
-| 事件 | 文本格式 |
-|---|---|
-| Enter / Exit | `ENTER Prog` / `EXIT Prog`，保留空产生式 |
-| Token | `TOKEN IDENT demo 1:9-1:13`。标识符输出原名，整数输出十进制属性，其他词类在属性位置写 `-`。EOF 用零宽区间 |
-| Action | `ACTION ProgramBegin 1:13`，动作名使用枚举拼写 |
-| Error | `ERROR 1:9-1:13`，输出诊断区间 |
-
-`EventValidator(source)` 用严格模式 Lexer 独立扫描真实源码，再比对事件中单词的种别、原文、整数值与完整 SourceRange。标识符按原名比较，允许不同名字表中的编号不同。事件结构按严格文法直接右部检查，26 个动作须位于规定宿主和位置。校验器检查 Enter 的词首、Exit 的末词或空规则锚点、Action 的上一词终点。空规则可能先到超前词，再回到上一词终点发动作，因此按事件角色检查锚点，Token 区间须单调且不重叠。
-
-`finish()` 返回零起事件序号、源码区间和中文原因。提供源码时默认严格核对完整词流。可用 `allow_skipped_tokens_after_error` 允许恢复标记之后跳过部分词，已发出的词仍逐项核对。恢复允许受影响产生式缺项，保留其余事件的顺序。校验依据已经发出的 Enter、Token 和 Action 匹配右部候选，解析引擎仍负责选择产生式。
-
-四份 `tests/cases/m0/*/expected-events.txt` 用真实源码词流、录制文本和翻译四元式三重核验。文本比较兼容 CRLF 检出，位置比较使用读取到的源码原始字节。
+`tests/unit/test_ir_translator.cpp` 将四个 M0 样例的手写事件翻译为 Module，与手算表和回填顺序对照，再将 Module 和溯源表传给 D 后端。测试覆盖关闭和开启优化、静态链和 Display，以及 VM 的 E5000 运行时除零。规范事件录制与文法契约校验工具已迁至 [src/explain/README.md](../explain/README.md)。
