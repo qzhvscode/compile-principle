@@ -183,7 +183,7 @@ CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 | 角色 | `basic` | `advanced` |
 |---|---|---|
 | A | 严格文法，关闭扩展 | 允许扩展，扩展组合与引擎适用范围待定 |
-| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图，录制事件时提供 `parse_tree` 与 `ast`，两档可用 `explain <CODE>`；`quiz` 开放 8 种基础题型（`level_diff`、`frame_layout`、`backpatch_target`、`backpatch_order`、`postfix`、`triples`、`indirect_order`、`semantic_rule`） | 共有视图不变，并行验证自底向上翻译，开放 `backpatch_bottom_up`、`reductions`，录制事件时另提供 `annotated_tree`、`attribute_graph` 和 `explain --at`；`quiz` 在开启事件录制后另开放 `attribute_value`、`attribute_dependency` 与 `explain_chain` 3 种高级题型 |
+| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图，录制事件时提供 `parse_tree` 与 `ast`，两档可用 `explain <CODE>`；`quiz` 开放 8 种基础题型，`handcheck` 开放 `quad`、自顶向下 `backpatch`、`symtab`、`xref`、`frame`、`forms` 核对 | 共有视图不变，并行验证自底向上翻译，开放 `backpatch_bottom_up`、`reductions`，录制事件时另提供 `annotated_tree`、`attribute_graph` 和 `explain --at`；`quiz` 在开启事件录制后另开放 `attribute_value`、`attribute_dependency`、`explain_chain`，`handcheck` 另开放自底向上 `backpatch` 核对 |
 | C | 关闭优化 | 允许优化，默认 pass 与工作台展示待定 |
 | D | 接收未优化的 `Module`，按课程要求生成与运行 P-code | 允许接入优化产物，后端与运行开关待定 |
 
