@@ -125,7 +125,7 @@ void compare_quads(std::string_view name, const Module& module) {
       {Q::Enter, "Enter"}, {Q::Assign, "Assign"}, {Q::Mul, "Mul"},     {Q::Add, "Add"},
       {Q::Write, "Write"}, {Q::Ret, "Ret"},       {Q::JLt, "JLt"},     {Q::Jmp, "Jmp"},
       {Q::Odd, "Odd"},     {Q::Jz, "Jz"},         {Q::Param, "Param"}, {Q::Call, "Call"},
-      {Q::JLe, "JLe"},     {Q::Sub, "Sub"},       {Q::Read, "Read"},   {Q::JGt, "JGt"},
+      {Q::Div, "Div"}, {Q::JLe, "JLe"},     {Q::Sub, "Sub"},       {Q::Read, "Read"},   {Q::JGt, "JGt"},
   };
   const std::regex row(R"(^\|\s*(?:[^|]*\|\s*)?(\d+)\s*\|\s*(\(\w+, [^,]+, [^,]+, [^)]+\)))");
   std::vector<std::string> expected;
@@ -296,3 +296,23 @@ TEST_CASE("管线：词法诊断阻止执行，事件单词下标包含恢复跳
 }
 
 }  // namespace
+
+namespace p5_test {
+
+pl0::pipeline::CompileResult compile_fixture(std::string_view name, pl0::Profile profile) {
+  const auto source = read(name, "prog.pl0");
+  const auto events = read(name, "expected-events.txt");
+  BaselineParser parser(events);
+  auto result = compile_source(source, parser,
+                               {.profile = profile, .record_events = true, .validate_events = true});
+  CHECK_EQ(result.events_text, events);
+  CHECK(result.diags.empty() && result.violations.empty() && result.module);
+  if (result.module && std::filesystem::exists(fixture(name, "expected-quads.md"))) {
+    compare_quads(name, *result.module);
+  }
+  return result;
+}
+
+std::string read_fixture(std::string_view name, std::string_view file) { return read(name, file); }
+
+}  // namespace p5_test
