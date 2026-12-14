@@ -159,6 +159,9 @@ TEST_CASE("自底向上：七用例逐条对拍、两份手算回填账本与嵌
     const auto top = p5_test::compile_events(source, events, Profile::Basic);
     CHECK(top.module && top.diags.empty() && top.violations.empty());
     CHECK_EQ(top.events_text, events);
+    const auto advanced = p5_test::compile_events(source, events, Profile::Advanced);
+    CHECK(advanced.bottom_up_equal && advanced.violations.empty());
+    CHECK(advanced.diags.empty() && advanced.module);
 
     NameTable names;
     CollectedDiags diags;
@@ -175,6 +178,8 @@ TEST_CASE("自底向上：七用例逐条对拍、两份手算回填账本与嵌
     CHECK_EQ(semantic_symbols(module->symbols), semantic_symbols(top.module->symbols));
     check_ledger(*top.module, top.ledger);
     check_ledger(*module, bottom.ledger());
+    CHECK_EQ(ledger_text(advanced.bottom_up_ledger), ledger_text(bottom.ledger()));
+    CHECK_EQ(advanced.reductions.size(), bottom.reductions().size());
     CHECK(!bottom.reductions().empty());
     const auto& last = bottom.reductions().back();
     CHECK(last.rule == NontermId::Prog);

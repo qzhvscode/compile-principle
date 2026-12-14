@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "../explain/json_text.hpp"
+#include "../ir/forms.hpp"
 #include "../ir/ir_json.hpp"
 #include "../sema/sema_json.hpp"
 
@@ -38,6 +39,26 @@ void write_events(std::ostream& out, std::span<const RecordedEvent> events) {
   out << ']';
 }
 
+void write_reductions(std::ostream& out, std::span<const ir::Reduction> reductions) {
+  out << '[';
+  for (std::size_t i = 0; i < reductions.size(); ++i) {
+    if (i != 0) out << ',';
+    const auto& item = reductions[i];
+    out << "{\"seq\":" << i << ",\"rule\":";
+    json_text::write_string(out, nonterm_name(item.rule));
+    out << ",\"stack_before\":" << item.before << ",\"stack_after\":" << item.after
+        << ",\"actions\":[";
+    for (std::size_t j = 0; j < item.actions.size(); ++j) {
+      if (j != 0) out << ',';
+      json_text::write_string(out, action_name(item.actions[j]));
+    }
+    out << "],\"range\":";
+    json_text::write_range(out, item.range);
+    out << '}';
+  }
+  out << ']';
+}
+
 }  // namespace
 
 std::string dump_json(const CompileResult& result, std::span<const std::string_view> views) {
@@ -61,7 +82,21 @@ std::string dump_json(const CompileResult& result, std::span<const std::string_v
       out << (result.module ? ir::quad_json(*result.module) : "[]");
     else if (view == "backpatch")
       out << (result.module ? ir::backpatch_json(result.ledger) : "[]");
-    else if (view == "prov")
+    else if (view == "postfix")
+      out << (result.module ? ir::postfix_json(*result.module) : "[]");
+    else if (view == "triples")
+      out << (result.module ? ir::triples_json(*result.module) : "[]");
+    else if (view == "indirect_triples")
+      out << (result.module ? ir::indirect_triples_json(*result.module) : "[]");
+    else if (view == "backpatch_bottom_up" || view == "reductions") {
+      if (result.profile != Profile::Advanced) {
+        throw std::invalid_argument(std::string(view) + " 需要 advanced 档位");
+      }
+      if (view == "backpatch_bottom_up")
+        out << (result.module ? ir::backpatch_json(result.bottom_up_ledger) : "[]");
+      else
+        write_reductions(out, result.reductions);
+    } else if (view == "prov")
       out << explain::prov_json(result.registry);
     else
       throw std::invalid_argument("未知导出视图：" + std::string(view));

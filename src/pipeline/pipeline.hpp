@@ -9,7 +9,7 @@
 
 #include "../explain/event_tools.hpp"
 #include "../explain/prov_registry.hpp"
-#include "../ir/quad_builder.hpp"
+#include "../ir/bottom_up.hpp"
 #include "../sema/symbol_table.hpp"
 #include "pl0/parser_engine.hpp"
 #include "pl0/profile.hpp"
@@ -43,6 +43,9 @@ struct CompileResult {
   std::string events_text;
   std::vector<RecordedEvent> recorded_events;
   std::vector<explain::EventViolation> violations;
+  bool bottom_up_equal = false;
+  std::vector<ir::PatchEntry> bottom_up_ledger;
+  std::vector<ir::Reduction> reductions;
 };
 
 CompileResult compile_source(std::string_view source, ParserEngine& parser,
