@@ -30,10 +30,42 @@ cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ## 3. Pull Request
 
 1. 推送分支后在 GitHub 上开 PR，按模板填写（会自动出现）。
-2. **审查人选搭档**：A ↔ B，C ↔ D。改到 `include/pl0/`（契约）时四个人都要看。
-3. 合并条件：CI 全绿 + 搭档批准。用 **Squash and merge**，合并后删除分支。
-4. 审查时看三件事：能不能讲清楚（答辩要用）、有没有测试、有没有破坏别人的接口。
-5. 发现别人代码的问题，**开 Issue（缺陷单）给作者修**，不要直接改别人的模块。修复过程本身就是答辩素材。
+2. **内容审查按搭档**：A ↔ B，C ↔ D。改到 `include/pl0/`（契约）时四个人都要看。
+3. **GitHub 上点“批准”的人**：GitHub 不允许批准自己开的 PR，而 A 刘有康没有账号、他的代码由 B 钱梓恒（`qzhvscode`）代开 PR，所以：
+
+   | PR 开启人 | 内容 | 内容审查 | GitHub 批准 |
+   |---|---|---|---|
+   | `qzhvscode` | A 的代码（代推） | B 在导入前和 A 当面核对 | `fox-114514` 或 `YYY0702` |
+   | `qzhvscode` | B 自己的代码 | A 线下看（截图/当面） | `fox-114514` 或 `YYY0702` |
+   | `fox-114514` | C 的代码 | D | `YYY0702` |
+   | `YYY0702` | D 的代码 | C | `fox-114514` |
+
+   `.github/CODEOWNERS` 已按此表自动请求审查人。
+4. 合并条件：CI 全绿 + 上表的批准。合并方式用 **Rebase and merge**（不要用 Squash）：它保留每个提交原来的作者，A 的代码在历史里仍记在刘有康名下。合并后删除分支。
+5. 审查时看三件事：能不能讲清楚（答辩要用）、有没有测试、有没有破坏别人的接口。
+6. 发现别人代码的问题，**开 Issue（缺陷单）给作者修**，不要直接改别人的模块。修复过程本身就是答辩素材。A 的缺陷单由 B 转告。
+
+### 代推：A 刘有康的压缩包怎么进仓库
+
+刘有康没有 GitHub 账号，代码以压缩包发给钱梓恒，由钱梓恒用 [`tools/import_zip.py`](tools/import_zip.py) 导入。提交的**作者**记为刘有康，**提交者**记为钱梓恒，git 两个都保留。
+
+给刘有康的约定：
+
+- 压缩包只放他负责的目录（`src/lex` `src/grammar` `src/parse` `grammar` `web` `vscode`），再加上新增的用例（`tests/cases/…`）、单元测试（`tests/unit/test_*.cpp`）和报告章节；**不要**把整个仓库打包。其他路径的文件脚本会跳过并列出来。
+- 在最新版本的基础上改：每次合并后，钱梓恒把最新的 `main` 打包发给他（GitHub 页面 Code → Download ZIP）。
+- 附一句提交说明（做了什么、对应哪个合规条目），以及工作日志的内容。
+
+钱梓恒的操作（在仓库根目录）：
+
+```bash
+python tools/import_zip.py 刘有康-xxx.zip --who A --dry-run                     # 先看改了哪些文件
+python tools/import_zip.py 刘有康-xxx.zip --who A -m "lex: 手写 DFA 词法器 [C03]" --pr   # 导入、提交、推送、开 PR
+```
+
+- 脚本从最新的 `origin/main` 新建分支 `a/import-日期-时间`，只在该分支上提交，不碰 `main`。
+- 同一个 PR 要改第二版：加 `--branch a/import-…` 指定已有分支，新提交会接在后面。
+- 刘有康删掉了自己目录里的文件：加 `--mirror`。压缩包里出现的负责目录会和仓库同步，多出来的文件会被删除。先用 `--dry-run` 确认。
+- 确需导入负责范围以外的文件（例如经同意的契约修改）：`--allow 路径`。
 
 ## 4. 目录归属
 

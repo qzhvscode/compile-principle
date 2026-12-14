@@ -8,12 +8,14 @@
 
 ## 分工
 
-| 角色 | 成员 | 负责阶段 | 代码目录 | 审查搭档 |
-|---|---|---|---|---|
-| A 前端 | 刘有康 162430329 | 词法分析、语法分析 | `src/lex` `src/grammar` `src/parse` `grammar/` `web/` `vscode/` | B |
-| B 中端 | 钱梓恒 162430311 | 语义分析、中间代码生成；报告统稿 | `src/sema` `src/ir` `src/explain` `src/quiz` | A |
-| C 优化 | 刘通亮 162430313 | 代码优化、正确性验证 | `src/opt` `src/ssa` `src/egraph` `oracle/` | D |
-| D 后端 | 金正扬 162430310 | 存储分配、目标代码生成、解释执行；构建与 CI | `src/backend` `src/vm` `src/wasm` `src/llvm` `src/driver` `dap/` | C |
+| 角色 | 成员 | GitHub | 负责阶段 | 代码目录 | 内容审查搭档 |
+|---|---|---|---|---|---|
+| A 前端 | 刘有康 162430329 | 无（压缩包，由钱梓恒代推） | 词法分析、语法分析 | `src/lex` `src/grammar` `src/parse` `grammar/` `web/` `vscode/` | B |
+| B 中端 | 钱梓恒 162430311 | `qzhvscode` | 语义分析、中间代码生成；报告统稿 | `src/sema` `src/ir` `src/explain` `src/quiz` | A |
+| C 优化 | 刘通亮 162430313 | `fox-114514` | 代码优化、正确性验证 | `src/opt` `src/ssa` `src/egraph` `oracle/` | D |
+| D 后端 | 金正扬 162430310 | `YYY0702` | 存储分配、目标代码生成、解释执行；构建与 CI | `src/backend` `src/vm` `src/wasm` `src/llvm` `src/driver` `dap/` | C |
+
+刘有康的代码怎么进仓库、`qzhvscode` 开的 PR 由谁批准，见 [CONTRIBUTING §3–§4](CONTRIBUTING.md#3-pull-request)。
 
 公共数据结构在 `include/pl0/`，由四人共同维护，改动必须走[契约变更流程](docs/contracts.md#变更流程)。
 
