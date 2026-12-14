@@ -114,29 +114,38 @@ auto result = pipeline::compile_source(source, parser, {.record_events = true});
 `OPGParser` 实现 `pl0::ParserEngine`，是**表达式子分析器**（实现方案 §5.2）：
 
 - 非表达式部分（语句、块、声明等）与引擎①（递归下降）相同；
-- **表达式部分**（Exp/Term/Factor 及 AddTail/MulTail）用**算符优先**算法：
-  运算符优先级由 `src/grammar/opg.hpp` 的 FIRSTVT/LASTVT 算出的优先关系表驱动，
-  而非手写「先乘除后加减」。
+- **表达式部分**用**算符优先**算法：`ops_`（运算符栈）+ `operands_`（运算数栈），
+  每一步只看「栈顶运算符 vs 超前运算符」在 `src/grammar/opg.hpp` 算出的优先关系表里
+  的关系 —— `⋖` 移进、`⋗` 归约；减到最后一个运算符后按 `⋗` 依次归约完。优先级由
+  **表**决定，不是把「先乘除后加减」写死在调用结构里。
 
 命令行入口：`pl0 dump <file> --what=events --parser=opg-a`。
 
 设计要点：
 
 - **左递归子文法**（`E -> E+T | T`，`T -> T*F | F`，`F -> (E) | IDENT | INTEGER`）上算
-  FIRSTVT/LASTVT 与优先关系表（⋖ 移进、⋗ 归约、≐ 括号配对）。严格文法是消除左递归
-  后的右递归形式，运算符被封装成非终结符（AddOp/MulOp），不适合直接套算符优先三条
-  规则——这就是 contracts.md §5.9「OPG 的表达式必须映射回严格文法」。
-- **建树 → 重放**：算符优先是左结合归约，严格文法 AddTail/MulTail 是右递归。归约时
-  把运算项追加到右递归链，构造成严格文法树，再用 `tree.hpp` 的 `EventReplayer` 按
-  规范先序重放，事件流与递归下降逐条一致。
-- **一元 +/- 分离**：严格文法把一元符号放在 SignOpt（表达式最前），与二元的 AddOp
-  分离，避免算符优先关系的歧义。
+  FIRSTVT/LASTVT 与优先关系表（教材第 5 章 S31–S72）。严格文法是消除左递归后的右递归
+  形式，运算符被封装成非终结符（AddOp/MulOp），不适合直接套算符优先三条规则——这就是
+  contracts.md §5.9「OPG 的表达式必须映射回严格文法」。
+- **归约即建树**：归约产物是左递归子文法的 `E/T` 节点；为与递归下降逐字一致，归约时把
+  运算项**追加到严格文法右递归链（AddTail/MulTail）的链尾**，得到严格文法的树，再用
+  `tree.hpp` 的 `EventReplayer` 按规范先序重放。
+- **一元 +/- 分离**：一元符号属于 `SignOpt`（表达式最前），不放进子文法。否则一元与二元
+  共用同一个 `TokenKind`，`+ ⋖ *` 与 `* ⋖ +` 会打架，优先关系表无法自洽。
+- **括号走递归**：`Factor -> '(' Exp ')'` 在因子层递归调用 `buildExp`（教材 S32 的写法），
+  因此 `≐` 关系不进运算符栈；表只用于二元运算符之间的 `⋖ / ⋗` 判定。
 - **边界超前词**：子树重放（表达式）时，空的 ε 节点（空 MulTail/AddTail）的 Enter
   锚点需锚在「树外下一个词」的起点，`EventReplayer::set_boundary` 补上这个信息。
 
-验收（`tests/unit/test_parse_engines.cpp`）：
+> 复核记录（issue #20）：初版把表达式写成了「按 Exp/Term/Factor 递归下去」——树搭对了、
+> 事件流也对拍得上，但 `OpgTable` 一次都没被查询，算符优先名不副实。现在改成上面这套
+> 「运算符栈 + 优先关系表决定移进/归约」，表真正在起作用；`tests/unit/test_opg.cpp`
+> 同时断言了表的条目（`+ ⋖ *`、`* ⋗ +`、`+ ⋗ +` 左结合等）与解析结果。
+
+验收（`tests/unit/test_parse_engines.cpp`、`tests/unit/test_opg.cpp`）：
 
 - 4 份 M0 基准：与引擎①事件流**逐条相同**（对拍第四对），且与 `expected-events.txt` 逐字节相同；
+- 含优先级、括号、一元符号、条件与实参的表达式：与引擎①事件流逐条相同；
 - 悬空 else 归最近的 if；文法加载失败时报错不崩。
 - `src/grammar/opg.hpp` 的 FIRSTVT/LASTVT 与优先关系表是独立的文法工具产出
   （`src/grammar/README.md` 列出的「表达式部分的 FIRSTVT/LASTVT 与算符优先关系表」）。

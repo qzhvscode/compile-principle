@@ -34,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "../grammar/opg.hpp"
@@ -50,11 +51,12 @@ using N = NontermId;
 using A = ActionId;
 
 /// 一次分析的全部可变状态。非表达式部分与引擎①（recursive_descent.cpp）完全一致，
-/// 只有 exp()/term()/factor() 用算符优先栈重写。
+/// 只有 exp() 及其内部的表达式部分用算符优先栈重写。
 class Analyzer {
  public:
-  Analyzer(EventSink& sink, DiagSink& diags, std::vector<Token>* scanned)
-      : sink_(sink), diags_(diags), scanned_(scanned) {}
+  Analyzer(EventSink& sink, DiagSink& diags, std::vector<Token>* scanned,
+           const grammar::OpgTable& table)
+      : sink_(sink), diags_(diags), scanned_(scanned), table_(table) {}
 
   void run(TokenStream& stream) {
     stream_ = &stream;
@@ -553,39 +555,179 @@ class Analyzer {
     return n;
   }
 
-  /// 用算符优先栈构建一棵 Exp 树（含 Exp 根）。
+  // ------------------------------------------------------------------
+  // 算符优先栈（引擎④的核心）
+  //
+  // 两张栈：运算符栈 ops_ 与运算数栈 operands_。每一步只看**栈顶运算符**与
+  // **超前运算符**在优先关系表里的关系（FIRSTVT/LASTVT 算出，见 opg.hpp）：
+  //     ⋖（Less）    移进：把超前运算符压栈，继续读一个运算数
+  //     ⋗（Greater） 归约：栈顶运算符先结合（左结合、高优先级都表现为 ⋗）
+  //     ≐（Equal）   只出现在括号配对；本实现把括号放在 Factor 里递归处理
+  // 表达式结束时把栈里剩下的运算符按 ⋗ 依次归约，得到整棵表达式树。
+  //
+  // 归约产物是**左递归子文法**的 E/T 节点（E -> E+T、T -> T*F）。严格文法是
+  // 右递归（AddTail/MulTail），所以归约时把运算项**追加到右递归链的链尾**，
+  // 得到与递归下降逐字相同的树；事件由 EventReplayer 统一重放。
+  // ------------------------------------------------------------------
+
+  /// 运算数在左递归子文法里的层次，决定归约后挂到哪一层。
+  enum class Level : std::uint8_t { Factor, Term, Exp };
+
+  struct Operand {
+    TreeNode node;
+    Level level = Level::Factor;
+  };
+
+  static bool is_binary(K kind) {
+    return kind == K::Plus || kind == K::Minus || kind == K::Star || kind == K::Slash;
+  }
+
+  /// 把运算数补成 Term（Factor 包一层空 MulTail），与严格文法一致。
+  static TreeNode as_term(Operand operand) {
+    if (operand.level == Level::Term) return std::move(operand.node);
+    TreeNode term = nonterm(static_cast<std::uint16_t>(N::Term));
+    term.children.push_back(std::move(operand.node));                 // Factor
+    term.children.push_back(nonterm(static_cast<std::uint16_t>(N::MulTail)));  // ε
+    return term;
+  }
+
+  /// MulTail -> MulOp Factor @multiplicative MulTail（新建一步）。
+  static std::vector<TreeNode> mul_step(const Token& op, TreeNode factor) {
+    TreeNode mulOp = nonterm(static_cast<std::uint16_t>(N::MulOp));
+    mulOp.children.push_back(termNode(op));
+    std::vector<TreeNode> step;
+    step.push_back(std::move(mulOp));
+    step.push_back(std::move(factor));
+    step.push_back(act("multiplicative"));
+    step.push_back(nonterm(static_cast<std::uint16_t>(N::MulTail)));
+    return step;
+  }
+
+  /// AddTail -> AddOp Term @additive AddTail（新建一步）。
+  static std::vector<TreeNode> add_step(const Token& op, TreeNode term) {
+    TreeNode addOp = nonterm(static_cast<std::uint16_t>(N::AddOp));
+    addOp.children.push_back(termNode(op));
+    std::vector<TreeNode> step;
+    step.push_back(std::move(addOp));
+    step.push_back(std::move(term));
+    step.push_back(act("additive"));
+    step.push_back(nonterm(static_cast<std::uint16_t>(N::AddTail)));
+    return step;
+  }
+
+  /// E1 + T2 / E1 - T2：把 (AddOp T2 @additive) 追加到 Exp 的 AddTail 链尾。
+  static TreeNode append_add(Operand left, const Token& op, Operand right) {
+    TreeNode term = as_term(std::move(right));
+    if (left.level != Level::Exp) {
+      TreeNode exp = nonterm(static_cast<std::uint16_t>(N::Exp));
+      exp.children.push_back(nonterm(static_cast<std::uint16_t>(N::SignOpt)));  // 前导符号稍后补
+      exp.children.push_back(as_term(std::move(left)));
+      exp.children.push_back(act("apply_sign"));
+      TreeNode tail = nonterm(static_cast<std::uint16_t>(N::AddTail));
+      tail.children = add_step(op, std::move(term));
+      exp.children.push_back(std::move(tail));
+      return exp;
+    }
+    TreeNode exp = std::move(left.node);
+    TreeNode* tail = &exp.children.back();  // 走到底：空的 AddTail 就是链尾
+    while (!tail->children.empty()) tail = &tail->children.back();
+    tail->children = add_step(op, std::move(term));
+    return exp;
+  }
+
+  /// T1 * F2 / T1 / F2：把 (MulOp F2 @multiplicative) 追加到 Term 的 MulTail 链尾。
+  static TreeNode append_mul(Operand left, const Token& op, Operand right) {
+    TreeNode factor = std::move(right.node);  // 运算符之后读到的总是 Factor
+    if (left.level != Level::Term) {
+      TreeNode term = nonterm(static_cast<std::uint16_t>(N::Term));
+      term.children.push_back(std::move(left.node));  // Factor
+      TreeNode tail = nonterm(static_cast<std::uint16_t>(N::MulTail));
+      tail.children = mul_step(op, std::move(factor));
+      term.children.push_back(std::move(tail));
+      return term;
+    }
+    TreeNode term = std::move(left.node);
+    TreeNode* tail = &term.children.back();
+    while (!tail->children.empty()) tail = &tail->children.back();
+    tail->children = mul_step(op, std::move(factor));
+    return term;
+  }
+
+  /// 一次归约：弹出栈顶运算符与两个运算数，合成一个更高层的运算数。
+  void reduce_once(std::vector<Token>& ops, std::vector<Operand>& operands) {
+    const Token op = ops.back();
+    ops.pop_back();
+    if (operands.size() < 2) {
+      fail(diag_code::kExpectedExpression, "表达式");
+      return;
+    }
+    Operand right = std::move(operands.back());
+    operands.pop_back();
+    Operand left = std::move(operands.back());
+    operands.pop_back();
+
+    Operand result;
+    if (op.kind == K::Star || op.kind == K::Slash) {
+      result.level = Level::Term;
+      result.node = append_mul(std::move(left), op, std::move(right));
+    } else {
+      result.level = Level::Exp;
+      result.node = append_add(std::move(left), op, std::move(right));
+    }
+    operands.push_back(std::move(result));
+  }
+
+  /// 用优先关系表驱动一个显式栈，分析「运算数 (运算符 运算数)*」。
+  Operand precedence_parse() {
+    std::vector<Token> ops;
+    std::vector<Operand> operands;
+    operands.push_back(Operand{buildFactor(), Level::Factor});
+
+    while (alive_ && is_binary(peek().kind)) {
+      const Token op = consume();
+      // ⋗ 就先把栈顶运算符归约掉（可能连续归约几个），再做移进。
+      while (alive_ && !ops.empty() &&
+             table_.relation(ops.back().kind, op.kind) == grammar::OpgRelation::Greater) {
+        reduce_once(ops, operands);
+      }
+      ops.push_back(op);
+      operands.push_back(Operand{buildFactor(), Level::Factor});
+    }
+    while (alive_ && !ops.empty()) reduce_once(ops, operands);
+
+    if (operands.empty()) return Operand{nonterm(static_cast<std::uint16_t>(N::Factor)), Level::Factor};
+    return std::move(operands.back());
+  }
+
+  /// 表达式入口：SignOpt + 算符优先主体，组装成严格文法的 Exp 树。
   TreeNode buildExp() {
     // Exp -> SignOpt Term @apply_sign AddTail
-    TreeNode exp = nonterm(static_cast<std::uint16_t>(N::Exp));
-
-    // 1. SignOpt（一元 +/-，与二元 AddOp 分离）。
     TreeNode signOpt = nonterm(static_cast<std::uint16_t>(N::SignOpt));
     if (peek().kind == K::Plus || peek().kind == K::Minus) {
       signOpt.children.push_back(termNode(consume()));
     }
+    if (!alive_) return nonterm(static_cast<std::uint16_t>(N::Exp));
+
+    Operand result = precedence_parse();
+
+    // 已经有 Exp 节点（内部含占位 SignOpt）：把真正的前导符号补到最前。
+    if (result.level == Level::Exp) {
+      TreeNode exp = std::move(result.node);
+      exp.children.front() = std::move(signOpt);
+      return exp;
+    }
+
+    TreeNode exp = nonterm(static_cast<std::uint16_t>(N::Exp));
     exp.children.push_back(std::move(signOpt));
-
-    // 2. 第一个 Term（Factor + MulTail，MulTail 内部处理 * /）。
-    exp.children.push_back(buildTerm());
-
-    // 3. @apply_sign。
+    exp.children.push_back(as_term(std::move(result)));
     exp.children.push_back(act("apply_sign"));
-
-    // 4. AddTail：+ / - 序列。
-    exp.children.push_back(buildAddTail());
-
+    exp.children.push_back(nonterm(static_cast<std::uint16_t>(N::AddTail)));
     return exp;
   }
 
-  /// 构建 Term 树：Factor + MulTail。
-  TreeNode buildTerm() {
-    TreeNode t = nonterm(static_cast<std::uint16_t>(N::Term));
-    t.children.push_back(buildFactor());
-    t.children.push_back(buildMulTail());
-    return t;
-  }
-
   /// 构建 Factor：IDENT @load_name | INTEGER @load_integer | '(' Exp ')'。
+  /// 括号在这里递归调用 buildExp（教材 S32 的表达式分析子程序写法），
+  /// 所以 ≐ 关系不需要进运算符栈。
   TreeNode buildFactor() {
     TreeNode f = nonterm(static_cast<std::uint16_t>(N::Factor));
     const Token& t = peek();
@@ -609,36 +751,6 @@ class Analyzer {
     return f;
   }
 
-  /// 构建 AddTail：+ / - 序列（右递归链）。
-  /// AddTail -> AddOp Term @additive AddTail | ε
-  TreeNode buildAddTail() {
-    TreeNode tail = nonterm(static_cast<std::uint16_t>(N::AddTail));
-    if (peek().kind == K::Plus || peek().kind == K::Minus) {
-      TreeNode addOp = nonterm(static_cast<std::uint16_t>(N::AddOp));
-      addOp.children.push_back(termNode(consume()));  // + or -
-      tail.children.push_back(std::move(addOp));
-      tail.children.push_back(buildTerm());           // Term
-      tail.children.push_back(act("additive"));       // @additive
-      tail.children.push_back(buildAddTail());        // 右递归
-    }
-    return tail;
-  }
-
-  /// 构建 MulTail：* / 序列（右递归链）。
-  /// MulTail -> MulOp Factor @multiplicative MulTail | ε
-  TreeNode buildMulTail() {
-    TreeNode tail = nonterm(static_cast<std::uint16_t>(N::MulTail));
-    if (peek().kind == K::Star || peek().kind == K::Slash) {
-      TreeNode mulOp = nonterm(static_cast<std::uint16_t>(N::MulOp));
-      mulOp.children.push_back(termNode(consume()));  // * or /
-      tail.children.push_back(std::move(mulOp));
-      tail.children.push_back(buildFactor());          // Factor
-      tail.children.push_back(act("multiplicative"));  // @multiplicative
-      tail.children.push_back(buildMulTail());         // 右递归
-    }
-    return tail;
-  }
-
   // ------------------------------------------------------------------
   // 状态
   // ------------------------------------------------------------------
@@ -647,6 +759,7 @@ class Analyzer {
   EventSink& sink_;
   DiagSink& diags_;
   std::vector<Token>* scanned_;
+  const grammar::OpgTable& table_;  ///< 优先关系表（由 src/grammar/opg 算出）
   std::optional<Token> next_;
   std::size_t consumed_ = 0;
   SourceRange last_{};
@@ -682,7 +795,7 @@ void OPGParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
     diags.report(std::move(diag));
     return;
   }
-  Analyzer analyzer(sink, diags, scanned_);
+  Analyzer analyzer(sink, diags, scanned_, impl_->table);
   analyzer.run(stream);
 }
 
