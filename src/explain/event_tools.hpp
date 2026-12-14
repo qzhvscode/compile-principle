@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -13,15 +14,28 @@
 
 namespace pl0::explain {
 
-/// 契约 §4：回调内格式化事件，文本使用经典 locale 与 LF。
+struct RecordedEvent {
+  EventKind kind;
+  std::uint16_t id;
+  SourceRange range;
+  ProvId prov;
+  std::optional<std::size_t> token;
+};
+
+/// 契约 §4：回调内保存事件，文本使用经典 locale 与 LF。
 class EventRecorder final : public EventSink {
  public:
-  explicit EventRecorder(EventSink* next = nullptr);
+  using TokenIndex = std::function<std::optional<std::size_t>(const Token&)>;
+
+  explicit EventRecorder(EventSink* next = nullptr, TokenIndex token_index = {});
   void on_event(const Event& event) override;
   std::string text() const { return text_.str(); }
+  const std::vector<RecordedEvent>& events() const noexcept { return events_; }
 
  private:
   EventSink* next_;
+  TokenIndex token_index_;
+  std::vector<RecordedEvent> events_;
   std::ostringstream text_;
 };
 

@@ -76,6 +76,26 @@
 | 25 | `LoadName` | `@load_name` | 查找因子名称，记录读取引用并返回 `Sym` 或常量值 |
 | 26 | `LoadInteger` | `@load_integer` | 把整数因子属性作为 `Const` 操作数 |
 
+### 解析引擎接入（草案）
+
+请 @lyk060312 审阅 `pl0::pipeline` 的接入接口。
+
+```cpp
+class TokenStream {
+ public:
+  virtual ~TokenStream() = default;
+  virtual Token next() = 0;
+};
+
+class ParserEngine {
+ public:
+  virtual ~ParserEngine() = default;
+  virtual void parse(TokenStream& tokens, EventSink& sink, DiagSink& diags) = 0;
+};
+```
+
+引擎通过 `next()` 获取词法单词，自行管理超前看与恢复，并按本节约定向 `sink` 发事件、向 `diags` 报诊断。事件中的 Token 必须保留流发出的范围和 `prov`，以便回溯和索引。重复读取 EOF 返回同一个单词及编号。恢复中跳过的词仍占词法序列下标。
+
 ## §5 符号表项
 
 - `NameId` 标识词法名字，`SymId` 标识一次声明，在模块归档表中保持稳定。作用域栈每层保存 `NameId → SymId`，退出时弹出查找表并保留归档。同一作用域按作用域标识判断，两处平级过程即使层数相等也各有自己的局部作用域。`scope` 记录声明归属的过程符号。
@@ -146,7 +166,20 @@ CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 
 ## §10 JSON 导出格式
 
-[JSON 草案 v1](schema.md) 定义 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch` 的字段和跨视图编号。报告、LSP 和工作台以这些字段交换数据。
+[JSON 草案 v1](schema.md) 定义 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 的字段和跨视图编号。报告、LSP 和工作台以这些字段交换数据。
+
+### 档位（草案）
+
+`basic` 使用课程严格文法，关闭扩展，保留未优化的 `Module`，提供基础视图。`advanced` 允许启用扩展和优化，并提供全部讲解视图。档位与实际启用的扩展和优化选项由各模块对接。
+
+| 角色 | `basic` | `advanced` |
+|---|---|---|
+| A | 严格文法，关闭扩展 | 允许扩展，扩展组合与引擎适用范围待定 |
+| B | 未优化的 `Module`，基础视图清单待定 | 同一未优化中间表示交给 C，开放全部讲解视图 |
+| C | 关闭优化 | 允许优化，默认 pass 与工作台展示待定 |
+| D | 接收未优化的 `Module`，按课程要求生成与运行 P-code | 允许接入优化产物，后端与运行开关待定 |
+
+P4 仅保存档位并在 JSON 外层报告名称。两个档位使用相同的严格词法、翻译行为和视图内容。
 
 ---
 

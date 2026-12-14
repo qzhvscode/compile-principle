@@ -1,11 +1,12 @@
 #include "ir_json.hpp"
 
-#include <locale>
-#include <sstream>
 #include <stdexcept>
 #include <string_view>
 
+#include "../explain/json_text.hpp"
+
 namespace pl0::ir {
+namespace json_text = explain::json_text;
 namespace {
 
 std::string_view kind_name(Operand::Kind kind) {
@@ -48,8 +49,7 @@ void write_sites(std::ostream& out, std::span<const std::uint32_t> sites) {
 // 契约 §10。输入 Module，按函数及四元式原有顺序写出 quad 数组。
 // Function 目前没有独立登记号，输出 0；每条四元式保留自己的溯源编号。
 std::string quad_json(const Module& module) {
-  std::ostringstream out;
-  out.imbue(std::locale::classic());
+  auto out = json_text::stream();
   out << '[';
   for (std::size_t i = 0; i < module.functions.size(); ++i) {
     if (i != 0) out << ',';
@@ -75,8 +75,7 @@ std::string quad_json(const Module& module) {
 
 // 契约 §10、方案 §7.2。输入回填账本，输出保留原链和改写明细的 backpatch 数组。
 std::string backpatch_json(std::span<const PatchEntry> ledger) {
-  std::ostringstream out;
-  out.imbue(std::locale::classic());
+  auto out = json_text::stream();
   out << '[';
   for (std::size_t i = 0; i < ledger.size(); ++i) {
     if (i != 0) out << ',';
@@ -90,10 +89,7 @@ std::string backpatch_json(std::span<const PatchEntry> ledger) {
     out << "],\"sites\":";
     write_sites(out, event.sites);
     out << ",\"target\":";
-    if (event.target)
-      out << *event.target;
-    else
-      out << "null";
+    json_text::write_nullable(out, event.target);
     out << ",\"changes\":[";
     for (std::size_t j = 0; j < event.changes.size(); ++j) {
       if (j != 0) out << ',';

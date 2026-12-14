@@ -181,12 +181,17 @@ NontermId action_host(ActionId action) noexcept {
   return index < kActionHosts.size() ? kActionHosts[index] : N{};
 }
 
-EventRecorder::EventRecorder(EventSink* next) : next_(next) {
+EventRecorder::EventRecorder(EventSink* next, TokenIndex token_index)
+    : next_(next), token_index_(std::move(token_index)) {
   text_.imbue(std::locale::classic());
 }
 
 // 契约 §4：在回调内读取临时 Token 指针，输出一行基准文本，再透传原事件。
 void EventRecorder::on_event(const Event& event) {
+  const auto token = event.kind == E::Token && event.token && token_index_
+                         ? token_index_(*event.token)
+                         : std::nullopt;
+  events_.push_back({event.kind, event.id, event.range, event.prov, token});
   switch (event.kind) {
     case E::Enter: text_ << "ENTER " << nonterm_name(static_cast<N>(event.id)); break;
     case E::Exit: text_ << "EXIT " << nonterm_name(static_cast<N>(event.id)); break;

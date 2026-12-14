@@ -2,7 +2,7 @@
 
 > 状态 **草案 v1**，对应[公共契约 §10](contracts.md#10-json-导出格式)。
 
-`pl0 dump --what=... --json` 返回一个 UTF-8 JSON 对象，包含整数 `version: 1` 及请求的顶层键。请求的视图无记录时为 `[]`，未请求的键省略。以下各表的字段均必填，标记可空的字段用 `null`。所有编号、偏移和计数用 JSON 整数。产物的 `prov` 为本次编译的溯源编号，0 表示未登记。位置统一为 `{"line":1,"col":1,"offset":0}`，范围统一为 `{"file":0,"begin":位置,"end":位置}`，单位及边界见[公共契约 §1](contracts.md#1-源码位置)。
+`pl0 dump --what=... --json` 返回一个 UTF-8 JSON 对象，包含整数 `version: 1`、字符串 `profile`（`basic` 或 `advanced`）及请求的顶层键。请求的视图无记录时为 `[]`，未请求的键省略。以下各表的字段均必填，标记可空的字段用 `null`。所有编号、偏移和计数用 JSON 整数。产物的 `prov` 为本次编译的溯源编号，0 表示未登记。位置统一为 `{"line":1,"col":1,"offset":0}`，范围统一为 `{"file":0,"begin":位置,"end":位置}`，单位及边界见[公共契约 §1](contracts.md#1-源码位置)。
 
 ## tokens
 
@@ -40,6 +40,7 @@
 | `use` | 对象 `{references, reads, calls, assigned}`，前三者为计数，assigned 为布尔值 |
 | `array` | 非数组为 null，数组预留对象 `{dimensions, element_size}`，每维为 `{lower, upper}` |
 | `decl`, `prov` | 声明范围及溯源编号 |
+| `hidden` | 布尔值，标记重复或受损过程头生成的恢复符号。此项保留归档下标，xref 不收录该项 |
 
 ## xref
 
