@@ -106,3 +106,21 @@
 ## postfix
 
 每组含 `proc`、`level` 和 `code`。每个 code 项含 `index`（组序号）、`quad`（组首四元式下标）、`op`（语句组的结束操作）和 `args`（完整后缀词序列）。词为 `{kind,value}`，操作符使用 kind `Op` 和字符串值，其他词沿用 triples 的整数参数种类，Target 指向组首四元式下标。
+
+## backpatch_bottom_up
+
+仅 `advanced` 档位开放。数组字段沿用 `backpatch`，按自底向上的标记与归约顺序排列。该路径的 `prov` 为 0，跳转位置与同一过程的 `quad` 关联。无可用结果时为空数组。
+
+## reductions
+
+仅 `advanced` 档位开放。数组按归约发生顺序排列，无可用结果时为空数组。
+
+| 字段 | 类型及含义 |
+|---|---|
+| `seq` | 从 0 起的归约序号 |
+| `rule` | 非终结符名称 |
+| `stack_before`, `stack_after` | 弹出右部前、压入综合属性后的语义栈高度 |
+| `actions` | 当前右部显式动作名数组，保留 `@` 前缀并按右部排列 |
+| `range` | Exit 事件锚点 |
+
+在 `basic` 档位请求上述任一视图将抛出 `std::invalid_argument`。两档共有视图的值逐字节一致，外层 `profile` 仍标识所选档位。

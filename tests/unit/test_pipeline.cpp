@@ -24,6 +24,9 @@ using namespace std::string_view_literals;
 
 constexpr std::array kWebViews{"symtab"sv, "xref"sv, "quad"sv, "backpatch"sv};
 constexpr std::array kAllViews{"events"sv, "symtab"sv, "xref"sv, "quad"sv, "backpatch"sv, "prov"sv};
+constexpr std::array kCommonViews{"events"sv, "symtab"sv, "xref"sv, "quad"sv, "backpatch"sv, "prov"sv,
+                                  "postfix"sv, "triples"sv, "indirect_triples"sv};
+constexpr std::array kAdvancedViews{"backpatch_bottom_up"sv, "reductions"sv};
 
 std::filesystem::path fixture(std::string_view name, std::string_view file) {
   return std::filesystem::path(__FILE__).parent_path().parent_path() / "cases/m0" / name / file;
@@ -208,13 +211,25 @@ TEST_CASE("管线：四份 M0 手算事件、四元式、JSON、溯源与 VM 实
     CHECK_EQ(advanced.executable, result.executable);
     CHECK(advanced.diags.empty() && advanced.violations.empty());
     CHECK_EQ(advanced.events_text, result.events_text);
-    const auto basic_dump = dump_json(result, kAllViews);
-    const auto advanced_dump = dump_json(advanced, kAllViews);
+    CHECK(!result.bottom_up_equal);
+    CHECK(result.bottom_up_ledger.empty() && result.reductions.empty());
+    CHECK(advanced.bottom_up_equal && !advanced.reductions.empty());
+    const auto basic_dump = dump_json(result, kCommonViews);
+    const auto advanced_dump = dump_json(advanced, kCommonViews);
     constexpr auto basic_header = R"({"version":1,"profile":"basic")"sv;
     constexpr auto advanced_header = R"({"version":1,"profile":"advanced")"sv;
     CHECK(basic_dump.starts_with(basic_header));
     CHECK(advanced_dump.starts_with(advanced_header));
     CHECK_EQ(basic_dump.substr(basic_header.size()), advanced_dump.substr(advanced_header.size()));
+    const auto teaching = dump_json(advanced, kAdvancedViews);
+    CHECK(teaching.find("\"backpatch_bottom_up\":[") != std::string::npos);
+    CHECK(teaching.find("\"rule\":\"Prog\"") != std::string::npos);
+    CHECK(teaching.find("\"stack_after\":1") != std::string::npos);
+    CHECK(teaching.find("\"@program_end\"") != std::string::npos);
+    CHECK(basic_dump.find("\"postfix\":[{\"proc\":0") != std::string::npos);
+    CHECK(basic_dump.find("\"triples\":[{\"proc\":0") != std::string::npos);
+    CHECK(basic_dump.find("\"indirect_triples\":[{\"proc\":0") != std::string::npos);
+    CHECK(basic_dump.find("\"origins\":[{") != std::string::npos);
 
     if (name == "fact_recursive") {
       check_vm(result, "3", {6});
@@ -244,6 +259,17 @@ TEST_CASE("档位契约与管线：严格解析参数，按请求选择视图") 
   const auto empty = dump_json(failed, kAllViews);
   CHECK_EQ(empty, R"({"version":1,"profile":"basic","events":[],"symtab":[],"xref":[],"quad":[],"backpatch":[],"prov":[]})");
   CHECK_EQ(dump_json(CompileResult{}, {}), R"({"version":1,"profile":"basic"})");
+  for (const auto view : kAdvancedViews) {
+    try {
+      dump_json(failed, std::array{view});
+      CHECK(false);
+    } catch (const std::invalid_argument& error) {
+      CHECK(std::string_view(error.what()).find("advanced") != std::string_view::npos);
+    }
+  }
+  failed.profile = Profile::Advanced;
+  CHECK_EQ(dump_json(failed, kAdvancedViews),
+           R"({"version":1,"profile":"advanced","backpatch_bottom_up":[],"reductions":[]})");
   for (auto unknown : {"tokens"sv, "unknown"sv, "events"sv}) {
     try {
       dump_json(CompileResult{}, std::array{unknown});
@@ -291,6 +317,10 @@ TEST_CASE("管线：词法诊断阻止执行，事件单词下标包含恢复跳
   BaselineParser clean(read("arithmetic", "expected-events.txt"));
   const auto lexical = compile_source("!" + read("arithmetic", "prog.pl0"), clean);
   CHECK(!lexical.executable && !lexical.module);
+  const auto advanced_error = compile_source("!" + read("arithmetic", "prog.pl0"), clean,
+                                             {.profile = Profile::Advanced});
+  CHECK(!advanced_error.bottom_up_equal && advanced_error.reductions.empty());
+  CHECK_EQ(advanced_error.diags.size(), lexical.diags.size());
   CHECK_EQ(lexical.diags.size(), std::size_t{1});
   CHECK(lexical.events_text.empty() && lexical.recorded_events.empty());
 }

@@ -59,6 +59,13 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
   LexerTokenStream tokens(source, names, translator.diagnostics(), options.file, result.registry);
 
   EventSink* sink = &translator;
+  std::optional<ir::BottomUpTranslator> bottom_up;
+  std::optional<explain::TeeEventSink> parallel;
+  if (options.profile == Profile::Advanced) {
+    bottom_up.emplace(names);
+    parallel.emplace(*sink, *bottom_up);
+    sink = &*parallel;
+  }
   std::optional<explain::EventRecorder> recorder;
   if (options.record_events) {
     recorder.emplace(sink, [&tokens](const Token& token) { return tokens.index(token); });
@@ -90,6 +97,16 @@ CompileResult compile_source(std::string_view source, ParserEngine& parser,
     result.recorded_events = recorder->events();
   }
   if (validator) result.violations = validator->finish();
+  if (bottom_up && result.module) {
+    if (const auto reduced = bottom_up->finish(); reduced) {
+      result.bottom_up_equal = ir::same_ir(*result.module, *reduced);
+      result.bottom_up_ledger = bottom_up->ledger();
+      result.reductions = bottom_up->reductions();
+    } else {
+      const auto& problems = bottom_up->violations();
+      result.violations.insert(result.violations.end(), problems.begin(), problems.end());
+    }
+  }
   return result;
 }
 
