@@ -1,0 +1,12 @@
+0 makelist [2]
+0 makelist [3]
+0 makelist [5]
+0 makelist [6]
+0 makelist [8]
+0 backpatch [6] -> 7
+0 backpatch [5] -> 9
+0 merge [] [8] = [8]
+0 merge [8] [] = [8]
+0 backpatch [8] -> 10
+0 backpatch [2] -> 4
+0 backpatch [3] -> 13

@@ -1,0 +1,18 @@
+program stress;
+var x, y
+procedure outer(n);
+  procedure middle(k);
+    procedure inner(t);
+      begin
+        if t > 0 then begin x := x + 1; call inner(t - 1) end
+      end
+    begin call inner(k) end
+  begin call middle(n) end
+begin
+  x := 0; y := 0;
+  while x < 3 do
+    if odd x then x := x + 2 else x := x + 1;
+  if x = 3 then while y < 2 do y := y + 1;
+  call outer(y);
+  write(x, y)
+end

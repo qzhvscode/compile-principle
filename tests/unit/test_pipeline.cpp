@@ -299,12 +299,22 @@ TEST_CASE("管线：词法诊断阻止执行，事件单词下标包含恢复跳
 
 namespace p5_test {
 
+pl0::pipeline::CompileResult compile_events(std::string_view source, std::string_view events,
+                                            pl0::Profile profile) {
+  BaselineParser parser(events);
+  return compile_source(source, parser,
+                        {.profile = profile, .record_events = true, .validate_events = true});
+}
+
+void replay_events(std::string_view events, TokenStream& tokens, EventSink& sink, DiagSink& diags) {
+  BaselineParser parser(events);
+  parser.parse(tokens, sink, diags);
+}
+
 pl0::pipeline::CompileResult compile_fixture(std::string_view name, pl0::Profile profile) {
   const auto source = read(name, "prog.pl0");
   const auto events = read(name, "expected-events.txt");
-  BaselineParser parser(events);
-  auto result = compile_source(source, parser,
-                               {.profile = profile, .record_events = true, .validate_events = true});
+  auto result = compile_events(source, events, profile);
   CHECK_EQ(result.events_text, events);
   CHECK(result.diags.empty() && result.violations.empty() && result.module);
   if (result.module && std::filesystem::exists(fixture(name, "expected-quads.md"))) {
