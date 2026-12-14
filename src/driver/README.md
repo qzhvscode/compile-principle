@@ -30,3 +30,5 @@ build/debug/bin/pl0 dump examples/fact.pl0 --profile=advanced --what=bottom_up_e
 默认 `basic` 可导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`postfix`、`triples`、`indirect_triples`、`pcode`。`advanced` 增加 `reductions`、`backpatch_bottom_up` 和对拍结果 `bottom_up_equal`。`events[].token` 是 `tokens` 数组下标，有来源的 P-code 用 `prov` 关联本次编译中的四元式。编译失败时命令返回 1，`--json` 把诊断写到标准错误，已请求的 `quad` 和 `pcode` 返回空数组。运行时统计使用单独的 `pl0 profile` 子命令。
 
 常规 `.pl0` 命令通过 `StrictParser` 将公共产生式转成解析事件，交给 `pipeline::compile_source`。入口可按 `ParserEngine` 接口换成 A 的分析器。`--parser=rd` 保留 D 的独立递归下降演示。无档位、无 `--json` 的 `dump --what=quad` 仍输出可重新输入的文本 `.ir`。`.ir` 和 `.pcode` 继续使用原来的后端入口。
+
+合入中端的语法树导出后，`--what=parse_tree,ast` 会自动录制所需事件。高级档还支持 `--what=annotated_tree,attribute_graph`。[B 的语法树与属性视图](https://github.com/qzhvscode/compile-principle/pull/16)

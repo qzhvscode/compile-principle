@@ -286,7 +286,9 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
         compare = true;
       } else {
         middle.push_back(view);
-        if (view == "events") events = true;
+        if (view == "events" || view == "parse_tree" || view == "ast" || view == "annotated_tree" ||
+            view == "attribute_graph")
+          events = true;
       }
       if (cut == list.npos) break;
       list.remove_prefix(cut + 1);
