@@ -150,12 +150,10 @@ std::vector<int> execute(const Module& module) {
 TEST_CASE("自底向上：七用例逐条对拍、两份手算回填账本与嵌套控制流实跑") {
   constexpr std::array fixtures{
       "arithmetic", "branch_loop", "nested_call", "fact_recursive",
-      "../m3/textbook_s23", "../m3/nested_control", "k_extra"};
+      "m3/textbook_s23", "m3/nested_control", "m3/call_args"};
   for (const std::string_view fixture : fixtures) {
-    const bool extra = fixture == "k_extra";
-    const auto path = extra ? "../m3/nested_control" : fixture;
-    const auto source = p5_test::read_fixture(path, extra ? "extra.pl0" : "prog.pl0");
-    const auto events = p5_test::read_fixture(path, extra ? "extra-events.txt" : "expected-events.txt");
+    const auto source = p5_test::read_fixture(fixture, "prog.pl0");
+    const auto events = p5_test::read_fixture(fixture, "expected-events.txt");
     const auto top = p5_test::compile_events(source, events, Profile::Basic);
     CHECK(top.module && top.diags.empty() && top.violations.empty());
     CHECK_EQ(top.events_text, events);
@@ -189,11 +187,11 @@ TEST_CASE("自底向上：七用例逐条对拍、两份手算回填账本与嵌
       CHECK_EQ(ledger_text(bottom.ledger()),
                p5_test::read_fixture(fixture, "expected-backpatch-bottom-up.txt"));
     }
-    if (fixture == "../m3/nested_control") {
+    if (fixture == "m3/nested_control") {
       const std::vector<int> expected{5, 2};
       CHECK(execute(*module) == expected);
       CHECK(execute(*top.module) == expected);
-    } else if (extra) {
+    } else if (fixture == "m3/call_args") {
       const std::vector<int> expected{-3, 6};
       CHECK(execute(*module) == expected);
     }

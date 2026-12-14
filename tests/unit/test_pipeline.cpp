@@ -29,7 +29,9 @@ constexpr std::array kCommonViews{"events"sv, "symtab"sv, "xref"sv, "quad"sv, "b
 constexpr std::array kAdvancedViews{"backpatch_bottom_up"sv, "reductions"sv};
 
 std::filesystem::path fixture(std::string_view name, std::string_view file) {
-  return std::filesystem::path(__FILE__).parent_path().parent_path() / "cases/m0" / name / file;
+  const auto cases = std::filesystem::path(__FILE__).parent_path().parent_path() / "cases";
+  if (name.starts_with("../")) name.remove_prefix(3);
+  return name.find('/') == std::string_view::npos ? cases / "m0" / name / file : cases / name / file;
 }
 
 std::string read(std::string_view name, std::string_view file) {
@@ -278,6 +280,27 @@ TEST_CASE("档位契约与管线：严格解析参数，按请求选择视图") 
       CHECK(true);
     }
   }
+}
+
+TEST_CASE("管线：双路径差异定位首条四元式或符号") {
+  const auto source = read("arithmetic", "prog.pl0");
+  BaselineParser parser(read("arithmetic", "expected-events.txt"));
+  auto result = compile_source(source, parser, {.profile = Profile::Advanced});
+  CHECK(result.module && result.bottom_up_equal);
+  if (!result.module) return;
+
+  auto reduced = *result.module;
+  reduced.functions.at(0).code.at(1).a1 = Operand::constant(42);
+  record_ir_comparison(result, reduced);
+  CHECK(!result.bottom_up_equal);
+  CHECK_EQ(result.violations.size(), std::size_t{1});
+  CHECK(result.violations.back().message.find("proc 0 四元式 1") != std::string::npos);
+  const auto& range = result.sources.at(result.module->functions.at(0).code.at(1).prov);
+  CHECK_EQ(result.violations.back().range.begin.offset, range.begin.offset);
+
+  reduced.symbols.at(1).offset += 1;
+  record_ir_comparison(result, reduced);
+  CHECK(result.violations.back().message.find("符号 s1 (x)") != std::string::npos);
 }
 
 class SkippingParser final : public ParserEngine {

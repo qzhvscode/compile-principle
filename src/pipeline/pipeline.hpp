@@ -48,6 +48,9 @@ struct CompileResult {
   std::vector<ir::Reduction> reductions;
 };
 
+/// 两条路径均有产物时回填对拍标志，差异写入 violations。
+void record_ir_comparison(CompileResult& result, const Module& reduced);
+
 CompileResult compile_source(std::string_view source, ParserEngine& parser,
                              const CompileOptions& options = {});
 

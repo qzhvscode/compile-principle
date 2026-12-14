@@ -1,0 +1,18 @@
+{
+  "title": "多实参调用、单目负号与嵌套控制流",
+  "owner": "B",
+  "milestone": "M3",
+  "status": "todo",
+  "compliance": [
+    "C12",
+    "C13",
+    "C14"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "-3\n6"
+    }
+  ]
+}
