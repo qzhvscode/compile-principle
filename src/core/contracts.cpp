@@ -24,6 +24,51 @@ std::string_view token_kind_name(TokenKind k) noexcept {
   return i < kNames.size() ? kNames[i] : std::string_view{"?"};
 }
 
+std::string_view nonterm_name(NontermId id) noexcept {
+  using namespace std::string_view_literals;
+  static constexpr std::array kNames = {
+      "?"sv,
+      "Prog"sv,
+      "Block"sv,
+      "ConstOpt"sv,
+      "ConstItem"sv,
+      "ConstTail"sv,
+      "VarOpt"sv,
+      "VarItem"sv,
+      "VarTail"sv,
+      "ProcOpt"sv,
+      "ProcItem"sv,
+      "ProcTail"sv,
+      "FormalOpt"sv,
+      "FormalItem"sv,
+      "FormalTail"sv,
+      "Body"sv,
+      "StatementTail"sv,
+      "Statement"sv,
+      "ElseOpt"sv,
+      "ActualOpt"sv,
+      "ActualItem"sv,
+      "ActualTail"sv,
+      "ReadItem"sv,
+      "ReadTail"sv,
+      "WriteItem"sv,
+      "WriteTail"sv,
+      "Condition"sv,
+      "RelOp"sv,
+      "Exp"sv,
+      "SignOpt"sv,
+      "AddTail"sv,
+      "AddOp"sv,
+      "Term"sv,
+      "MulTail"sv,
+      "MulOp"sv,
+      "Factor"sv,
+  };
+  static_assert(kNames.size() == static_cast<std::size_t>(NontermId::Count_));
+  const auto i = static_cast<std::size_t>(id);
+  return i < kNames.size() ? kNames[i] : std::string_view{"?"};
+}
+
 std::string_view action_name(ActionId id) noexcept {
   using namespace std::string_view_literals;
   static constexpr std::array kNames = {

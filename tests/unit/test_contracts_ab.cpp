@@ -47,6 +47,55 @@ TEST_CASE("契约：严格模式的既有种别码保持原值") {
   CHECK_EQ(static_cast<int>(TokenKind::Count_), 34);
 }
 
+TEST_CASE("契约：非终结符编号与严格文法左部顺序一致") {
+  constexpr std::array nonterms = {
+      std::pair{NontermId::Prog, "Prog"},
+      std::pair{NontermId::Block, "Block"},
+      std::pair{NontermId::ConstOpt, "ConstOpt"},
+      std::pair{NontermId::ConstItem, "ConstItem"},
+      std::pair{NontermId::ConstTail, "ConstTail"},
+      std::pair{NontermId::VarOpt, "VarOpt"},
+      std::pair{NontermId::VarItem, "VarItem"},
+      std::pair{NontermId::VarTail, "VarTail"},
+      std::pair{NontermId::ProcOpt, "ProcOpt"},
+      std::pair{NontermId::ProcItem, "ProcItem"},
+      std::pair{NontermId::ProcTail, "ProcTail"},
+      std::pair{NontermId::FormalOpt, "FormalOpt"},
+      std::pair{NontermId::FormalItem, "FormalItem"},
+      std::pair{NontermId::FormalTail, "FormalTail"},
+      std::pair{NontermId::Body, "Body"},
+      std::pair{NontermId::StatementTail, "StatementTail"},
+      std::pair{NontermId::Statement, "Statement"},
+      std::pair{NontermId::ElseOpt, "ElseOpt"},
+      std::pair{NontermId::ActualOpt, "ActualOpt"},
+      std::pair{NontermId::ActualItem, "ActualItem"},
+      std::pair{NontermId::ActualTail, "ActualTail"},
+      std::pair{NontermId::ReadItem, "ReadItem"},
+      std::pair{NontermId::ReadTail, "ReadTail"},
+      std::pair{NontermId::WriteItem, "WriteItem"},
+      std::pair{NontermId::WriteTail, "WriteTail"},
+      std::pair{NontermId::Condition, "Condition"},
+      std::pair{NontermId::RelOp, "RelOp"},
+      std::pair{NontermId::Exp, "Exp"},
+      std::pair{NontermId::SignOpt, "SignOpt"},
+      std::pair{NontermId::AddTail, "AddTail"},
+      std::pair{NontermId::AddOp, "AddOp"},
+      std::pair{NontermId::Term, "Term"},
+      std::pair{NontermId::MulTail, "MulTail"},
+      std::pair{NontermId::MulOp, "MulOp"},
+      std::pair{NontermId::Factor, "Factor"},
+  };
+  CHECK_EQ(static_cast<std::size_t>(NontermId::Count_), nonterms.size() + 1);
+  std::uint16_t id = 1;
+  for (const auto& [nonterm, name] : nonterms) {
+    CHECK_EQ(static_cast<std::uint16_t>(nonterm), id);
+    CHECK_EQ(nonterm_name(nonterm), name);
+    ++id;
+  }
+  CHECK_EQ(nonterm_name(static_cast<NontermId>(0)), "?");
+  CHECK_EQ(nonterm_name(NontermId::Count_), "?");
+}
+
 TEST_CASE("契约：规范事件及语义动作编号") {
   CHECK_EQ(static_cast<int>(EventKind::Token), 0);
   CHECK_EQ(static_cast<int>(EventKind::Enter), 1);
@@ -109,6 +158,8 @@ TEST_CASE("契约：词法、语法和静态语义诊断编号") {
   CHECK_EQ(diag_code::kExpectedStatement, 2010);
   CHECK_EQ(diag_code::kExpectedRelation, 2011);
   CHECK_EQ(diag_code::kTrailingToken, 2012);
+  CHECK_EQ(diag_code::kExpectedLParen, 2013);
+  CHECK_EQ(diag_code::kExpectedInteger, 2014);
   CHECK_EQ(diag_code::kUndeclaredName, 3001);
   CHECK_EQ(diag_code::kDuplicateDeclaration, 3002);
   CHECK_EQ(diag_code::kNotWritable, 3003);
