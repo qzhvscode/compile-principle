@@ -25,6 +25,19 @@ for fixture in ("arithmetic", "branch_loop", "nested_call", "fact_recursive"):
     result = invoke("dump", directory / "prog.pl0", "--what=" + views, "--json", "--profile=basic")
     assert result.stdout.rstrip(b"\r\n") == (directory / "expected-dump.json").read_bytes(), fixture
 
+# 属性视图和对应的课件样例由中端一起交付。合并后，同一条 CI 自动验证新增视图。
+attribute_case = root / "tests/cases/m6/textbook_attr/prog.pl0"
+if attribute_case.is_file():
+    basic = dump(attribute_case, "parse_tree,ast")
+    advanced = dump(attribute_case, "parse_tree,ast,annotated_tree,attribute_graph", "--profile=advanced")
+    assert basic["parse_tree"] == advanced["parse_tree"] == advanced["annotated_tree"]["nodes"]
+    assert basic["ast"] == advanced["ast"] and any(node["kind"] == "Assign" for node in basic["ast"])
+    assert advanced["attribute_graph"]["edges"]
+    assert advanced["attribute_graph"]["attributes"] == advanced["annotated_tree"]["attributes"]
+    for view in ("annotated_tree", "attribute_graph"):
+        denied = invoke("dump", attribute_case, "--what=" + view, "--json", status=1)
+        assert "advanced" in json.loads(denied.stderr)["error"]
+
 with TemporaryDirectory() as temp:
     directory = Path(temp)
     src = directory / "自定义.pl0"
