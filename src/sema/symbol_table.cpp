@@ -161,8 +161,8 @@ std::vector<XrefEntry> SymbolTable::xref() const {
   std::vector<XrefEntry> result;
   for (std::size_t i = 1; i < archive_.size(); ++i) {
     if (archive_[i].hidden) continue;
-    const auto& [decl, references, hidden] = archive_[i];
-    (void)hidden;
+    const auto& decl = archive_[i].symbol;
+    const auto& references = archive_[i].references;
     XrefEntry entry{decl.id,      decl.name_id, decl.name, decl.kind, decl.level,
                     std::nullopt, decl.decl,    decl.prov, references};
     if (frame_slot(decl.kind)) entry.offset = decl.offset;
@@ -213,7 +213,7 @@ SymId SymbolTable::append(Symbol decl, bool hidden) {
   if (archive_.size() >= kNoSym) throw std::length_error("符号表已超出编号容量");
   const auto id = static_cast<SymId>(archive_.size());
   decl.id = id;
-  archive_.push_back(Record{std::move(decl), {}, hidden});
+  archive_.push_back(Record{std::move(decl), {}, hidden, false});
   return id;
 }
 
@@ -224,6 +224,11 @@ SymId SymbolTable::find(NameId name, std::size_t depth) const {
     if (const auto it = entries.find(name); it != entries.end()) return it->second;
   }
   return kNoSym;
+}
+
+// 扫描当前活跃作用域链，判断当前位置是否处于 proc 自身过程体内（含其嵌套的内层子过程）。
+bool SymbolTable::inside_procedure(SymId proc) const noexcept {
+  return std::ranges::any_of(scopes_, [proc](const Scope& scope) { return scope.owner == proc; });
 }
 
 std::string_view SymbolTable::spelling(NameId name) const {
@@ -298,6 +303,7 @@ Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId 
   }
   if (argc && *argc != decl.params.size()) {
     ++decl.use.references;
+    if (!inside_procedure(id)) record.external_call_attempted = true;
     report(diag_code::kArgumentMismatch, Severity::Error, range,
            "“" + decl.name + "”需要 " + std::to_string(decl.params.size()) + " 个实参，收到 " +
                std::to_string(*argc) + " 个",
@@ -312,7 +318,10 @@ Resolution SymbolTable::bind(NameId name, RefUse use, SourceRange range, ProvId 
     case RefUse::Read: ++decl.use.reads; break;
     case RefUse::Write: decl.use.assigned = true; break;
     case RefUse::Call:
-      if (owner != id) ++decl.use.calls;
+      if (!inside_procedure(id)) {
+        ++decl.use.calls;
+        record.external_call_attempted = true;
+      }
       break;
   }
   return {id, level_diff};
@@ -325,7 +334,7 @@ void SymbolTable::end_scope() {
     const auto& decl = symbol(id);
     const char* reason = nullptr;
     if (procedure(decl.kind)) {
-      if (decl.use.calls == 0) reason = "从未被调用";
+      if (decl.use.calls == 0 && !archive_[id].external_call_attempted) reason = "从未被调用";
     } else if (decl.use.references == 0) {
       reason = "未使用";
     } else if (frame_slot(decl.kind) && decl.use.assigned && decl.use.reads == 0) {

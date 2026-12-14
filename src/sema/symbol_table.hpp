@@ -71,6 +71,8 @@ class SymbolTable {
     std::vector<Reference> references;
     // 重复或受损过程头的隐藏恢复符号：作为恢复过程体所有者，不进父查找表、不进 xref、不做 S08 检查。
     bool hidden = false;
+    // 记录该过程是否收到过来自过程体外部（含其内层过程外部）的调用尝试（包括 S06 实参错），用于抑制多余 S08。
+    bool external_call_attempted = false;
   };
 
   struct Scope {
@@ -84,6 +86,7 @@ class SymbolTable {
   SymId declare(NameId name, SymKind kind, SourceRange range, ProvId prov);
   SymId append(Symbol symbol, bool hidden = false);
   SymId find(NameId name, std::size_t depth) const;
+  bool inside_procedure(SymId proc) const noexcept;
   std::string_view spelling(NameId name) const;
   std::string_view suggest(std::string_view name) const;
   Resolution bind(NameId name, RefUse use, SourceRange range, ProvId prov,
