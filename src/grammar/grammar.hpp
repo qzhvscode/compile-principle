@@ -22,10 +22,19 @@
 #include <string_view>
 #include <vector>
 
+#include "pl0/diag.hpp"
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
 
 namespace pl0::grammar {
+
+/// 期待某个终结符时该报哪个语法错误编号。四个引擎共用一份，
+/// 保证同一个缺失报同一个编号（错误编号是契约的一部分）。
+DiagCode expected_token_code(TokenKind kind) noexcept;
+
+/// 期待某个非终结符（表里查不到候选式）时该报哪个语法错误编号。
+/// 与主线严格解析器 src/backend/strict_parser.cpp 保持一致。
+DiagCode expected_nonterm_code(std::uint16_t nonterm) noexcept;
 
 /// 文法符号的三种身份。
 struct Symbol {

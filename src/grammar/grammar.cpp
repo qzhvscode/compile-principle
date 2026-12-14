@@ -24,6 +24,34 @@
 #include <sstream>
 
 namespace pl0::grammar {
+
+DiagCode expected_token_code(TokenKind kind) noexcept {
+  using namespace diag_code;
+  switch (kind) {
+    case TokenKind::Ident: return kExpectedIdentifier;
+    case TokenKind::Integer: return kExpectedInteger;
+    case TokenKind::Semicolon: return kExpectedSemicolon;
+    case TokenKind::RParen: return kExpectedRParen;
+    case TokenKind::LParen: return kExpectedLParen;
+    case TokenKind::KwThen: return kExpectedThen;
+    case TokenKind::KwDo: return kExpectedDo;
+    case TokenKind::KwEnd: return kExpectedEnd;
+    case TokenKind::Assign: return kExpectedAssign;
+    case TokenKind::Eof: return kTrailingToken;
+    default: return kUnexpectedToken;
+  }
+}
+
+DiagCode expected_nonterm_code(std::uint16_t nonterm) noexcept {
+  using namespace diag_code;
+  const auto nt = static_cast<NontermId>(nonterm);
+  if (nt == NontermId::Statement) return kExpectedStatement;
+  if (nt == NontermId::Exp || nt == NontermId::Term || nt == NontermId::Factor)
+    return kExpectedExpression;
+  if (nt == NontermId::RelOp) return kExpectedRelation;
+  return kUnexpectedToken;
+}
+
 namespace {
 
 /// 文法文件里表示空串的几种写法。
