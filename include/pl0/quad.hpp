@@ -16,11 +16,11 @@ enum class QOp : std::uint8_t {
   // 运算：(op, a1, a2, res)
   Add, Sub, Mul, Div, Mod, Neg, Odd,
   Assign,        // (:=, a1, -, res)
-  // 跳转：res 为标号
-  Jmp,           // (j, -, -, L)
-  JEq, JNe, JLt, JLe, JGt, JGe,   // (jrop, a1, a2, L)
-  Jz,            // (jz, a1, -, L)：a1 为 0 则跳（JPC 语义）
-  Label,         // (label, -, -, L)
+  // 跳转：res 为同一 Function.code 的下标，待回填时为 None
+  Jmp,           // (j, -, -, index)
+  JEq, JNe, JLt, JLe, JGt, JGe,   // (jrop, a1, a2, index)
+  Jz,            // (jz, a1, -, index)：a1 为 0 则跳（JPC 语义）
+  Label,         // (label, -, -, label_id)：优化与后端的可选标记
   // 过程
   Param,         // (param, a1, -, -)
   Call,          // (call, proc, argc, -)
@@ -33,14 +33,15 @@ enum class QOp : std::uint8_t {
 };
 
 struct Operand {
-  enum class Kind : std::uint8_t { None, Const, Sym, Temp, Label } kind = Kind::None;
-  std::int64_t value = 0;  ///< Const：值；Sym：SymId；Temp：临时量编号；Label：标号编号
+  enum class Kind : std::uint8_t { None, Const, Sym, Temp, Label, QuadIndex } kind = Kind::None;
+  std::int64_t value = 0;  ///< Const：值；Sym：SymId；Temp：临时量编号；Label：标号编号；QuadIndex：四元式下标
 
   static Operand none() { return {}; }
   static Operand constant(std::int64_t v) { return {Kind::Const, v}; }
   static Operand sym(SymId s) { return {Kind::Sym, static_cast<std::int64_t>(s)}; }
   static Operand temp(std::int64_t t) { return {Kind::Temp, t}; }
   static Operand label(std::int64_t l) { return {Kind::Label, l}; }
+  static Operand quad_index(std::uint32_t index) { return {Kind::QuadIndex, index}; }
 };
 
 struct Quad {

@@ -3,11 +3,13 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
 #include "pl0/prov.hpp"
 #include "pl0/source.hpp"
+#include "pl0/token.hpp"
 
 namespace pl0 {
 
@@ -23,6 +25,26 @@ enum class SymKind : std::uint8_t {
 
 using SymId = std::uint32_t;
 
+inline constexpr SymId kNoSym = std::numeric_limits<SymId>::max();
+inline constexpr NameId kNoName = std::numeric_limits<NameId>::max();
+
+struct Usage {
+  std::uint32_t references = 0;  ///< 成功绑定的读、写、调用引用总数
+  std::uint32_t reads = 0;
+  std::uint32_t calls = 0;
+  bool assigned = false;  ///< 源码赋值或 read 写入，入口置零不计
+};
+
+struct ArrayDimension {
+  std::int32_t lower = 0;
+  std::int32_t upper = 0;
+};
+
+struct ArrayInfo {
+  std::vector<ArrayDimension> dimensions;  ///< 声明顺序，维数由长度给出
+  std::uint32_t element_size = 0;         ///< 以运行栈单元计，0 表示未设置
+};
+
 struct Symbol {
   SymId id = 0;
   std::string name;
@@ -35,6 +57,10 @@ struct Symbol {
   std::vector<SymId> params;            ///< Proc/Func：形参符号
   SourceRange decl{};
   ProvId prov = kNoProv;
+  NameId name_id = kNoName;  ///< 与 Ident 的词法名字编号相同
+  SymId scope = kNoSym;     ///< 声明归属的过程符号；主程序块为 0
+  Usage use{};
+  ArrayInfo array{};       ///< 数组扩展占位
 };
 
 }  // namespace pl0

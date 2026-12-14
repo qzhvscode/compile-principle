@@ -3,6 +3,7 @@
 #include <array>
 #include <string>
 
+#include "pl0/event.hpp"
 #include "pl0/instr.hpp"
 #include "pl0/token.hpp"
 
@@ -20,6 +21,42 @@ std::string_view token_kind_name(TokenKind k) noexcept {
       "(",       ")",       ",",         ";",
   };
   const auto i = static_cast<std::size_t>(k);
+  return i < kNames.size() ? kNames[i] : std::string_view{"?"};
+}
+
+std::string_view action_name(ActionId id) noexcept {
+  using namespace std::string_view_literals;
+  static constexpr std::array kNames = {
+      "?"sv,
+      "@program_begin"sv,
+      "@program_end"sv,
+      "@declare_const"sv,
+      "@declare_var"sv,
+      "@proc_begin"sv,
+      "@declare_param"sv,
+      "@block_ready"sv,
+      "@proc_end"sv,
+      "@assign"sv,
+      "@if_then"sv,
+      "@if_else"sv,
+      "@if_end"sv,
+      "@while_head"sv,
+      "@while_do"sv,
+      "@while_end"sv,
+      "@argument"sv,
+      "@call"sv,
+      "@read"sv,
+      "@write"sv,
+      "@compare"sv,
+      "@test_odd"sv,
+      "@apply_sign"sv,
+      "@additive"sv,
+      "@multiplicative"sv,
+      "@load_name"sv,
+      "@load_integer"sv,
+  };
+  static_assert(kNames.size() == static_cast<std::size_t>(ActionId::Count_));
+  const auto i = static_cast<std::size_t>(id);
   return i < kNames.size() ? kNames[i] : std::string_view{"?"};
 }
 

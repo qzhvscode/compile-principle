@@ -1,0 +1,22 @@
+{
+  "title": "三层嵌套调用与跨层变量",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C02",
+    "C06",
+    "C07",
+    "C11",
+    "C12",
+    "C13",
+    "C14"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "6"
+    }
+  ]
+}
