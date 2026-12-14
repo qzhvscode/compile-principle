@@ -146,7 +146,7 @@ TEST_CASE("按位置讲解：D 后端指令与实际 VM 步，以及注册表补
   const auto prov = result.module->functions.at(0).code.at(2).prov;
   const auto literal = std::ranges::find_if(report.downstream, [&](const DownstreamRecord& entry) {
     const auto& instr = program.code.at(entry.stage == Stage::PCode ? entry.index : 0);
-    return entry.stage == Stage::PCode && entry.quad_prov == prov && entry.line == 11 &&
+    return entry.stage == Stage::PCode && entry.quad_prov == prov && entry.line == 11u &&
            instr.f == Op::LIT && instr.a == 10;
   });
   CHECK(literal != report.downstream.end());
@@ -169,7 +169,7 @@ TEST_CASE("按位置讲解：D 后端指令与实际 VM 步，以及注册表补
   CHECK_EQ(automatic.downstream[0].index, pcode);
   CHECK_EQ(automatic.downstream[1].index, run);
   CHECK_EQ(automatic.downstream[1].quad_prov, prov);
-  CHECK(automatic.downstream[1].line == 11);
+  CHECK(automatic.downstream[1].line == 11u);
   const DownstreamRecord detailed{Stage::PCode, pcode, "LIT 0,10", prov, 11};
   const auto merged = pipeline::explain_at(result, 11, 10, std::span(&detailed, 1));
   CHECK_EQ(merged.downstream.size(), std::size_t{2});
@@ -347,7 +347,7 @@ TEST_CASE("按位置讲解：同文件左闭右开与 EOF，档位和事件录�
   CHECK(!explain_at(inputs, 7, 2, 2).token);
   CHECK(!explain_at(inputs, 8, 2, 3).token);
   CHECK(!explain_at(inputs, 7, 2, 9).token);
-  CHECK(explain_at(inputs, 7, 2, 8).token == 0);
+  CHECK(explain_at(inputs, 7, 2, 8).token == std::size_t{0});
   CHECK_EQ(explain_at(inputs, 7, 2, 8).diags.size(), std::size_t{1});
 
   const ExplainInputs no_tokens{{}, {}, nullptr, nullptr, nullptr, nullptr, {}, {}, {}, diags, {}};
