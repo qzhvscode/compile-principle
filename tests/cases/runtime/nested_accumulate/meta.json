@@ -1,0 +1,17 @@
+{
+  "title": "内层递归过程累加到外层过程的局部量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "65"
+    }
+  ]
+}

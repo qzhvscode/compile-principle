@@ -1,0 +1,23 @@
+program accum;
+var total
+procedure sum(n);
+  var acc
+  procedure add(k);
+  begin
+    if k > 0 then
+    begin
+      acc := acc + k;
+      call add(k - 1)
+    end
+  end
+begin
+  acc := 0;
+  call add(n);
+  total := total + acc
+end
+begin
+  total := 0;
+  call sum(4);
+  call sum(10);
+  write(total)
+end

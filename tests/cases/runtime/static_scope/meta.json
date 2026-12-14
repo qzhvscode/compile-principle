@@ -1,0 +1,17 @@
+{
+  "title": "静态作用域：show 读的是全局 x，不是调用者 caller 的同名局部量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n2"
+    }
+  ]
+}

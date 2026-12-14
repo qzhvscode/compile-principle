@@ -1,0 +1,7 @@
+program exhausted;
+var a, b
+begin
+  write(7);
+  read(a, b);
+  write(a + b)
+end

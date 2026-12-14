@@ -1,0 +1,16 @@
+program frames;
+procedure outer(n);
+  var x
+  procedure inner();
+  begin
+    x := x + 100
+  end
+begin
+  x := n;
+  if n > 0 then call outer(n - 1);
+  call inner;
+  write(x)
+end
+begin
+  call outer(2)
+end

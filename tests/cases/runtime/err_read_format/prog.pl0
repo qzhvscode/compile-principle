@@ -1,0 +1,6 @@
+program badinput;
+var a, b
+begin
+  read(a, b);
+  write(a + b)
+end

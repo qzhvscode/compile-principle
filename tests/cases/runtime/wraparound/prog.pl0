@@ -1,0 +1,9 @@
+program wrap;
+var x
+begin
+  x := 2147483647;
+  write(x + 1, x * 2, x * x);
+  x := -2147483647 - 1;
+  write(x - 1, -x, x * (-1), x + x);
+  write(65536 * 65536, 46341 * 46341)
+end

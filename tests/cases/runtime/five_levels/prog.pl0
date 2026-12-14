@@ -1,0 +1,37 @@
+program deep;
+var a
+procedure l1();
+  var b
+  procedure l2();
+    var c
+    procedure l3();
+      var d
+      procedure l4();
+      begin
+        a := a + 1;
+        b := b + 10;
+        c := c + 100;
+        d := d + 1000;
+        write(a + b + c + d)
+      end
+    begin
+      d := 5000;
+      call l4;
+      call l4;
+      write(d)
+    end
+  begin
+    c := 300;
+    call l3;
+    write(c)
+  end
+begin
+  b := 20;
+  call l2;
+  write(b)
+end
+begin
+  a := 1;
+  call l1;
+  write(a)
+end

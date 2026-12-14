@@ -1,0 +1,18 @@
+program scope;
+var x
+procedure show();
+begin
+  write(x)
+end;
+procedure caller();
+  var x
+begin
+  x := 99;
+  call show
+end
+begin
+  x := 1;
+  call caller;
+  x := 2;
+  call show
+end

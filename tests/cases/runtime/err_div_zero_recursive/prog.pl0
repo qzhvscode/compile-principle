@@ -1,0 +1,11 @@
+program divdeep;
+var r
+procedure f(n);
+begin
+  if n = 0 then r := 10 / n else call f(n - 1)
+end
+begin
+  write(1);
+  call f(3);
+  write(2)
+end

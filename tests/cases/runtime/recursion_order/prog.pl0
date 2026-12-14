@@ -1,0 +1,13 @@
+program updown;
+procedure p(n);
+begin
+  if n > 0 then
+  begin
+    write(n);
+    call p(n - 1);
+    write(-n)
+  end
+end
+begin
+  call p(3)
+end

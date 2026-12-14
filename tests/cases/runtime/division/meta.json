@@ -1,0 +1,16 @@
+{
+  "title": "除法向零截断、用除法求余、INT_MIN / -1 回绕",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "3\n-3\n-3\n3\n0\n0\n-1\n1\n-2147483648\n-1073741824\n1"
+    }
+  ]
+}

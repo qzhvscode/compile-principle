@@ -1,0 +1,18 @@
+program zeroed;
+var i, g
+procedure p(n);
+  var c, d
+begin
+  c := c + n;
+  d := d + 1;
+  write(c, d)
+end
+begin
+  write(g);
+  i := 1;
+  while i <= 3 do
+  begin
+    call p(i * 10);
+    i := i + 1
+  end
+end

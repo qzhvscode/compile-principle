@@ -1,0 +1,18 @@
+{
+  "title": "1000 层递归累加",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21",
+    "C19"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "500500"
+    }
+  ]
+}

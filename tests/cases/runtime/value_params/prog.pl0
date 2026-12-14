@@ -1,0 +1,18 @@
+program values;
+var a, b
+procedure swap(x, y);
+  var t
+begin
+  t := x;
+  x := y;
+  y := t;
+  write(x, y)
+end
+begin
+  a := 1;
+  b := 2;
+  call swap(a, b);
+  write(a, b);
+  call swap(a + b, a - b);
+  write(a, b)
+end

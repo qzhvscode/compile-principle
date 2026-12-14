@@ -1,0 +1,12 @@
+program shadow;
+var x
+procedure p(x);
+begin
+  x := x + 1;
+  write(x)
+end
+begin
+  x := 10;
+  call p(x * 2);
+  write(x)
+end

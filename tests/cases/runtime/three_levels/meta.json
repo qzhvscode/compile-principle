@@ -1,0 +1,18 @@
+{
+  "title": "三层嵌套过程跨层读写外层的形参、局部量和全局量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21",
+    "C19"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n17\n105\n3\n37\n305\n305\n37\n3"
+    }
+  ]
+}

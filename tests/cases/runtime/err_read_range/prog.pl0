@@ -1,0 +1,6 @@
+program toobig;
+var a
+begin
+  read(a);
+  write(a)
+end

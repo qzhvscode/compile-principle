@@ -1,0 +1,16 @@
+program many;
+var r
+procedure f(a, b, c, d, e);
+begin
+  r := a * 10000 + b * 1000 + c * 100 + d * 10 + e
+end;
+procedure g(a, b);
+begin
+  call f(b, a, a + b, b - a, a * b)
+end
+begin
+  call f(1, 2, 3, 4, 5);
+  write(r);
+  call g(2, 3);
+  write(r)
+end

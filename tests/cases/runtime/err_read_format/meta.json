@@ -1,0 +1,20 @@
+{
+  "title": "输入不是整数是运行时错误",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C08",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "runs": [
+    {
+      "input": "12 x",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}

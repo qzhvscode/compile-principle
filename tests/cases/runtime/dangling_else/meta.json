@@ -1,0 +1,28 @@
+{
+  "title": "悬空 else 与最近的 then 结合",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "1 1",
+      "output": "1\n9"
+    },
+    {
+      "input": "1 0",
+      "output": "2\n9"
+    },
+    {
+      "input": "0 1",
+      "output": "9"
+    },
+    {
+      "input": "0 0",
+      "output": "9"
+    }
+  ]
+}

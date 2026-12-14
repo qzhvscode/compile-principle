@@ -1,0 +1,17 @@
+{
+  "title": "递归前后各输出一次：先序 3 2 1，后序 -1 -2 -3",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "3\n2\n1\n-1\n-2\n-3"
+    }
+  ]
+}
