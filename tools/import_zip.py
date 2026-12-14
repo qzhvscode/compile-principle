@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把组员发来的压缩包导入仓库，并以**组员本人**为作者提交。
 
-用于没有 GitHub 账号、由他人代为推送的组员（目前是 A 刘有康，由 B 钱梓恒代推）。
+这是可选的压缩包导入和代推工具。A 刘有康可使用 GitHub 账号 lyk060312 直接提交 PR。
 git 会同时记录“作者”（写代码的人）和“提交者”（代推的人），提交历史仍是真实的分工证据。
 
 用法（在仓库根目录执行）：
@@ -34,9 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # 邮箱用 .invalid 保留域名，只作作者标识；组员有真实邮箱时用 --email 覆盖或改这里。
 ROLES = {
     "A": ("刘有康", "liuyoukang@pl0-lens.invalid",
-          ["src/lex", "src/grammar", "src/parse", "grammar", "web", "vscode"], "a"),
+          ["src/lex", "src/grammar", "src/parse", "grammar", "vscode"], "a"),
     "B": ("钱梓恒", "", ["src/sema", "src/ir", "src/explain", "src/quiz"], "b"),
-    "C": ("刘通良", "", ["src/opt", "src/ssa", "src/egraph", "oracle"], "c"),
+    "C": ("刘通良", "", ["src/opt", "src/ssa", "src/egraph", "oracle", "web"], "c"),
     "D": ("金正扬", "", ["src/backend", "src/vm", "src/wasm", "src/llvm", "src/driver", "dap"], "d"),
 }
 
