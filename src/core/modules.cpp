@@ -26,7 +26,7 @@ constexpr std::array kModules = {
     ModuleInfo{"src/llvm",      "D",    "LLVM IR 后端",              "M4", S::InProgress},
     ModuleInfo{"src/cminus",    "A+B",  "C− 前端",                   "M4", S::Planned},
     ModuleInfo{"src/driver",    "D",    "pl0 命令行",                "M1", S::InProgress},
-    ModuleInfo{"oracle",        "C",    "Python 参考解释器与验证",   "M1", S::Planned},
+    ModuleInfo{"oracle",        "C",    "Python 参考解释器与验证",   "M1", S::InProgress},
     ModuleInfo{"lsp",           "A+B",  "语言服务器",                "M5", S::Planned},
     ModuleInfo{"dap",           "D",    "调试适配器",                "M5", S::InProgress},
     ModuleInfo{"vscode",        "A",    "VS Code 插件",              "M5", S::Planned},
