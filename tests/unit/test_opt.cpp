@@ -14,6 +14,7 @@
 #include "../../src/opt/passes.hpp"
 #include "../../src/vm/vm.hpp"
 #include "check.hpp"
+#include "opt_fixture.hpp"
 #include "pl0/opt.hpp"
 
 namespace {
@@ -21,66 +22,7 @@ using namespace pl0;
 using namespace pl0::opt;
 using V = Operand;
 
-Symbol make_symbol(SymId id, std::string name, SymKind kind, int level, int offset, SymId scope) {
-  Symbol s;
-  s.id = id;
-  s.name = std::move(name);
-  s.kind = kind;
-  s.level = level;
-  s.offset = offset;
-  s.scope = scope;
-  return s;
-}
-Symbol main_symbol(std::string name) {
-  return make_symbol(0, std::move(name), SymKind::Proc, -1, 0, kNoSym);
-}
-Symbol variable(SymId id, std::string name, int level, int offset, SymId scope = 0) {
-  return make_symbol(id, std::move(name), SymKind::Var, level, offset, scope);
-}
-Symbol procedure(SymId id, std::string name, int level, SymId scope = 0) {
-  return make_symbol(id, std::move(name), SymKind::Proc, level, 0, scope);
-}
-
-std::vector<int> run(const Module& m, const std::string& input = {}) {
-  const auto program = backend::compile_module(m);
-  std::istringstream in(input);
-  backend::VM machine(program, in);
-  while (!machine.halted()) machine.step();
-  return machine.output;
-}
-
-Module optimized(Module m, int level, std::vector<Remark>* remarks = nullptr) {
-  optimize(m, level, remarks);
-  return m;
-}
-
-std::string listing(const Module& m, std::size_t fn = 0) {
-  std::string out;
-  for (const Quad& q : m.functions.at(fn).code) {
-    if (!out.empty()) out += "; ";
-    out += quad_text(m, q);
-  }
-  return out;
-}
-
-bool has_remark(const std::vector<Remark>& remarks, RemarkKind kind, std::string_view pass,
-                std::string_view text) {
-  for (const Remark& r : remarks)
-    if (r.kind == kind && r.pass == pass && r.message.find(text) != std::string::npos) return true;
-  return false;
-}
-
-/// 三个优化级别的输出都等于 expected。
-void check_all_levels(const Module& m, const std::string& input, const std::vector<int>& expected) {
-  for (int level : {0, 1, 2}) {
-    const auto output = run(optimized(m, level), input);
-    if (output != expected) {
-      std::ostringstream what;
-      what << "-O" << level << " 输入 \"" << input << "\" 的输出与期望不符";
-      ::check::fail(__FILE__, __LINE__, what.str());
-    }
-  }
-}
+using namespace opt_fixture;
 
 // ---------- 四个 M0 手算样例（tests/cases/m0/*/expected-quads.md） ----------
 
@@ -535,9 +477,12 @@ TEST_CASE("优化：四个 M0 手算样例在 -O0/-O1/-O2 下输出一致") {
 
 TEST_CASE("优化：pass 管理器——级别、pass 表、备注文本") {
   const auto all = passes();
-  CHECK_EQ(all.size(), std::size_t{3});
+  CHECK_EQ(all.size(), std::size_t{4});
   CHECK_EQ(all[0].name, std::string_view("local"));
   CHECK_EQ(all[1].level, 2);
+  CHECK_EQ(all[2].name, std::string_view("licm"));
+  CHECK_EQ(all[2].level, 2);
+  CHECK_EQ(all[3].name, std::string_view("dce"));
   Module m = arithmetic_sample();
   const Stats none = optimize(m, 0);
   CHECK_EQ(none.rounds, 0);

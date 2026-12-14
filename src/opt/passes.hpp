@@ -16,6 +16,8 @@ bool run_local(Module& m, std::vector<Remark>& remarks);
 bool run_branch(Module& m, std::vector<Remark>& remarks);
 /// dce：删除不可达代码；按活跃变量删除无用赋值。
 bool run_dce(Module& m, std::vector<Remark>& remarks);
+/// licm：循环不变运算外提（代码外提三个条件，见 licm.cpp）。
+bool run_licm(Module& m, std::vector<Remark>& remarks);
 
 /// 删除 Nop，并把指向被删位置的跳转改指其后第一条保留的四元式。返回是否删除了四元式。
 bool compact(Function& f);
@@ -23,6 +25,9 @@ bool compact(Function& f);
 /// 对一个函数逐个基本块做 local 优化（不压缩），返回每个块构造出的 DAG。
 std::vector<Dag> optimize_blocks(const Module& m, Function& f, std::vector<Remark>& remarks,
                                  bool& changed);
+
+/// 第 index 个函数的程序流图、必经结点和自然循环（报告、调试用）。
+std::string dump_loop_analysis(const Module& m, std::size_t index);
 
 /// 在 Module 的副本上对第 index 个函数跑 local，输出每个基本块的 DAG（报告、调试用）。
 std::string dump_dags(const Module& m, std::size_t index);

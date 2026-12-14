@@ -51,7 +51,7 @@ struct Stats {
 /// 按优化级别运行 pass：
 ///   0 不优化；
 ///   1 基本块内 DAG 优化 + 删除不可达代码和无用赋值，跑一轮；
-///   2 再加常量条件跳转化简，反复运行直到没有改动（最多 8 轮）。
+///   2 再加常量条件跳转化简和循环不变运算外提，反复运行直到没有改动（最多 8 轮）。
 /// remarks 为空指针时不收集备注。级别不是 0、1、2 时抛 std::invalid_argument。
 Stats optimize(Module& module, int level, std::vector<Remark>* remarks = nullptr);
 
