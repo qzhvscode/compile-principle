@@ -5,6 +5,16 @@ add_executable(pl0_unit ${PL0_UNIT_SOURCES})
 target_link_libraries(pl0_unit PRIVATE pl0core)
 add_test(NAME unit COMMAND pl0_unit)
 
+# ---------- A 前端：随机程序对拍与变异抽样 ----------
+# 大规模跑（1 万程序对拍、10 万变体）由 `pl0 fuzz check/mutate` 手动或定时任务执行，
+# 这里只放抽样，保证 CI 每次都能发现「四引擎不一致 / 前端在噪声输入下崩溃」的回归。
+add_test(NAME fuzz.random
+         COMMAND $<TARGET_FILE:pl0> fuzz check --count=300 --seed=1
+         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+add_test(NAME fuzz.mutate
+         COMMAND $<TARGET_FILE:pl0> fuzz mutate tests/cases/m0/arithmetic/prog.pl0 --rounds=3000 --seed=1
+         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+
 # ---------- 用例测试（合规 / 回归 / 运行时 / 错误） ----------
 # 由 tests/run_cases.py 驱动：编译并运行 tests/cases/**/meta.json 描述的每个用例。
 find_package(Python3 COMPONENTS Interpreter)
