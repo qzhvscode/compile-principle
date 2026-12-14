@@ -49,7 +49,7 @@ struct Symbol {
   SymId id = 0;
   std::string name;
   SymKind kind = SymKind::Var;
-  std::int32_t level = 0;    ///< 声明所在层（主程序 = 0）
+  std::int32_t level = 0;    ///< 声明所在层：在主程序块中声明为 0；主程序合成符号为 -1
   std::int32_t offset = 0;   ///< Var/Param：相对本帧基址 B 的偏移（从 3 起）
   std::int64_t value = 0;    ///< Const：常量值
   std::int32_t entry = -1;   ///< Proc/Func：独立入口标记，机器地址由后端分配

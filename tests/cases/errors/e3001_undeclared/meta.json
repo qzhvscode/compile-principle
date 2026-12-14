@@ -1,0 +1,13 @@
+{
+  "title": "E3001 使用未声明名字",
+  "owner": "B",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C08"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    3001
+  ]
+}

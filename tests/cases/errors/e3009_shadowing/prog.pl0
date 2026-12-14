@@ -1,0 +1,6 @@
+program demo;
+var x
+procedure p();
+  var x
+  begin x := 1; write(x) end
+begin x := 2; call p; write(x) end

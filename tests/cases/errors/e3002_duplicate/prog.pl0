@@ -1,0 +1,5 @@
+program demo;
+procedure p(x);
+  var x
+  begin write(x) end
+begin call p(1) end

@@ -1,0 +1,3 @@
+program demo;
+var n
+begin n := 1; write(n); call n end
