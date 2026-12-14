@@ -1,0 +1,15 @@
+{
+  "title": "连续非法字符合并且继续扫描",
+  "owner": "A",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C03",
+    "C08",
+    "C09"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    1001
+  ]
+}

@@ -1,0 +1,3 @@
+program demo;
+var x
+begin x : 1; write(2) end

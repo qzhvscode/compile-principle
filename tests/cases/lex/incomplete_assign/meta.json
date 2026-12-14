@@ -1,0 +1,15 @@
+{
+  "title": "孤立冒号后恢复",
+  "owner": "A",
+  "milestone": "M2",
+  "status": "todo",
+  "compliance": [
+    "C03",
+    "C08",
+    "C09"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    1002
+  ]
+}

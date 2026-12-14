@@ -9,7 +9,7 @@ using S = ModuleStatus;
 constexpr std::array kModules = {
     // dir               role  title                          milestone  status
     ModuleInfo{"include/pl0",   "全组", "公共契约（数据结构）",      "M0", S::InProgress},
-    ModuleInfo{"src/lex",       "A",    "词法分析",                  "M1", S::Planned},
+    ModuleInfo{"src/lex",       "A",    "词法分析",                  "M1", S::InProgress},
     ModuleInfo{"src/grammar",   "A",    "文法工具（FIRST/FOLLOW/表）", "M3", S::Planned},
     ModuleInfo{"src/parse",     "A",    "语法分析（四引擎）",        "M1", S::Planned},
     ModuleInfo{"src/sema",      "B",    "语义分析与符号表",          "M1", S::Planned},
