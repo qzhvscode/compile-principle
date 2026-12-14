@@ -1,0 +1,95 @@
+#include "pipeline.hpp"
+
+#include <unordered_map>
+#include <utility>
+
+#include "../ir/translator.hpp"
+#include "../lex/lexer.hpp"
+#include "../lex/name_table.hpp"
+
+namespace pl0::pipeline {
+namespace {
+
+class LexerTokenStream final : public TokenStream {
+ public:
+  LexerTokenStream(std::string_view source, NameTable& names, DiagSink& diags,
+                   std::uint32_t file, explain::ProvRegistry& registry)
+      : lexer_(source, names, diags, file), registry_(registry) {}
+
+  Token next() override {
+    if (eof_) return *eof_;
+    auto token = lexer_.next();
+    token.prov = registry_.add(Stage::Token, token.range);
+    indices_.emplace(token.prov, indices_.size());
+    if (token.kind == TokenKind::Eof) eof_ = token;
+    return token;
+  }
+
+  std::optional<std::size_t> index(const Token& token) const {
+    const auto it = indices_.find(token.prov);
+    if (it == indices_.end()) return std::nullopt;
+    return it->second;
+  }
+
+ private:
+  Lexer lexer_;
+  explain::ProvRegistry& registry_;
+  std::unordered_map<ProvId, std::size_t> indices_;
+  std::optional<Token> eof_;
+};
+
+class CollectedDiags final : public DiagSink {
+ public:
+  explicit CollectedDiags(std::vector<Diag>& diags) : diags_(diags) {}
+  void report(Diag diag) override { diags_.push_back(std::move(diag)); }
+
+ private:
+  std::vector<Diag>& diags_;
+};
+
+}  // namespace
+
+CompileResult compile_source(std::string_view source, ParserEngine& parser,
+                             const CompileOptions& options) {
+  CompileResult result;
+  result.profile = options.profile;
+  NameTable names;
+  CollectedDiags diags(result.diags);
+  ir::Translator translator(names, diags, result.registry);
+  LexerTokenStream tokens(source, names, translator.diagnostics(), options.file, result.registry);
+
+  EventSink* sink = &translator;
+  std::optional<explain::EventRecorder> recorder;
+  if (options.record_events) {
+    recorder.emplace(sink, [&tokens](const Token& token) { return tokens.index(token); });
+    sink = &*recorder;
+  }
+  std::optional<explain::EventValidator> validator;
+  std::optional<explain::TeeEventSink> validated;
+  if (options.validate_events) {
+    validator.emplace(source, explain::EventValidationOptions{true, options.file});
+    validated.emplace(*validator, *sink);
+    sink = &*validated;
+  }
+
+  parser.parse(tokens, *sink, translator.diagnostics());
+  auto translation = translator.finish();
+  result.executable = translation.executable;
+  result.module = std::move(translation.module);
+  result.sources = translator.sources();
+  result.ledger = translator.ledger();
+  result.symbols = translator.symbols().symbols();
+  result.xref = translator.symbols().xref();
+  result.hidden.reserve(result.symbols.size());
+  for (const auto& symbol : result.symbols) {
+    result.hidden.push_back(translator.symbols().hidden(symbol.id));
+  }
+  if (recorder) {
+    result.events_text = recorder->text();
+    result.recorded_events = recorder->events();
+  }
+  if (validator) result.violations = validator->finish();
+  return result;
+}
+
+}  // namespace pl0::pipeline

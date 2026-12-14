@@ -148,6 +148,10 @@ const Symbol& SymbolTable::symbol(SymId id) const {
   return archive_.at(id).symbol;
 }
 
+bool SymbolTable::hidden(SymId id) const {
+  return archive_.at(id).hidden;
+}
+
 std::vector<Symbol> SymbolTable::symbols() const {
   std::vector<Symbol> result;
   result.reserve(archive_.size());

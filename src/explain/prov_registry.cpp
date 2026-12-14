@@ -2,11 +2,11 @@
 
 #include <algorithm>
 #include <limits>
-#include <locale>
-#include <sstream>
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+
+#include "json_text.hpp"
 
 namespace pl0::explain {
 
@@ -92,36 +92,15 @@ std::string_view stage_name(Stage stage) {
   throw std::logic_error("未知溯源阶段");
 }
 
-namespace {
-
-void write_pos(std::ostream& out, SourcePos pos) {
-  out << "{\"line\":" << pos.line << ",\"col\":" << pos.col << ",\"offset\":" << pos.offset << '}';
-}
-
-void write_range(std::ostream& out, const std::optional<SourceRange>& range) {
-  if (!range) {
-    out << "null";
-    return;
-  }
-  out << "{\"file\":" << range->file << ",\"begin\":";
-  write_pos(out, range->begin);
-  out << ",\"end\":";
-  write_pos(out, range->end);
-  out << '}';
-}
-
-}  // namespace
-
 // 契约 §10：输出 prov 数组值，字段和记录顺序固定。
 std::string prov_json(const ProvRegistry& registry) {
-  std::ostringstream out;
-  out.imbue(std::locale::classic());
+  auto out = json_text::stream();
   out << '[';
   for (const auto& record : registry.records()) {
     if (record.id != 1) out << ',';
     out << "{\"id\":" << record.id << ",\"stage\":\"" << stage_name(record.stage)
         << "\",\"range\":";
-    write_range(out, record.range);
+    json_text::write_range(out, record.range);
     out << ",\"parents\":[";
     for (std::size_t i = 0; i < record.parents.size(); ++i) {
       if (i != 0) out << ',';

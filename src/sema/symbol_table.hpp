@@ -62,6 +62,8 @@ class SymbolTable {
 
   /// 取单项时按 SymId 索引，引用可能在后续声明时失效。
   const Symbol& symbol(SymId id) const;
+  /// 与 symbol() 一样，未知 SymId 抛出 std::out_of_range。
+  bool hidden(SymId id) const;
   std::vector<Symbol> symbols() const;
   std::vector<XrefEntry> xref() const;
 
