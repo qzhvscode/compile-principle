@@ -135,6 +135,12 @@ class ParserEngine {
 
 在 C/D 登记各自阶段之前，P-code 指令可直接沿用四元式编号。翻译器交给后端的 `sources` 视图仍是 `ProvId → SourceRange`，只包含本翻译器发出的四元式与回填锚点。
 
+现阶段由 D 的 driver 从 `backend::Program` 构造 `DownstreamRecord` 传入 `pipeline::explain_at`。P-code 项使用指令下标、反汇编文本、`instr.prov` 和已知的 `instr.line`。开启 VM 历史时可追加 Run 项，填步号、`pc=... 指令` 文本及该指令的 `prov`。指令下标和运行步号各自在同一报告内唯一。
+
+下一阶段建议给 D 的 `compile_module(..., ProvRegistry*)` 增加可选注册表参数，以四元式 `prov` 为父节点、以 `source_of` 回溯的区间登记 PCode 节点。Run 节点可关联 PCode。按位置讲解通过溯源图自动纳入这两类节点，直接传入的同阶段同编号明细优先。指令沿用四元式编号的兼容约定保留至 D 完成切换。
+
+CLI 草案为 `pl0 explain --at L:C [--json] [--profile=advanced] file.pl0` 和 `pl0 explain E3001`。前者由 driver 打开事件录制，A 的 LSP 悬停复用同一个 `pipeline::explain_at` API。JSON 见[讲解视图](schema.md#explain)。
+
 ## §8 指令与调用约定（编号已按大纲锁定）
 
 **指令**：`LIT OPR LOD STO CAL INT JMP JPC RED WRT` 十条，顺序与大纲一致；`LDA LDI STI` 为扩展指令，仅在 `--ext=array,ref` 时出现，反汇编标注“[扩展]”。
@@ -177,11 +183,11 @@ CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 | 角色 | `basic` | `advanced` |
 |---|---|---|
 | A | 严格文法，关闭扩展 | 允许扩展，扩展组合与引擎适用范围待定 |
-| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图，录制事件时提供 `parse_tree` 与 `ast` | 共有视图不变，并行验证自底向上翻译，开放 `backpatch_bottom_up`、`reductions`，录制事件时另提供 `annotated_tree` 与 `attribute_graph` |
+| B | 自上而下生成未优化的 `Module`，提供 `events`、`symtab`、`xref`、`quad`、`backpatch`、`prov` 及三种课件 IR 视图，录制事件时提供 `parse_tree` 与 `ast`，两档可用 `explain <CODE>` | 共有视图不变，并行验证自底向上翻译，开放 `backpatch_bottom_up`、`reductions`，录制事件时另提供 `annotated_tree`、`attribute_graph` 和 `explain --at` |
 | C | 关闭优化 | 允许优化，默认 pass 与工作台展示待定 |
 | D | 接收未优化的 `Module`，按课程要求生成与运行 P-code | 允许接入优化产物，后端与运行开关待定 |
 
-P5 两档仍共用严格词法与主翻译路径。共有视图的值逐字节相同，`advanced` 仅多出自底向上回填和归约专属视图。JSON 外层 `profile` 报告所选档位。
+两档共用严格词法与主翻译路径。共有视图的值逐字节相同，`advanced` 增加上表中的专属视图。JSON 外层 `profile` 报告所选档位。
 
 ---
 
