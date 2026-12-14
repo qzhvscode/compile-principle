@@ -6,12 +6,14 @@
 #include <string_view>
 #include <vector>
 
+#include "backend_commands.hpp"
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace {
@@ -22,28 +24,29 @@ struct Command {
   std::string_view summary;
   std::string_view owner;
   std::string_view milestone;
-  int (*handler)(const std::vector<std::string>& args);  // nullptr = 尚未实现
+  int (*handler)(std::string_view command, const std::vector<std::string>& args);  // nullptr = 尚未实现
 };
 
-int cmd_help(const std::vector<std::string>& args);
-int cmd_version(const std::vector<std::string>& args);
-int cmd_doctor(const std::vector<std::string>& args);
+int cmd_help(std::string_view, const std::vector<std::string>& args);
+int cmd_version(std::string_view, const std::vector<std::string>& args);
+int cmd_doctor(std::string_view, const std::vector<std::string>& args);
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--parser=rd|ll1|slr|op] [--compat] [--ext=...]",
-                "编译并在假想机上运行（编译无错时自动执行）", "D", "M1", nullptr},
-    {"build",   "pl0 build <file> --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", nullptr},
-    {"exec",    "pl0 exec <file.pcode>", "直接执行 P-code 文件", "D", "M2", nullptr},
+                "编译并在假想机上运行（编译无错时自动执行）", "D", "M1", run_backend_command},
+    {"build",   "pl0 build <file> --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", run_backend_command},
+    {"exec",    "pl0 exec <file.pcode>", "直接执行 P-code 文件", "D", "M2", run_backend_command},
     {"dump",    "pl0 dump <file> --what=tokens,events,symtab,xref,quad,backpatch,cfg,dag,pcode,...",
-                "转储各阶段产物（文本或 --json）", "全组", "M1", nullptr},
-    {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", nullptr},
+                "转储各阶段产物（文本或 --json）", "全组", "M1", run_backend_command},
+    {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
     {"fmt",     "pl0 fmt <file>", "格式化源程序", "A", "M5", nullptr},
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
     {"explain", "pl0 explain <file> --at 行:列 | pl0 explain E2003", "全链路溯源 / 错误编号说明", "B", "M4", nullptr},
     {"quiz",    "pl0 quiz <file> --topic lex|parse|backpatch|frame|opt", "答辩自测出题与判题", "B", "M4", nullptr},
     {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", nullptr},
-    {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", nullptr},
-    {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", nullptr},
+    {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", run_backend_command},
+    {"session", "pl0 session <file> [--input=3]", "调试适配器 JSON 会话", "D", "M5", run_backend_command},
+    {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", run_backend_command},
     {"test",    "pl0 test", "运行内置用例", "C", "M2", nullptr},
     {"doctor",  "pl0 doctor", "检查运行环境并列出各模块进度", "D", "M0", cmd_doctor},
     {"version", "pl0 version", "显示版本", "D", "M0", cmd_version},
@@ -57,7 +60,7 @@ const Command* find_command(std::string_view name) {
   return nullptr;
 }
 
-int cmd_help(const std::vector<std::string>& args) {
+int cmd_help(std::string_view, const std::vector<std::string>& args) {
   if (!args.empty()) {
     if (const Command* c = find_command(args[0])) {
       std::cout << c->usage << "\n  " << c->summary << "\n  负责人 " << c->owner
@@ -78,12 +81,12 @@ int cmd_help(const std::vector<std::string>& args) {
   return 0;
 }
 
-int cmd_version(const std::vector<std::string>&) {
+int cmd_version(std::string_view, const std::vector<std::string>&) {
   std::cout << "pl0 " << pl0::kVersion << "\n";
   return 0;
 }
 
-int cmd_doctor(const std::vector<std::string>&) {
+int cmd_doctor(std::string_view, const std::vector<std::string>&) {
   std::cout << "PL/0 Lens " << pl0::kVersion << "\n";
 #if defined(__clang__)
   std::cout << "编译器：Clang " << __clang_major__ << "." << __clang_minor__ << "\n";
@@ -106,10 +109,30 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
   SetConsoleOutputCP(CP_UTF8);
   SetConsoleCP(CP_UTF8);
-#endif
+  // Windows 把启动参数保存在 UTF-16 命令行中，目录名可能含中文。
+  (void)argc;
+  (void)argv;
+  int count = 0;
+  auto wide = CommandLineToArgvW(GetCommandLineW(), &count);
+  if (!wide) return 1;
+  std::vector<std::string> args;
+  for (int i = 1; i < count; ++i) {
+    int bytes = WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, nullptr, 0, nullptr, nullptr);
+    if (bytes == 0) {
+      LocalFree(wide);
+      return 1;
+    }
+    std::string value(static_cast<std::size_t>(bytes), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, value.data(), bytes, nullptr, nullptr);
+    value.pop_back();
+    args.push_back(value);
+  }
+  LocalFree(wide);
+#else
   std::vector<std::string> args(argv + 1, argv + argc);
-  if (args.empty() || args[0] == "-h" || args[0] == "--help") return cmd_help({});
-  if (args[0] == "--version" || args[0] == "-V") return cmd_version({});
+#endif
+  if (args.empty() || args[0] == "-h" || args[0] == "--help") return cmd_help("help", {});
+  if (args[0] == "--version" || args[0] == "-V") return cmd_version("version", {});
 
   const Command* cmd = find_command(args[0]);
   if (cmd == nullptr) {
@@ -122,5 +145,5 @@ int main(int argc, char** argv) {
               << cmd->milestone << "）。\n";
     return 2;
   }
-  return cmd->handler(args);
+  return cmd->handler(cmd->name, args);
 }

@@ -1,0 +1,27 @@
+; ID 源码行 操作 参数1 参数2 结果
+proc fact demo
+param k
+100 6 j<= k 1 102
+101 6 j - - 104
+102 6 := 1 - r
+103 6 j - - 109
+104 7 - k 1 %t1
+105 7 param %t1 - -
+106 7 call fact 1 -
+107 7 * r k %t2
+108 7 := %t2 - r
+109 8 ret - - -
+end
+proc demo -
+local n
+local r
+110 10 read - - n
+111 11 j> n 10 113
+112 11 j - - 115
+113 11 write 0 - -
+114 11 j - - 118
+115 11 param n - -
+116 11 call fact 1 -
+117 11 write r - -
+118 12 ret - - -
+end

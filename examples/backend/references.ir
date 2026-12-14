@@ -1,0 +1,27 @@
+proc inc main
+param pointer
+1 2 loadind pointer - %old
+2 2 + %old 1 %new
+3 2 storeind pointer %new -
+4 3 ret - - -
+end
+proc twice main
+param value
+5 5 * value 2 %product
+6 5 retval %product - -
+7 6 ret - - -
+end
+proc main -
+local x
+local a 3
+8 8 := 9 - x
+9 9 addr x - %px
+10 9 param %px - -
+11 9 call inc 1 -
+12 10 param x - -
+13 10 call twice 1 %result
+14 11 storeidx a 2 %result
+15 12 loadidx a 2 %readback
+16 12 write %readback - -
+17 13 ret - - -
+end

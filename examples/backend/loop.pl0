@@ -1,0 +1,8 @@
+program sum;
+var i, s
+begin
+  read(i);
+  s := 0;
+  while i > 0 do begin s := s + i; i := i - 1 end;
+  write(s)
+end

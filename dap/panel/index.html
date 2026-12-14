@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PL/0 活动记录与运行剖析</title>
+<link rel="stylesheet" href="panel.css">
+<main>
+<header><div><p>PL/0 LENS</p><h1>活动记录与运行剖析</h1></div><label class="load">载入运行记录<input id="file" type="file" accept=".json"></label></header>
+<div class="controls">
+<button id="back">后退</button><button id="next">前进</button><button id="play">播放</button><input aria-label="运行步数" type="range" id="step" min="0" value="0"><output id="counter"></output>
+</div>
+<div class="meta"><strong id="filename"></strong><span id="registers"></span></div>
+<section class="triple">
+<article><h2>源程序</h2><ol id="source" aria-label="源程序"></ol></article>
+<article><h2>四元式</h2><ol id="quad" aria-label="四元式"></ol></article>
+<article><h2>P-code</h2><ol id="code" aria-label="P-code"></ol></article>
+</section>
+<section class="double">
+<article><h2>活动记录</h2><p class="key">SL ━ 静态链　DL ┄ 动态链</p><div id="frames"></div></article>
+<article><h2>执行剖析</h2><p class="key">截至当前步，色块宽度表示调用路径累计执行的指令数。</p><div id="flame"></div><h3>栈使用量与输出</h3><canvas id="chart" width="640" height="85" aria-label="各步占用的栈单元数"></canvas><div id="stats"></div><pre id="output"></pre></article>
+</section>
+<article id="compare" hidden><h2>同一输入的优化前后对照</h2><table><thead><tr><th>编译设置</th><th>P-code 条数</th><th>执行指令数</th><th>最大栈单元数</th><th>输出</th></tr></thead><tbody></tbody></table></article>
+<p role="alert" id="message"></p>
+</main>
+<script src="sample.js"></script><script src="panel.js"></script>
+</html>
