@@ -20,7 +20,7 @@
 | 引擎 | 文件 | 状态 |
 |---|---|---|
 | ① 递归下降 | `recursive_descent.cpp` | ✅ 已接上主线（PR：a/rd-parser） |
-| ② 表驱动 LL(1) | — | ⬜ 下一步（a/grammar-tools 一并做） |
+| ② 表驱动 LL(1) | `ll1_parser.cpp` | ✅ 已接上主线（本分支，与①对拍逐条相同） |
 | ③ SLR(1) | — | ⬜ 待做（a/engines-ll1-slr-opg） |
 | ④ 算符优先 | — | ⬜ 待做（a/engines-ll1-slr-opg） |
 
@@ -53,4 +53,30 @@ auto result = pipeline::compile_source(source, parser, {.record_events = true});
 - `EventValidator` **零违规**；
 - 四元式与 `expected-quads.md` 一致，送 D 的 VM 运行输出正确；
 - 与主线表驱动严格解析器的事件流**逐条相同**（对拍第一对）。
+
+### ② 表驱动 LL(1)（已交付）
+
+`LL1Parser` 同样实现 `pl0::ParserEngine`，但与引擎①是**两份独立实现**：
+
+- 引擎①手写「一个非终结符一个函数」，候选式选择是手写的 `if (lookahead == 'if') …`；
+- 引擎②用 `src/grammar/` 的 FIRST/SELECT 算出的预测分析表，`M[A][a]` 查表选候选式，
+  统一的显式栈推进。两者事件流相同，才能证明「事件流是语法树的函数」。
+
+命令行入口：`pl0 dump <file> --what=events --parser=ll1-a`。
+
+设计要点：
+
+- **边分析边发事件**（与引擎①同构），不需要建树再重放。建树→规范先序重放
+  留给自底向上的引擎③ SLR(1) 与引擎④ 算符优先（见 `tree.hpp`）。
+- **悬空 else 归最近的 if**：预测表只报悬空 else 一个冲突，实现上靠「优先移进」
+  消解（`else` 的候选在 `ElseOpt` 上优先于 ε），与递归下降天然一致。
+- **错误挂起**：查表失败时若该非终结符可空（`Grammar::nullable`），退回空产生式
+  继续，把错误延迟到更具体的终结符不匹配处。这样与递归下降报**同一条首条诊断**
+  （例如缺 `end` 时两个引擎都报 2007 而不是一个报 2001）。
+
+验收（`tests/unit/test_parse_engines.cpp`）：
+
+- 4 份 M0 基准：与引擎①事件流**逐条相同**（对拍第二对），且与 `expected-events.txt` 逐字节相同；
+- 5 个语法错误用例：与引擎①**同一条首条诊断**（编号、行列一致）；
+- 悬空 else 归最近的 if；文法加载失败时报错不崩。
 
