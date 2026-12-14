@@ -11,8 +11,8 @@ using namespace pl0;
 using namespace pl0::backend;
 using V = Operand;
 
-std::vector<int> execute(const Program& program, bool display = false) {
-  std::istringstream input;
+std::vector<int> execute(const Program& program, bool display = false, std::string data = {}) {
+  std::istringstream input(data);
   VMOptions options;
   options.display = display;
   VM machine(program, input, options);
@@ -89,21 +89,85 @@ TEST_CASE("直接执行 B 原型导出的带地址和源位置的 P-code") {
     CHECK(rejected);
   }
 }
-Symbol named(SymId id, std::string name, SymKind kind, int level, int offset = 0) {
+Symbol named(SymId id, std::string name, SymKind kind, int level, int offset = 0, SymId scope = 0) {
   Symbol s;
   s.id = id;
   s.name = std::move(name);
   s.kind = kind;
   s.level = level;
   s.offset = offset;
+  s.scope = scope;
   return s;
+}
+
+TEST_CASE("直接执行 B 的 M0 阶乘手算四元式，跳转下标在各函数内从 0 起") {
+  Module m;
+  m.symbols = {named(0, "demo", SymKind::Proc, -1, 0, kNoSym),
+               named(1, "max", SymKind::Const, 0),
+               named(2, "n", SymKind::Var, 0, 3),
+               named(3, "r", SymKind::Var, 0, 4),
+               named(4, "fact", SymKind::Proc, 0),
+               named(5, "k", SymKind::Param, 1, 3, 4)};
+  m.symbols[1].value = 10;
+  m.symbols[4].params = {5};
+  const auto c = V::constant;
+  const auto s = V::sym;
+  const auto t = V::temp;
+  const auto j = V::quad_index;
+  // tests/cases/m0/fact_recursive/expected-quads.md 中的两张表。
+  m.functions = {{0,
+                  0,
+                  {{QOp::Enter, s(0)},
+                   {QOp::Read, {}, {}, s(2)},
+                   {QOp::JGt, s(2), c(10), j(4)},
+                   {QOp::Jmp, {}, {}, j(6)},
+                   {QOp::Write, c(0)},
+                   {QOp::Jmp, {}, {}, j(9)},
+                   {QOp::Param, s(2)},
+                   {QOp::Call, s(4), c(1)},
+                   {QOp::Write, s(3)},
+                   {QOp::Ret}}},
+                 {4,
+                  1,
+                  {{QOp::Enter, s(4)},
+                   {QOp::JLe, s(5), c(1), j(3)},
+                   {QOp::Jmp, {}, {}, j(5)},
+                   {QOp::Assign, c(1), {}, s(3)},
+                   {QOp::Jmp, {}, {}, j(10)},
+                   {QOp::Sub, s(5), c(1), t(0)},
+                   {QOp::Param, t(0)},
+                   {QOp::Call, s(4), c(1)},
+                   {QOp::Mul, s(3), s(5), t(1)},
+                   {QOp::Assign, t(1), {}, s(3)},
+                   {QOp::Ret}}}};
+  for (bool opt : {false, true}) {
+    const auto pg = compile_module(m, {}, opt);
+    for (bool display : {false, true}) {
+      CHECK(execute(pg, display, "3") == std::vector<int>{6});
+      CHECK(execute(pg, display, "0") == std::vector<int>{1});
+      CHECK(execute(pg, display, "1") == std::vector<int>{1});
+      CHECK(execute(pg, display, "11") == std::vector<int>{0});
+    }
+  }
+  m.functions[0].code[2].res = j(10);  // 有效范围是本函数的 0..9
+  bool rejected = false;
+  try {
+    compile_module(m);
+  } catch (const std::invalid_argument&) {
+    rejected = true;
+  }
+  CHECK(rejected);
 }
 TEST_CASE("公共符号与三层作用域：保留变量偏移、值参和同层不同帧") {
   Module m;
-  m.symbols = {named(0, "program", SymKind::Proc, 0), named(1, "x", SymKind::Var, 0, 5),
-               named(2, "outer", SymKind::Proc, 0),   named(3, "k", SymKind::Param, 1, 3),
-               named(4, "inner", SymKind::Proc, 1),   named(5, "sibling", SymKind::Proc, 0),
-               named(6, "x", SymKind::Var, 1, 4),     named(7, "x", SymKind::Var, 1, 4)};
+  m.symbols = {named(0, "program", SymKind::Proc, -1, 0, kNoSym),
+               named(1, "x", SymKind::Var, 0, 5),
+               named(2, "outer", SymKind::Proc, 0),
+               named(3, "k", SymKind::Param, 1, 3, 2),
+               named(4, "inner", SymKind::Proc, 1, 0, 2),
+               named(5, "sibling", SymKind::Proc, 0),
+               named(6, "x", SymKind::Var, 1, 4, 2),
+               named(7, "x", SymKind::Var, 1, 4, 5)};
   m.symbols[2].params = {3};
   m.symbols[2].frame_size = 6;
   const auto c = V::constant;
@@ -125,16 +189,14 @@ TEST_CASE("公共符号与三层作用域：保留变量偏移、值参和同层
                    {QOp::Ret}}},
                  {4, 2, {{QOp::Add, s(1), s(3), s(1)}, {QOp::Add, s(6), s(3), s(6)}, {QOp::Ret}}},
                  {5, 1, {{QOp::Write, s(7)}, {QOp::Ret}}}};
-  ModuleLayout layout;
-  layout.owners = {{4, 2}, {6, 2}, {7, 5}};
-  const auto pg = compile_module(m, layout);
+  const auto pg = compile_module(m);
   for (bool display : {false, true}) CHECK((execute(pg, display) == std::vector<int>{8, 0, 13}));
   CHECK(std::any_of(pg.code.begin(), pg.code.end(),
                     [](const Instruction& i) { return i.f == Op::STO && i.l == 2 && i.a == 5; }));
-  layout.owners.erase(7);
+  m.symbols[7].scope = kNoSym;
   bool rejected = false;
   try {
-    compile_module(m, layout);
+    compile_module(m);
   } catch (const std::invalid_argument&) {
     rejected = true;
   }

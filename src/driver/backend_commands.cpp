@@ -63,6 +63,16 @@ const Proc* procAt(const Program& p, int entry) {
     if (f.entry == entry) return &f;
   return nullptr;
 }
+void write_instructions(std::ostream& o, const Program& p) {
+  o << '[';
+  for (size_t i = 0; i < p.code.size(); ++i) {
+    if (i) o << ',';
+    const auto& s = p.code[i];
+    o << "{\"op\":" << quote(s.name()) << ",\"l\":" << s.l << ",\"a\":" << s.a
+      << ",\"line\":" << s.line << ",\"quad\":" << s.quad << ",\"prov\":" << s.prov << '}';
+  }
+  o << ']';
+}
 string state(const Program& p, const VM& vm, const string& error) {
   std::ostringstream o;
   o << "{\"pc\":" << vm.p << ",\"b\":" << vm.b << ",\"t\":" << vm.t << ",\"step\":" << vm.steps
@@ -86,14 +96,9 @@ string state(const Program& p, const VM& vm, const string& error) {
       }
     o << "]}";
   }
-  o << "],\"code\":[";
-  for (size_t i = 0; i < p.code.size(); ++i) {
-    if (i) o << ',';
-    const auto& s = p.code[i];
-    o << "{\"op\":" << quote(s.name()) << ",\"l\":" << s.l << ",\"a\":" << s.a
-      << ",\"line\":" << s.line << ",\"quad\":" << s.quad << ",\"prov\":" << s.prov << '}';
-  }
-  o << "]}";
+  o << "],\"code\":";
+  write_instructions(o, p);
+  o << '}';
   return o.str();
 }
 int asInt(const string& arg) {
@@ -214,6 +219,10 @@ int run(std::string_view command, const std::vector<string>& args) {
     std::cerr << "所选前端或转储项尚待对应模块接入。\n";
     return 2;
   }
+  if (command == "dump" && o.what == "quad" && o.json) {
+    std::cerr << "公共四元式 JSON 由中端提供。查看 D 的文本四元式可用 --what=quad。\n";
+    return 2;
+  }
   if (o.file.empty()) throw std::runtime_error("please specify an input file");
   if (o.lift && (command != "build" || o.target == "pcode"))
     throw std::runtime_error("lambda mode requires build --target=wasm|wat|llvm");
@@ -245,6 +254,10 @@ int run(std::string_view command, const std::vector<string>& args) {
     if (command == "dump" && o.what == "quad") {
       if (ir.empty()) throw std::runtime_error("quad dump requires .ir or .pl0");
       contents << ir;
+    } else if (command == "dump" && o.json) {
+      contents << "{\"version\":1,\"pcode\":";
+      write_instructions(contents, p);
+      contents << "}\n";
     } else if (o.target == "pcode")
       write_code(p, contents);
     else {
@@ -252,9 +265,7 @@ int run(std::string_view command, const std::vector<string>& args) {
         throw std::runtime_error("binary wasm requires -o FILE");
       emit_target(p, o.target, contents, o.lift);
     }
-    if (o.output.empty() && command == "dump" && o.json) {
-      std::cout << "{\"kind\":" << quote(o.what) << ",\"text\":" << quote(contents.str()) << "}\n";
-    } else if (o.output.empty())
+    if (o.output.empty())
       std::cout << contents.str();
     else {
       if (fs::exists(input_path(o.output)) &&

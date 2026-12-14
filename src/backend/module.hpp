@@ -6,11 +6,8 @@
 #include "program.hpp"
 
 namespace pl0::backend {
-// 公共草案用 level/offset 定位符号，但同一词法层可以有多个兄弟过程。
-// 这里的归属来自 B 的作用域栈。只需列举嵌套过程和非主帧变量；根帧用 0。
-// 单个过程的形参可直接从 Symbol::params 确定归属。
+// 源位置可从 B 的溯源表传入。帧归属直接读取公共 Symbol::scope。
 struct ModuleLayout {
-  std::map<SymId, SymId> owners;
   std::map<ProvId, SourceRange> sources;
 };
 

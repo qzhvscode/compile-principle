@@ -42,6 +42,12 @@ with tempfile.TemporaryDirectory() as d:
     src, q, code = (tmp / n for n in ["键盘输入.pl0", "中间代码.ir", "阶乘.pcode"])
     fact = EX / "factorial.ir"
     invoke("build", fact, "-o", code)
+    listing = json.loads(invoke("dump", fact, "--what=pcode", "--json").stdout)
+    check(listing["version"] == 1 and len(listing["pcode"]) == 36, listing)
+    jsfile = tmp / "listing.json"
+    invoke("dump", fact, "--json", "-o", jsfile)
+    check(json.loads(jsfile.read_text(encoding="utf-8")) == listing, "P-code JSON 文件")
+    check(invoke("dump", fact, "--what=quad", "--json", ok=False).returncode == 2, "中端 JSON 入口")
     raw = [s.split()[:3] for s in code.read_text().splitlines() if not s.startswith(".")]
     # 与方案 §9.5 的 36 条手算 P-code 逐个地址核对。
     expected_code = """JMP 0 20;INT 0 4;LOD 0 3;LIT 0 1;OPR 0 13;JPC 0 9;LIT 0 1;STO 1 4;JMP 0 19;INT 0 3;LOD 0 3;LIT 0 1;OPR 0 3;INT 0 -4;CAL 1 1;LOD 1 4;LOD 0 3;OPR 0 4;STO 1 4;OPR 0 0;INT 0 5;RED 0 3;LOD 0 3;LIT 0 10;OPR 0 12;JPC 0 29;LIT 0 0;WRT 0 0;JMP 0 35;INT 0 3;LOD 0 3;INT 0 -4;CAL 0 1;LOD 0 4;WRT 0 0;OPR 0 0"""

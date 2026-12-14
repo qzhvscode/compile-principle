@@ -67,28 +67,23 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
     return s;
   };
   std::map<SymId, const Function*> functions;
-  std::map<SymId, SymId> owners = layout.owners;
   std::map<string, string> names;
   for (const auto& f : module.functions) {
     if (!functions.emplace(f.proc, &f).second) invalid("重复过程");
-    names[proc_key(f.proc)] = f.proc ? symbol(f.proc).name : "main";
+    names[proc_key(f.proc)] = module.symbols.empty() ? "main" : symbol(f.proc).name;
     if (!f.proc) continue;
     const auto& s = symbol(f.proc);
     if (s.kind != SymKind::Proc && s.kind != SymKind::Func) invalid("过程编号未指向过程符号");
     for (SymId param : s.params) {
       const auto& arg = symbol(param);
       if (arg.kind != SymKind::Param && arg.kind != SymKind::RefParam) invalid("形参符号类型错误");
-      auto [where, inserted] = owners.emplace(param, f.proc);
-      if (!inserted && where->second != f.proc) invalid("形参归属冲突");
+      if (arg.scope != f.proc) invalid("形参归属冲突");
     }
   }
   auto owner = [&](const Symbol& s) -> SymId {
-    auto it = owners.find(s.id);
-    if (it == owners.end() && s.level != 0) invalid("缺少非主帧符号的归属：" + s.name);
-    SymId id = it == owners.end() ? 0 : it->second;
-    if (!functions.count(id) || functions.at(id)->level != s.level)
+    if (!functions.count(s.scope) || functions.at(s.scope)->level != s.level)
       invalid("符号归属与层级不符：" + s.name);
-    return id;
+    return s.scope;
   };
   std::map<SymId, std::map<int, const Symbol*>> frames;
   for (const auto& s : module.symbols) {
@@ -107,10 +102,12 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
   for (const auto& f : module.functions) {
     SymId parent = 0;
     int minimum_size = kFirstLocal;
-    if (f.proc) {
+    if (!module.symbols.empty()) {
       const auto& s = symbol(f.proc);
-      parent = owner(s);
-      if (f.level < 1 || f.level - 1 != s.level) invalid("过程词法层错误：" + s.name);
+      if (f.proc) {
+        parent = owner(s);
+        if (f.level < 1 || f.level - 1 != s.level) invalid("过程词法层错误：" + s.name);
+      }
       minimum_size = std::max(minimum_size, s.frame_size);
       if (minimum_size > 1000000) invalid("过程帧过大");
     }
@@ -134,6 +131,7 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
 
     // 把每个标号绑定到其后第一条可执行四元式，多个标号可以指向同一位置。
     std::map<std::int64_t, size_t> labels;
+    std::vector<size_t> executable(f.code.size());
     size_t next = f.code.size();
     auto marker = [](QOp op) { return op == QOp::Label || op == QOp::Nop || op == QOp::Enter; };
     for (size_t i = f.code.size(); i-- > 0;) {
@@ -143,6 +141,7 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
           invalid("无效或重复的标号");
       } else if (!marker(q.op))
         next = i;
+      executable[i] = next;
     }
     if (origins.size() > static_cast<size_t>(INT32_MAX) ||
         f.code.size() > static_cast<size_t>(INT32_MAX) - origins.size())
@@ -153,6 +152,13 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
         case Kind::None: return "-";
         case Kind::Const: return std::to_string(int32(value.value));
         case Kind::Temp: return "%t" + std::to_string(value.value);
+        case Kind::QuadIndex: {
+          if (value.value < 0 || static_cast<std::uint64_t>(value.value) >= f.code.size())
+            invalid("跳转下标超出本函数");
+          const size_t target = executable[static_cast<size_t>(value.value)];
+          if (target == f.code.size()) invalid("跳转下标无可执行目标");
+          return std::to_string(base + static_cast<int>(target));
+        }
         case Kind::Label: {
           auto it = labels.find(value.value);
           if (it == labels.end() || it->second == f.code.size()) invalid("跳转标号无可执行目标");
