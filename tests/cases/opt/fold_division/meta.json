@@ -1,0 +1,20 @@
+{
+  "title": "合并已知量的除法必须向零截断",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "-3\n-3\n3\n-1"
+    }
+  ]
+}

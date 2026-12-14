@@ -1,0 +1,7 @@
+program deaddiv;
+var x, z
+begin
+  z := 0;
+  x := 7 / z;
+  write(1)
+end

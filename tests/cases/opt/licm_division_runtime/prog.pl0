@@ -1,0 +1,12 @@
+program loopdivrt;
+var d, n, i, x
+begin
+  read(d, n);
+  i := 0;
+  while i < n do
+  begin
+    x := 100 / d;
+    i := i + 1
+  end;
+  write(i)
+end

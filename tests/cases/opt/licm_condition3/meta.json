@@ -1,0 +1,28 @@
+{
+  "title": "必须拒绝：课件 S22 代码外提条件 3（a := i + 1 第一轮用的是循环前的 i）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "0 1",
+      "output": "2"
+    },
+    {
+      "input": "0 3",
+      "output": "3"
+    },
+    {
+      "input": "5 1",
+      "output": "0"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+program csecall;
+var a, b, x, y
+procedure bump();
+begin
+  a := a + 100
+end
+begin
+  read(a, b);
+  x := a + b;
+  call bump;
+  y := a + b;
+  write(x, y)
+end

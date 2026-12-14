@@ -1,0 +1,20 @@
+{
+  "title": "能做：合并已知量与代数化简（x * 0、x + 0、x * 1）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O1"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "48\n0\n48\n48\n-48"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+program blocks;
+var a, b, x, y
+begin
+  read(a, b);
+  x := a + b;
+  if a > 0 then a := a - 1;
+  y := a + b;
+  write(x, y)
+end

@@ -1,0 +1,24 @@
+{
+  "title": "课件第 10 章 P284 基本块 DAG 原题（3.14 换成整数 3）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "5 3",
+      "output": "48\n96"
+    },
+    {
+      "input": "-7 2",
+      "output": "-30\n270"
+    }
+  ]
+}

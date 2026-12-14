@@ -1,0 +1,24 @@
+{
+  "title": "必须拒绝：课件 S19 代码外提条件 1（i := 2 不是出口必经结点，循环后还要用）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "30 25",
+      "output": "1"
+    },
+    {
+      "input": "1 25",
+      "output": "2"
+    }
+  ]
+}

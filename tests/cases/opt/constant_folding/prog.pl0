@@ -1,0 +1,7 @@
+program fold;
+const k := 6
+var x
+begin
+  x := 2 * 3 + k * 7;
+  write(x, x * 0, x + 0, x * 1, 0 - x)
+end

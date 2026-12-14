@@ -1,0 +1,23 @@
+{
+  "title": "上一个用例的对照：循环真的执行时除零照常报错",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "0 2",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}
