@@ -219,3 +219,24 @@ keys 项为 `{question,answer,explanation}`。question 关联题目 id，answer 
 | `explanation`, `evidence` | 解析字符串及与题目相同的证据数组 |
 
 整数按有符号十进制值判断。选项和排序元素忽略首尾空白和 ASCII 大小写，多选按去重集合比较。文本归并连续空白和 ASCII 大小写，允许用题中实际绑定的 sN 代替源码名称。
+
+## handcheck
+
+手算核对 JSON 为 `{"version":1,"profile":"basic","handcheck":{...}}`，`profile` 为实际档位。内置六类核对项：`quad`、`backpatch`（默认自顶向下；自底向上仅限 `advanced`）、`symtab`、`xref`、`frame` 与 `forms`，并预留 `first_follow` 插件扩展点。
+
+| handcheck 顶层字段 | 类型及含义 |
+|---|---|
+| `total`, `ok_count` | 核对总项数与通过项数 |
+| `passed` | 布尔值，当且仅当 `ok_count == total` 时为 true |
+| `first_error` | 首处错误项的 `item` 标识，全对时为 null |
+| `items` | 按核对顺序排列的逐项结果数组 |
+
+| items 项字段 | 类型及含义 |
+|---|---|
+| `item` | 项标识，如 `quad:4#1`、`backpatch#0`、`symtab:5`、`xref:4@7:21`、`frame:4#3`、`postfix#0` |
+| `status` | `ok`、`mismatch`、`missing` 或 `extra` |
+| `expected`, `given` | 期望内容与提交内容文本。`extra` 时 `expected` 为空串，`missing` 时 `given` 为空串 |
+| `explanation` | 中文核对结论与纠错提示 |
+| `evidence` | 与 `quiz` 相同的 `{view,keys,ranges,prov}` 数组 |
+
+宽容规则：允许通过 `--base` 或首条编号自动识别 `100` / `99+` 起始编号并同步换算跳转目标与回填下标；临时量允许改名但必须满足严格一一对应（双射），不得将两个不同程序临时量映射到同一学生临时量；四元式操作符按别名表等价（如 `j<`/`JLt`/`<`、`:=`/`Assign`、`j`/`Jmp`、`jz`/`jf`/`Jz`、`+`/`Add`、`-`/`Sub`（一元负号上下文对应 `Neg`）、`*`/`Mul`、`/`/`Div`）；标识符同时接受源码真实名称与对应 `sN`。四元式条数、顺序、操作数语义、换算后目标、回填顺序、偏移、层差与帧大小均须严格匹配。
