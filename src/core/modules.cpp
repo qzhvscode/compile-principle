@@ -29,7 +29,7 @@ constexpr std::array kModules = {
     ModuleInfo{"lsp",           "A+B",  "语言服务器",                "M5", S::Planned},
     ModuleInfo{"dap",           "D",    "调试适配器",                "M5", S::InProgress},
     ModuleInfo{"vscode",        "A",    "VS Code 插件",              "M5", S::Planned},
-    ModuleInfo{"web",           "A",    "在线工作台",                "M5", S::Planned},
+    ModuleInfo{"web",           "C",    "在线工作台",                "M5", S::Planned},
 };
 }  // namespace
 
