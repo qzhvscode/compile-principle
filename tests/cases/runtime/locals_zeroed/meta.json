@@ -1,0 +1,17 @@
+{
+  "title": "每次进入过程局部量都重新置 0；全局量初值为 0",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "0\n10\n1\n20\n1\n30\n1"
+    }
+  ]
+}

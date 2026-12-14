@@ -1,0 +1,17 @@
+{
+  "title": "嵌套实现互递归：isodd 嵌在 iseven 里并回调 iseven",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n0\n1"
+    }
+  ]
+}

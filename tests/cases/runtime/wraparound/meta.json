@@ -1,0 +1,16 @@
+{
+  "title": "32 位补码回绕：加、减、乘、取负",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "-2147483648\n-2\n1\n2147483647\n-2147483648\n-2147483648\n0\n0\n-2147479015"
+    }
+  ]
+}

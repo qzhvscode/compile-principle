@@ -1,0 +1,16 @@
+{
+  "title": "常量参与运算、常量取负、常量加 1 回绕",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "-214748334\n3\n-2147483648\n-2147483647"
+    }
+  ]
+}

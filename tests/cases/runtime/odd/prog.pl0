@@ -1,0 +1,6 @@
+program odds;
+var x
+begin
+  read(x);
+  if odd x then write(1) else write(0)
+end

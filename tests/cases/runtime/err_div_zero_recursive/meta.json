@@ -1,0 +1,20 @@
+{
+  "title": "第 4 层递归里除以 0，报运行时错误",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C08",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "runs": [
+    {
+      "input": "",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}

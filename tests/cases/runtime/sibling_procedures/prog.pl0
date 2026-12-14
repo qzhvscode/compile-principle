@@ -1,0 +1,17 @@
+program sib;
+procedure a();
+  var x
+begin
+  x := 1;
+  write(x)
+end;
+procedure b();
+  var x
+begin
+  call a;
+  x := x + 2;
+  write(x)
+end
+begin
+  call b
+end

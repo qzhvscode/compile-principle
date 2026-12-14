@@ -1,0 +1,18 @@
+{
+  "title": "五层嵌套：最内层同时改四个外层的变量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21",
+    "C19"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "6432\n7543\n7000\n500\n40\n3"
+    }
+  ]
+}

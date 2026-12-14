@@ -1,0 +1,15 @@
+program deeprec;
+var s
+procedure sum(n);
+begin
+  if n > 0 then
+  begin
+    s := s + n;
+    call sum(n - 1)
+  end
+end
+begin
+  s := 0;
+  call sum(1000);
+  write(s)
+end

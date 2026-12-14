@@ -1,0 +1,17 @@
+{
+  "title": "值参：过程内交换形参不影响实参",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C12",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "2\n1\n1\n2\n-1\n3\n1\n2"
+    }
+  ]
+}

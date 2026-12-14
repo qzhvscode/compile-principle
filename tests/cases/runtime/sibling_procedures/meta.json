@@ -1,0 +1,17 @@
+{
+  "title": "兄弟过程各有同名局部量，互不影响",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C11",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "1\n2"
+    }
+  ]
+}

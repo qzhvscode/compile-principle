@@ -1,0 +1,17 @@
+{
+  "title": "形参与全局变量同名：过程内改的是形参",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C12",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "21\n10"
+    }
+  ]
+}

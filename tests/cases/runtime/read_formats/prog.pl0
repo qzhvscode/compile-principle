@@ -1,0 +1,7 @@
+program io;
+var a, b, c
+begin
+  read(a);
+  read(b, c);
+  write(a + b + c, a, b, c)
+end

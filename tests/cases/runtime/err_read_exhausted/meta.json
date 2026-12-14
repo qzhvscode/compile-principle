@@ -1,0 +1,20 @@
+{
+  "title": "输入耗尽是运行时错误（之前的输出照常给出）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C08",
+    "C21"
+  ],
+  "expect": "runtime-error",
+  "runs": [
+    {
+      "input": "1",
+      "output": ""
+    }
+  ],
+  "diags": [
+    5000
+  ]
+}

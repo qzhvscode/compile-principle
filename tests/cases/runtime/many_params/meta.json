@@ -1,0 +1,17 @@
+{
+  "title": "五个形参按位置对应；过程把自己的形参重新组合后转交",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C12",
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "12345\n32516"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "一元负号、左结合、乘除优先于加减",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C21"
+  ],
+  "expect": "run",
+  "runs": [
+    {
+      "input": "",
+      "output": "-6\n-6\n3\n5\n2\n26\n-10\n7"
+    }
+  ]
+}

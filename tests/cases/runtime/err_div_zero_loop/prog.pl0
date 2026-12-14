@@ -1,0 +1,10 @@
+program divloop;
+var i
+begin
+  i := 3;
+  while i >= 0 do
+  begin
+    write(100 / i);
+    i := i - 1
+  end
+end

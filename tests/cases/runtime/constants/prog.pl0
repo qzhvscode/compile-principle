@@ -1,0 +1,7 @@
+program consts;
+const a := 10, b := 3, big := 2147483647
+var x
+begin
+  x := a * b - big / a;
+  write(x, a / b, big + 1, -big)
+end

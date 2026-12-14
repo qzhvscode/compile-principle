@@ -1,0 +1,18 @@
+program parity;
+var r
+procedure iseven(n);
+  procedure isodd(m);
+  begin
+    if m = 0 then r := 0 else call iseven(m - 1)
+  end
+begin
+  if n = 0 then r := 1 else call isodd(n - 1)
+end
+begin
+  call iseven(10);
+  write(r);
+  call iseven(7);
+  write(r);
+  call iseven(0);
+  write(r)
+end

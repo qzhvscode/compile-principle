@@ -1,0 +1,29 @@
+program levels;
+var g
+procedure p1(a);
+  var x
+  procedure p2(b);
+    var y
+    procedure p3(c);
+    begin
+      g := g + c;
+      x := x + c * 10;
+      y := y + c * 100;
+      write(g, x, y)
+    end
+  begin
+    y := b;
+    call p3(1);
+    call p3(2);
+    write(y)
+  end
+begin
+  x := a;
+  call p2(5);
+  write(x)
+end
+begin
+  g := 0;
+  call p1(7);
+  write(g)
+end
