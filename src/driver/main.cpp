@@ -11,6 +11,7 @@
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
 #include "../grammar/command.hpp"
+#include "../grammar/fuzz_command.hpp"
 #include "../lex/command.hpp"
 #include "../parse/command.hpp"
 
@@ -49,6 +50,10 @@ int cmd_coverage(std::string_view, const std::vector<std::string>& args) {
 int cmd_fix(std::string_view, const std::vector<std::string>& args) {
   return pl0::parse::run_fix_command(args);
 }
+// 随机程序生成（Q4）与单词级变异（Q5）放在 src/grammar（负责人 A）。
+int cmd_fuzz(std::string_view, const std::vector<std::string>& args) {
+  return pl0::grammar::run_fuzz_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
@@ -69,6 +74,8 @@ constexpr Command kCommands[] = {
     {"coverage","pl0 coverage <文件.pl0>... [--all]", "产生式覆盖率（合规 C02 的证据）", "A", "M2", cmd_coverage},
     {"fix",     "pl0 fix <文件.pl0> [--limit=3] [--window=3] [--max-cost=2]",
                 "代价最小的语法错误修复建议（独创点⑩）", "A", "M4", cmd_fix},
+    {"fuzz",    "pl0 fuzz gen|check|mutate [--count=|--rounds=] [--seed=] [--chain=] [--out=DIR]",
+                "随机程序生成（四引擎对拍）与单词级变异", "A", "M6", cmd_fuzz},
     {"debug",   "pl0 debug <file>", "交互式（可逆）调试", "D", "M4", run_backend_command},
     {"session", "pl0 session <file> [--input=3]", "调试适配器 JSON 会话", "D", "M5", run_backend_command},
     {"profile", "pl0 profile <file>", "性能剖析（行计数、调用树、火焰图）", "D", "M4", run_backend_command},
