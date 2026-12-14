@@ -21,6 +21,7 @@
 #include "../backend/strict_source.hpp"
 #include "../backend/targets.hpp"
 #include "../explain/json_text.hpp"
+#include "../parse/recursive_descent.hpp"
 #include "../pipeline/dump_json.hpp"
 #include "../vm/vm.hpp"
 #ifdef _WIN32
@@ -144,6 +145,9 @@ struct Options {
   string input, file, what = "pcode", target = "pcode", output, rules;
   std::optional<pl0::Profile> profile;
   bool rd = false;
+  // A 的递归下降引擎（src/parse）。默认仍走公共的严格解析器，
+  // 加这个开关是为了让同一个程序可以换引擎跑一遍，用来对拍事件流。
+  bool rdA = false;
   bool json = false, trace = false, opt = false, lift = false, haveInput = false, delegated = false;
   VMOptions vm;
 };
@@ -188,6 +192,8 @@ Options options(const std::vector<string>& args) {
       o.vm.maxInputs = asInt(s.substr(13));
     else if (s == "--parser=rd") {
       o.rd = true;
+    } else if (s == "--parser=rd-a") {
+      o.rdA = true;
     } else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
       o.delegated = true;
     else if (!s.empty() && s[0] != '-' && o.file.empty())
@@ -295,7 +301,11 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
     }
   }
   std::vector<Token> scanned;
-  StrictParser parser(tokens ? &scanned : nullptr);
+  StrictParser strict(tokens ? &scanned : nullptr);
+  pl0::parse::RecursiveDescentParser recursive(tokens ? &scanned : nullptr);
+  // 两个引擎都实现 ParserEngine 接口，这里只换一个实现，流水线的其余部分完全不变。
+  pl0::ParserEngine& parser = o.rdA ? static_cast<pl0::ParserEngine&>(recursive)
+                                    : static_cast<pl0::ParserEngine&>(strict);
   const string source{std::istreambuf_iterator<char>(in), {}};
   auto result = pipeline::compile_source(
       source, parser, {.profile = o.profile.value_or(Profile::Basic), .record_events = events});
