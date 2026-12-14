@@ -69,6 +69,8 @@ class SymbolTable {
   struct Record {
     Symbol symbol;
     std::vector<Reference> references;
+    // 重复或受损过程头的隐藏恢复符号：作为恢复过程体所有者，不进父查找表、不进 xref、不做 S08 检查。
+    bool hidden = false;
   };
 
   struct Scope {
@@ -80,7 +82,7 @@ class SymbolTable {
   };
 
   SymId declare(NameId name, SymKind kind, SourceRange range, ProvId prov);
-  SymId append(Symbol symbol);
+  SymId append(Symbol symbol, bool hidden = false);
   SymId find(NameId name, std::size_t depth) const;
   std::string_view spelling(NameId name) const;
   std::string_view suggest(std::string_view name) const;
