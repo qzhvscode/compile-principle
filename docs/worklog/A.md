@@ -22,3 +22,4 @@
   `ctest --test-dir build/ninja` 8 项全绿。
 - 远端走 `ssh://git@ssh.github.com/...`（443 端口）：本机到 `github.com:22` 不通，
   443 通。凭据本身是好的。
+| 2026-12-14 | 3.0 | 钱梓恒接手整理规范化：迁出 src/fuzz，共享确定性随机工具，补齐四引擎对拍、变异统计与基准 | a/fuzz-gen-pr | — | AI 辅助实现、回归测试与文档核对。 |

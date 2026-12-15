@@ -5,6 +5,8 @@
 // 变异器的硬要求来自 Q5 / C09：10 万个变体无死循环、无崩溃，这里取小规模抽样，
 // 大规模由 `pl0 fuzz mutate --rounds=100000` 跑（见 docs/report/A/05-parser.md）。
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -13,14 +15,12 @@
 #include <string_view>
 #include <vector>
 
-#include "../../src/grammar/mutate.hpp"
-#include "../../src/grammar/random_program.hpp"
+#include "../../src/fuzz/fuzz_command.hpp"
+#include "../../src/fuzz/mutate.hpp"
+#include "../../src/fuzz/random_program.hpp"
 #include "../../src/lex/lexer.hpp"
 #include "../../src/lex/name_table.hpp"
-#include "../../src/parse/ll1_parser.hpp"
-#include "../../src/parse/opg_parser.hpp"
 #include "../../src/parse/recursive_descent.hpp"
-#include "../../src/parse/slr_parser.hpp"
 #include "../../src/pipeline/pipeline.hpp"
 #include "check.hpp"
 
@@ -77,14 +77,14 @@ std::string read_text(const fs::path& path) {
 }  // namespace
 
 TEST_CASE("随机生成器：种子固定则逐字节可复现，换种子则换程序") {
-  grammar::RandomProgramOptions options;
+  fuzz::RandomProgramOptions options;
   options.seed = 2024;
-  const std::string first = grammar::generate_program(options);
-  const std::string again = grammar::generate_program(options);
+  const std::string first = fuzz::generate_program(options);
+  const std::string again = fuzz::generate_program(options);
   CHECK_EQ(first, again);
 
   options.seed = 2025;
-  const std::string other = grammar::generate_program(options);
+  const std::string other = fuzz::generate_program(options);
   CHECK(first != other);
   CHECK(!first.empty());
 }
@@ -92,9 +92,9 @@ TEST_CASE("随机生成器：种子固定则逐字节可复现，换种子则换
 TEST_CASE("随机生成器：产出的程序语义合法（先声明后使用、实参个数、非零除数）") {
   parse::RecursiveDescentParser parser;
   for (std::uint32_t seed = 1; seed <= 100; ++seed) {
-    grammar::RandomProgramOptions options;
+    fuzz::RandomProgramOptions options;
     options.seed = seed;
-    const std::string program = grammar::generate_program(options);
+    const std::string program = fuzz::generate_program(options);
     const CompileResult result = compile_source(program, parser);
     if (count_errors(result) != 0) {
       // 失败时把程序打出来，便于定位是文法理解错了还是生成器写错了。
@@ -105,31 +105,22 @@ TEST_CASE("随机生成器：产出的程序语义合法（先声明后使用、
   }
 }
 
-TEST_CASE("随机生成器：四个引擎对随机程序的事件流逐条相同") {
-  parse::RecursiveDescentParser rd;
-  parse::LL1Parser ll1(nullptr, grammar_path());
-  parse::SLRParser slr(nullptr, grammar_path());
-  parse::OPGParser opg(nullptr, grammar_path());
-  CHECK(ll1.ready());
-  CHECK(slr.ready());
-  CHECK(opg.ready());
+TEST_CASE("随机生成器：默认及遮蔽模式各 300 个程序四引擎全视图一致") {
+  const std::string grammar = "--grammar=" + grammar_path();
+  CHECK_EQ(fuzz::run_fuzz_command({"check", "--count=300", "--seed=1", grammar}), 0);
+  CHECK_EQ(fuzz::run_fuzz_command({"check", "--count=300", "--seed=1", "--shadow", grammar}), 0);
 
-  ParserEngine* rivals[] = {&ll1, &slr, &opg};
-  for (std::uint32_t seed = 1; seed <= 40; ++seed) {
-    grammar::RandomProgramOptions options;
-    options.seed = seed;
-    const std::string program = grammar::generate_program(options);
-    const CompileResult base = compile_source(program, rd, {.record_events = true});
-    CHECK_EQ(count_errors(base), 0);
-    for (ParserEngine* engine : rivals) {
-      const CompileResult rival = compile_source(program, *engine, {.record_events = true});
-      if (rival.events_text != base.events_text) {
-        CHECK_EQ(std::string("种子 ") + std::to_string(seed) + " 的事件流不一致：\n" + program,
-                 std::string("（应当一致）"));
-        break;
+  parse::RecursiveDescentParser rd;
+  int shadow_notes = 0;
+  for (std::uint32_t seed = 1; seed <= 30; ++seed) {
+    const auto result = compile_source(fuzz::generate_program({.seed = seed, .shadow = true}), rd);
+    for (const auto& diag : result.diags) {
+      if (diag.code == diag_code::kShadowedDeclaration && diag.severity == Severity::Note) {
+        ++shadow_notes;
       }
     }
   }
+  CHECK(shadow_notes > 0);
 }
 
 TEST_CASE("变异器：单词切分规则与严格模式词法器一致") {
@@ -138,7 +129,7 @@ TEST_CASE("变异器：单词切分规则与严格模式词法器一致") {
   std::size_t compared = 0;
   for (const fs::path& path : case_programs()) {
     const std::string source = read_text(path);
-    const std::vector<grammar::WordSpan> words = grammar::split_words(source);
+    const std::vector<fuzz::WordSpan> words = fuzz::split_words(source);
 
     NameTable names;
     QuietSink diags;
@@ -165,46 +156,110 @@ TEST_CASE("变异器：单词切分规则与严格模式词法器一致") {
 }
 
 TEST_CASE("变异器：四种算子各自只改一处单词") {
-  const std::string source = "program p;\nvar x\nbegin\n  x := 1 + 2;\n  write(x)\nend\n";
-  const std::size_t before = grammar::split_words(source).size();
-
-  const grammar::Mutant deleted = grammar::mutate_once(source, 3, grammar::MutationKind::Delete);
-  CHECK_EQ(grammar::split_words(deleted.text).size(), before - 1);
-
-  const grammar::Mutant replaced = grammar::mutate_once(source, 3, grammar::MutationKind::Replace);
-  CHECK_EQ(grammar::split_words(replaced.text).size(), before);
-  CHECK(replaced.text != source);
-
-  const grammar::Mutant inserted = grammar::mutate_once(source, 3, grammar::MutationKind::Insert);
-  CHECK_EQ(grammar::split_words(inserted.text).size(), before + 1);
-
-  const grammar::Mutant swapped = grammar::mutate_once(source, 3, grammar::MutationKind::Swap);
-  CHECK_EQ(grammar::split_words(swapped.text).size(), before);
-  CHECK(swapped.text != source);
-  // 交换后两个单词的位置确实调换了。
-  const std::vector<grammar::WordSpan> a = grammar::split_words(source);
-  const std::vector<grammar::WordSpan> b = grammar::split_words(swapped.text);
-  CHECK_EQ(source.substr(a[swapped.index].begin, a[swapped.index].end - a[swapped.index].begin),
-           swapped.text.substr(b[swapped.index + 1].begin, b[swapped.index + 1].end - b[swapped.index + 1].begin));
+  // 紧邻的运算符、整数和标识符容易在编辑前后被重新切分。
+  const std::string source = "program p;var x begin x:=1+2;write(x);x:=x+1 end";
+  const auto tokens = [](std::string_view text) {
+    std::vector<std::string_view> out;
+    for (const auto span : fuzz::split_words(text)) {
+      out.push_back(text.substr(span.begin, span.end - span.begin));
+    }
+    return out;
+  };
+  using Kind = fuzz::MutationKind;
+  for (std::uint32_t seed = 1; seed <= 100; ++seed) {
+    for (auto kind : {Kind::Delete, Kind::Replace, Kind::Insert, Kind::Swap}) {
+      auto original = tokens(source);
+      const auto mutant = fuzz::mutate_once(source, seed, kind);
+      const auto actual = tokens(mutant.text);
+      CHECK(mutant.kind == kind);
+      const auto index = static_cast<std::ptrdiff_t>(mutant.index);
+      switch (kind) {
+        case Kind::Delete:
+          original.erase(original.begin() + index);
+          break;
+        case Kind::Replace:
+          if (actual.size() != original.size()) {
+            CHECK_EQ(actual.size(), original.size());
+            continue;
+          }
+          CHECK(original[mutant.index] != actual[mutant.index]);
+          original[mutant.index] = actual[mutant.index];
+          break;
+        case Kind::Insert:
+          if (actual.size() != original.size() + 1) {
+            CHECK_EQ(actual.size(), original.size() + 1);
+            continue;
+          }
+          original.insert(original.begin() + index, actual[mutant.index]);
+          break;
+        case Kind::Swap:
+          CHECK(original[mutant.index] != original[mutant.index + 1]);
+          std::iter_swap(original.begin() + index, original.begin() + index + 1);
+          break;
+      }
+      CHECK(original == actual);
+    }
+  }
 }
 
 TEST_CASE("变异器：确定性、变体互不相同、空输入不崩") {
   const std::string source = read_text(fs::path(repo_root()) / "tests/cases/m0/arithmetic/prog.pl0");
-  const std::vector<grammar::Mutant> first = grammar::mutate_many(source, 11, 50);
-  const std::vector<grammar::Mutant> second = grammar::mutate_many(source, 11, 50);
+  const std::vector<fuzz::Mutant> first = fuzz::mutate_many(source, 11, 50);
+  const std::vector<fuzz::Mutant> second = fuzz::mutate_many(source, 11, 50);
   CHECK_EQ(first.size(), second.size());
   for (std::size_t i = 0; i < first.size() && i < second.size(); ++i) {
     CHECK_EQ(first[i].text, second[i].text);
   }
-  CHECK(grammar::mutate_many("", 1, 5).empty());
+  CHECK(fuzz::mutate_many("", 1, 5).empty());
 
-  int crashed = 0;
-  for (const grammar::Mutant& mutant : grammar::mutate_many(source, 1, 500)) {
-    parse::RecursiveDescentParser parser;
-    const CompileResult result = compile_source(mutant.text, parser);
-    // 变体本来就该出错；这里只要求「有返回、不越界、诊断数有界」。
-    if (result.diags.size() > 32) ++crashed;
-    if (mutant.text.size() > source.size() + 64) ++crashed;
+  CHECK(fuzz::mutate_once("", 1).text.empty());
+}
+
+TEST_CASE("变异器：500 轮全部经过四引擎且无异常") {
+  const auto input = fs::path(repo_root()) / "tests/cases/m0/arithmetic/prog.pl0";
+  const std::string grammar = "--grammar=" + grammar_path();
+  CHECK_EQ(fuzz::run_fuzz_command({"mutate", input.string(), "--rounds=500", "--seed=1", grammar}), 0);
+}
+
+TEST_CASE("随机工具：分层依赖与确定性随机实现守护") {
+  const auto scan = [](std::string_view directory, const auto& forbidden) {
+    std::size_t files = 0;
+    for (const auto& entry : fs::directory_iterator(fs::path(repo_root()) / "src" / directory)) {
+      const auto ext = entry.path().extension();
+      if (ext != ".cpp" && ext != ".hpp") continue;
+      ++files;
+      const auto source = read_text(entry.path());
+      CHECK(!source.empty());
+      for (std::string_view term : forbidden) CHECK(source.find(term) == std::string::npos);
+    }
+    CHECK(files > 0);
+  };
+  scan("grammar", std::array{"../parse", "../pipeline"});
+  scan("fuzz", std::array{"<random>", "mt19937", "uniform_int_distribution",
+                          "std::shuffle", "random_device"});
+}
+
+TEST_CASE("随机工具：固定种子程序和变体符合逐字节基准") {
+  const auto lf = [](std::string text) {
+    std::erase(text, '\r');
+    return text;
+  };
+  const auto cases = fs::path(repo_root()) / "tests" / "cases";
+  std::string programs;
+  for (std::uint32_t seed = 1; seed <= 3; ++seed) {
+    if (seed > 1) programs += "\n";
+    programs += "// ==== seed " + std::to_string(seed) + " ====\n";
+    programs += fuzz::generate_program({.seed = seed});
   }
-  CHECK_EQ(crashed, 0);
+  CHECK_EQ(programs, lf(read_text(cases / "fuzz/expected-programs-seed1.txt")));
+
+  const auto source = lf(read_text(cases / "m0/arithmetic/prog.pl0"));
+  CHECK(!source.empty());
+  std::string mutants;
+  for (std::uint32_t seed = 1; seed <= 10; ++seed) {
+    if (seed > 1) mutants += "\n";
+    mutants += "// ==== seed " + std::to_string(seed) + " ====\n";
+    mutants += fuzz::mutate_once(source, seed).text;
+  }
+  CHECK_EQ(mutants, lf(read_text(cases / "fuzz/expected-mutants-seed1.txt")));
 }

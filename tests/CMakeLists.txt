@@ -15,6 +15,8 @@ add_test(NAME fuzz.mutate
          COMMAND $<TARGET_FILE:pl0> fuzz mutate tests/cases/m0/arithmetic/prog.pl0 --rounds=3000 --seed=1
          WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 
+set_tests_properties(fuzz.random fuzz.mutate PROPERTIES TIMEOUT 120 LABELS fuzz)
+
 # ---------- 用例测试（合规 / 回归 / 运行时 / 错误） ----------
 # 由 tests/run_cases.py 驱动：编译并运行 tests/cases/**/meta.json 描述的每个用例。
 find_package(Python3 COMPONENTS Interpreter)
