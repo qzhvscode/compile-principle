@@ -5,7 +5,6 @@
 
 #include "command.hpp"
 
-#include <filesystem>
 #include <iostream>
 #include <sstream>
 
@@ -14,22 +13,6 @@
 
 namespace pl0::grammar {
 namespace {
-
-/// 找文法文件：先看命令行给的，再看仓库里的默认位置。
-std::string resolve_grammar_path(const std::string& given) {
-  if (!given.empty()) return given;
-  // 从可执行文件所在位置往上找仓库根（build/<preset>/bin/pl0.exe → 仓库根）。
-  std::error_code error;
-  auto directory = std::filesystem::current_path(error);
-  if (error) return "grammar/pl0.grammar";
-  for (int i = 0; i < 6; ++i) {
-    const auto candidate = directory / "grammar" / "pl0.grammar";
-    if (std::filesystem::exists(candidate, error)) return candidate.string();
-    if (!directory.has_parent_path()) break;
-    directory = directory.parent_path();
-  }
-  return "grammar/pl0.grammar";
-}
 
 std::string production_text(const Production& production) {
   std::ostringstream out;
@@ -79,10 +62,12 @@ int run_grammar_command(const std::vector<std::string>& args) {
   }
   const bool any = want_first || want_follow || want_select || want_ll1;
 
-  const std::string path = resolve_grammar_path(grammar_path);
   Grammar grammar;
   std::string error;
-  if (!Grammar::load(path, grammar, error)) {
+  const bool loaded = grammar_path.empty()
+      ? Grammar::load_text(embedded_pl0_grammar(), grammar, error)
+      : Grammar::load(grammar_path, grammar, error);
+  if (!loaded) {
     std::cerr << error << "\n";
     return 1;
   }
@@ -91,7 +76,7 @@ int run_grammar_command(const std::vector<std::string>& args) {
   LL1Table::build(grammar, table);
 
   if (!any) {
-    std::cout << "文法文件：" << path << "\n"
+    std::cout << "文法文件：" << (grammar_path.empty() ? "内嵌 PL/0 文法" : grammar_path) << "\n"
               << "非终结符：" << grammar.nonterminals().size() << " 个\n"
               << "产生式  ：" << grammar.productions().size() << " 条\n"
               << "动作符号：" << grammar.actions().size() << " 个\n"

@@ -1,0 +1,13 @@
+program ivbound;
+var i, n, s
+begin
+  read(n);
+  i := 0;
+  s := 0;
+  while i < n do
+  begin
+    s := s + i * 4;
+    i := i + 1
+  end;
+  write(s)
+end

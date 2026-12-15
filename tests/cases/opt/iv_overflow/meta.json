@@ -1,0 +1,20 @@
+{
+  "title": "必须拒绝：i 从 2147483000 起，2 * i 超出 32 位，换成 2 * i 比较会变号；强度削弱在回绕下仍正确",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "-420480"
+    }
+  ]
+}

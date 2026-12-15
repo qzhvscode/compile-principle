@@ -11,4 +11,5 @@
 
 | 工具 | 用途 |
 |---|---|
+| [`opt/gain_table.py`](opt/gain_table.py) | C：跑全部用例，统计 -O0/-O1/-O2 的四元式条数、P-code 条数、执行步数、乘除次数和各 pass 生效次数，生成报告用的[优化收益表](../docs/report/C/evidence/opt-gain.md)（合规 C20） |
 | [`import_zip.py`](import_zip.py) | 把没有 GitHub 账号的组员（A 刘有康）发来的压缩包导入到新分支，以其本人为作者提交，可直接开 PR。用法见 CONTRIBUTING §3 |

@@ -22,12 +22,6 @@
 //   Token   区间就是单词自身区间
 //   Error   在诊断上报之后发出（契约 §4）
 //
-// 【出错后怎么收场】
-//   报错即停，不再消费输入、不再展开新规则；把栈上已经进入的框架按逆序退出
-//   （最后进入的先退出），所以事件流里 Error 之后只剩 Exit，与引擎①一致。
-//   这样两个引擎对同一个错误输入，在「同一位置」报「同一条诊断」，之后的事件
-//   序列也逐条相同 —— 这就是对拍契约第 2 条的要求。
-
 #include "ll1_parser.hpp"
 
 #include <cstdint>
@@ -38,6 +32,7 @@
 #include "pl0/diag.hpp"
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
+#include "tree.hpp"
 
 namespace pl0::parse {
 namespace {
@@ -53,12 +48,62 @@ struct Frame {
   std::size_t before = 0;  ///< 进入时已消费的单词数
 };
 
+const grammar::Production* predict(const grammar::Grammar& grammar, const grammar::LL1Table& table,
+                                   std::uint16_t nonterm, K lookahead) {
+  const int choice = table.entry(nonterm, lookahead);
+  if (choice >= 0) return &grammar.productions()[static_cast<std::size_t>(choice)];
+
+  // 无匹配项时先展开必选的单候选规则，或跳过可选规则。
+  // 普通条件在 RD 中先进入表达式，只有 odd 才选择另一候选式。
+  const grammar::Production* only = nullptr;
+  std::size_t count = 0;
+  for (const auto& production : grammar.productions()) {
+    if (production.lhs != nonterm) continue;
+    if (production.rhs.empty() || nonterm == static_cast<std::uint16_t>(NontermId::Condition)) {
+      return &production;
+    }
+    only = &production;
+    ++count;
+  }
+  return count == 1 ? only : nullptr;
+}
+
 }  // namespace
 
+std::optional<grammar::SyntaxExpectation> predictive_expectation(
+    const grammar::Grammar& grammar, const grammar::LL1Table& table,
+    std::span<const Token> prefix) {
+  std::vector<grammar::Symbol> pending{{grammar::Symbol::Kind::Nonterminal, {}, grammar.start()}};
+  std::size_t cursor = 0;
+  while (!pending.empty() && cursor < prefix.size()) {
+    const auto symbol = std::move(pending.back());
+    pending.pop_back();
+    const K kind = prefix[cursor].kind;
+    switch (symbol.kind) {
+      case grammar::Symbol::Kind::Action:
+        break;
+      case grammar::Symbol::Kind::Terminal:
+        if (kind != static_cast<K>(symbol.id)) return grammar::expect_terminal(static_cast<K>(symbol.id));
+        ++cursor;
+        break;
+      case grammar::Symbol::Kind::Nonterminal: {
+        const auto* production = predict(grammar, table, symbol.id, kind);
+        if (!production) return grammar::expect_rule(grammar, static_cast<NontermId>(symbol.id));
+        pending.insert(pending.end(), production->rhs.rbegin(), production->rhs.rend());
+        break;
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 LL1Parser::LL1Parser(std::vector<Token>* scanned, std::string grammarPath)
-    : grammar_path_(std::move(grammarPath)), scanned_(scanned) {
+    : scanned_(scanned) {
   std::string error;
-  if (!grammar::Grammar::load(grammar_path_, grammar_, error)) {
+  const bool loaded = grammarPath.empty()
+      ? grammar::Grammar::load_text(grammar::embedded_pl0_grammar(), grammar_, error)
+      : grammar::Grammar::load(grammarPath, grammar_, error);
+  if (!loaded) {
     error_ = error;
     return;
   }
@@ -75,141 +120,136 @@ void LL1Parser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
     return;
   }
 
+  analyze_predictive(stream, sink, diags, grammar_, table_, scanned_);
+}
+
+void analyze_predictive(TokenStream& stream, EventSink& sink, DiagSink& diags,
+                        const grammar::Grammar& grammar, const grammar::LL1Table& table,
+                        std::vector<Token>* scanned, const grammar::SyntaxExpectation* first,
+                        std::optional<SourceRange> announced) {
+  using N = NontermId;
+  using SymbolKind = grammar::Symbol::Kind;
+  const auto rule = [](const Frame& frame) { return static_cast<N>(frame.nonterm); };
+  grammar::SyntaxErrors errors(sink, diags, announced);
   std::optional<Token> lookahead;
   auto look = [&]() -> const Token& {
     if (!lookahead) {
       lookahead = stream.next();
-      if (scanned_) scanned_->push_back(*lookahead);
+      if (scanned) scanned->push_back(*lookahead);
     }
     return *lookahead;
   };
-
-  SourceRange last{};        ///< 最后一个已消费单词的终点（零宽）
-  std::size_t consumed = 0;  ///< 已发出的 Token 事件数
-  bool failed = false;
-
-  auto fail = [&](DiagCode code, std::string_view expected) {
-    const Token& token = look();
-    Diag diag;
-    diag.code = code;
-    diag.range = token.range;
-    diag.message = "期待 " + std::string(expected) + "，读到 " + std::string(token_kind_name(token.kind));
-    diags.report(std::move(diag));
-    sink.on_event({EventKind::Error, code, nullptr, token.range});
-    failed = true;
-  };
-
-  // 查表：返回候选式下标，-1 表示这一格不可用。
-  // 查不到时若该非终结符可空，就退回空产生式继续——把错误「挂起」，
-  // 让它在更具体的终结符不匹配处报出。这与递归下降（可选符号天然跳过、
-  // 错误延迟到真正 match 的终结符）行为一致，保证首条诊断编号相同。
-  auto select = [&](std::uint16_t nonterm) -> int {
-    const int r = table_.entry(nonterm, look().kind);
-    if (r >= 0) return r;
-    if (grammar_.nullable(nonterm)) {
-      for (const grammar::Production& p : grammar_.productions()) {
-        if (p.lhs == nonterm && p.rhs.empty()) return static_cast<int>(p.index);
-      }
-    }
-    return -1;
-  };
-
-  // Enter 锚在超前词起点（零宽）。返回锚点供 Exit 复用。
-  auto enter = [&](std::uint16_t nonterm) -> SourceRange {
-    const Token& token = look();
-    const SourceRange anchor{token.range.file, token.range.begin, token.range.begin};
-    sink.on_event({EventKind::Enter, nonterm, nullptr, anchor});
-    return anchor;
-  };
-
-  // Exit 锚在本规则最后一个真实单词的终点；未消费单词时锚在 Enter 的锚点。
-  auto leave = [&](std::uint16_t nonterm, std::size_t before, const SourceRange& entry) {
-    const SourceRange anchor = consumed == before ? entry : last;
-    sink.on_event({EventKind::Exit, nonterm, nullptr, anchor});
-  };
-
-  // 栈上待完成的框架。
+  SourceRange last{};
+  std::size_t consumed = 0;
   std::vector<Frame> stack;
-
-  // 起始符框架。
-  {
-    const SourceRange root_entry = enter(grammar_.start());
-    const int chosen = select(grammar_.start());
-    if (chosen < 0) {
-      fail(grammar::expected_nonterm_code(grammar_.start()),
-           nonterm_name(static_cast<NontermId>(grammar_.start())));
-      leave(grammar_.start(), consumed, root_entry);
-    } else {
-      Frame frame;
-      frame.nonterm = grammar_.start();
-      frame.production = &grammar_.productions()[static_cast<std::size_t>(chosen)];
-      frame.entry = root_entry;
-      frame.before = consumed;
-      stack.push_back(std::move(frame));
+  auto enter = [&](std::uint16_t id, const grammar::Production* production) {
+    const auto& range = look().range;
+    const SourceRange anchor{range.file, range.begin, range.begin};
+    sink.on_event({EventKind::Enter, id, nullptr, anchor});
+    stack.push_back({id, production, 0, anchor, consumed});
+  };
+  auto pop = [&] {
+    const auto& top = stack.back();
+    sink.on_event({EventKind::Exit, top.nonterm, nullptr,
+                   top.before == consumed ? top.entry : last});
+    stack.pop_back();
+  };
+  auto report = [&](const grammar::SyntaxExpectation& expected) {
+    errors.report(first ? *first : expected, look());
+    first = nullptr;
+  };
+  // 保留语句的外围 Body/StatementTail。缺项所在的语句及其内层框架先配对退出。
+  auto recover = [&] {
+    while (stack.size() >= 2) {
+      const N parent = rule(stack[stack.size() - 2]);
+      if (rule(stack.back()) == N::Condition &&
+          (look().kind == K::KwThen || look().kind == K::KwDo)) {
+        const auto& parent_frame = stack[stack.size() - 2];
+        const auto& rhs = parent_frame.production->rhs;
+        if (parent_frame.cursor + 2 < rhs.size() &&
+            rhs[parent_frame.cursor + 1].kind == SymbolKind::Terminal &&
+            rhs[parent_frame.cursor + 1].id == static_cast<std::uint16_t>(look().kind) &&
+            rhs[parent_frame.cursor + 2].kind == SymbolKind::Action) {
+          pop();
+          ++stack.back().cursor;
+          return true;
+        }
+      }
+      if (rule(stack.back()) == N::Statement && (parent == N::Body || parent == N::StatementTail)) {
+        pop();
+        ++stack.back().cursor;
+        while (!grammar::statement_sync(grammar, look().kind)) lookahead.reset();
+        return true;
+      }
+      pop();
     }
-  }
+    return false;
+  };
 
-  while (!failed && !stack.empty()) {
-    Frame& frame = stack.back();
-    if (frame.cursor >= frame.production->rhs.size()) {
-      // 这个非终结符处理完了：发 Exit，回到上一层，并让父框架推进到下一个符号。
-      leave(frame.nonterm, frame.before, frame.entry);
-      stack.pop_back();
+  enter(grammar.start(), predict(grammar, table, grammar.start(), look().kind));
+  bool recovering = false;
+  while (!stack.empty()) {
+    auto& top = stack.back();
+    if (!top.production) {
+      report(grammar::expect_rule(grammar, rule(top)));
+      recovering = recover();
+      if (!recovering) break;
+      continue;
+    }
+    if (top.cursor == top.production->rhs.size()) {
+      pop();
       if (!stack.empty()) ++stack.back().cursor;
       continue;
     }
-
-    const grammar::Symbol& symbol = frame.production->rhs[frame.cursor];
-    if (symbol.kind == grammar::Symbol::Kind::Terminal) {
-      const auto expected = static_cast<K>(symbol.id);
-      if (look().kind != expected) {
-        fail(grammar::expected_token_code(expected), std::string(token_kind_name(expected)));
+    const auto& symbol = top.production->rhs[top.cursor];
+    switch (symbol.kind) {
+      case SymbolKind::Nonterminal: {
+        const bool resume = recovering && static_cast<N>(symbol.id) == N::StatementTail &&
+                            grammar::starts_statement(grammar, look().kind);
+        const auto* production = predict(grammar, table, symbol.id,
+                                         resume ? K::Semicolon : look().kind);
+        enter(symbol.id, production);
+        if (resume && production) {
+          report(grammar::expect_terminal(K::Semicolon));
+          ++stack.back().cursor;
+        }
+        recovering = false;
         break;
       }
-      const Token token = *lookahead;
-      sink.on_event({EventKind::Token, 0, &token, token.range, token.prov});
-      last = SourceRange{token.range.file, token.range.end, token.range.end};
-      ++consumed;
-      ++frame.cursor;
-      lookahead.reset();
-      continue;
-    }
-
-    if (symbol.kind == grammar::Symbol::Kind::Action) {
-      // 动作名 → ActionId。找不到发 0（不会发生，文法已校验）。
-      std::uint16_t id = 0;
-      for (std::uint16_t a = 1; a < static_cast<std::uint16_t>(ActionId::Count_); ++a) {
-        if (action_name(static_cast<ActionId>(a)) == "@" + symbol.text) { id = a; break; }
+      case SymbolKind::Terminal: {
+        const auto expected = static_cast<K>(symbol.id);
+        if (look().kind != expected) {
+          report(grammar::expect_terminal(expected));
+          if ((expected == K::KwThen || expected == K::KwDo) &&
+              grammar::starts_statement(grammar, look().kind) &&
+              top.cursor + 1 < top.production->rhs.size() &&
+              top.production->rhs[top.cursor + 1].kind == SymbolKind::Action) {
+            top.cursor += 2;  // 跳过缺失的关键字与依赖它的翻译动作。
+            break;
+          }
+          recovering = recover();
+          if (!recovering) {
+            while (!stack.empty()) pop();
+          }
+          break;
+        }
+        const Token token = *lookahead;
+        sink.on_event({EventKind::Token, 0, &token, token.range, token.prov});
+        last = {token.range.file, token.range.end, token.range.end};
+        ++consumed;
+        ++top.cursor;
+        if (recovering && (expected == K::KwThen || expected == K::KwDo)) ++top.cursor;
+        recovering = false;
+        lookahead.reset();
+        break;
       }
-      sink.on_event({EventKind::Action, id, nullptr, last});
-      ++frame.cursor;
-      continue;
+      case SymbolKind::Action:
+        sink.on_event({EventKind::Action, action_id_of(symbol.text), nullptr, last});
+        ++top.cursor;
+        break;
     }
-
-    // 非终结符：先 Enter（与引擎①一致，报错前已经进入），再查预测表选候选式。
-    const SourceRange child_entry = enter(symbol.id);
-    const int chosen = select(symbol.id);
-    if (chosen < 0) {
-      // 查不到候选式：报错后立即退出这个非终结符（它与引擎①里「进入→报错→退出」一致）。
-      fail(grammar::expected_nonterm_code(symbol.id),
-           nonterm_name(static_cast<NontermId>(symbol.id)));
-      leave(symbol.id, consumed, child_entry);
-      break;
-    }
-    Frame child;
-    child.nonterm = symbol.id;
-    child.production = &grammar_.productions()[static_cast<std::size_t>(chosen)];
-    child.entry = child_entry;
-    child.before = consumed;
-    stack.push_back(std::move(child));
   }
-
-  // 出错后：把栈上已经进入的框架按逆序退出（最后进入的先退出）。
-  while (!stack.empty()) {
-    Frame& frame = stack.back();
-    leave(frame.nonterm, frame.before, frame.entry);
-    stack.pop_back();
-  }
+  while (!stack.empty()) pop();
 }
 
 }  // namespace pl0::parse

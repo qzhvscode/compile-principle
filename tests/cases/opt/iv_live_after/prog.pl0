@@ -1,0 +1,13 @@
+program ivlive;
+var i, x, s
+begin
+  i := 0;
+  s := 0;
+  while i < 5 do
+  begin
+    x := i * 4;
+    s := s + x;
+    i := i + 1
+  end;
+  write(s, i)
+end

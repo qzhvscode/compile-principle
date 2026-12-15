@@ -1,0 +1,20 @@
+{
+  "title": "能做：二重循环，内层削弱 j * 4，外层削弱外提出来的 i * 10",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "228"
+    }
+  ]
+}

@@ -36,9 +36,9 @@ namespace pl0::parse {
 class OPGParser final : public ParserEngine {
  public:
   /// @param scanned 若非空，分析时把扫描到的单词收集进这里（供 --view=tokens 视图）。
-  /// @param grammarPath 文法文件路径（默认 grammar/pl0.grammar）。
+  /// @param grammarPath 文法文件路径（为空时使用内嵌文法）。
   explicit OPGParser(std::vector<Token>* scanned = nullptr,
-                     std::string grammarPath = "grammar/pl0.grammar");
+                     std::string grammarPath = {});
   ~OPGParser() override;
 
   void parse(TokenStream& stream, EventSink& sink, DiagSink& diags) override;
@@ -49,7 +49,6 @@ class OPGParser final : public ParserEngine {
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
-  std::string grammar_path_;
   bool ready_ = false;
   std::string error_;
   grammar::Grammar grammar_;

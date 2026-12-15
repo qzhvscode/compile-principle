@@ -35,7 +35,12 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME oracle.cases
            COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/oracle/check_cases.py"
                    --pl0 $<TARGET_FILE:pl0>)
-  set_tests_properties(oracle.unit oracle.cases PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
+  # C 优化收益表：只跑 opt/ 下的用例，检查脚本本身（三档输出等于期望、trace 数出的步数等于 run 报告的步数）。
+  # 报告用的完整表格由 python tools/opt/gain_table.py --pl0 <pl0> 重新生成，写到 docs/report/C/evidence/。
+  add_test(NAME opt.gain
+           COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/opt/gain_table.py"
+                   --pl0 $<TARGET_FILE:pl0> -k opt/ --out-dir "${CMAKE_CURRENT_BINARY_DIR}/opt-gain")
+  set_tests_properties(oracle.unit oracle.cases opt.gain PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
 else()
   message(WARNING "未找到 Python 3，跳过用例测试（cases / compliance / oracle）。")
 endif()

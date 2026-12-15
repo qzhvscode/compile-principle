@@ -44,7 +44,7 @@ auto result = pipeline::compile_source(source, parser, {.record_events = true});
 - **事件锚点**（契约 §4）：Enter 锚在超前词起点；Exit 锚在本规则最后一个真实单词的
   终点（没消费单词时锚在 Enter 的锚点）；Action 锚在上一真实单词的终点。
 - **悬空 else 自然就对了**：递归下降自顶向下，`else` 总是被最近的那个 if 拿走。
-- **错误处理**：一旦报错就停止展开新规则，把已进入的规则按逆序退出。
+- **错误处理**：失败的语句按逆序闭合产生式，在语句同步集处继续。SLR 通过 Statement GOTO 恢复，无法归约完整语法树时由文法预测重放部分事件。
   出错后继续分析（合规 C09）留给「代价最小错误修复」那一步，届时先与主审确认事件流契约。
 
 验收（`tests/unit/test_parse.cpp`）：

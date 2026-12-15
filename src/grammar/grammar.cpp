@@ -21,36 +21,10 @@
 
 #include <algorithm>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace pl0::grammar {
-
-DiagCode expected_token_code(TokenKind kind) noexcept {
-  using namespace diag_code;
-  switch (kind) {
-    case TokenKind::Ident: return kExpectedIdentifier;
-    case TokenKind::Integer: return kExpectedInteger;
-    case TokenKind::Semicolon: return kExpectedSemicolon;
-    case TokenKind::RParen: return kExpectedRParen;
-    case TokenKind::LParen: return kExpectedLParen;
-    case TokenKind::KwThen: return kExpectedThen;
-    case TokenKind::KwDo: return kExpectedDo;
-    case TokenKind::KwEnd: return kExpectedEnd;
-    case TokenKind::Assign: return kExpectedAssign;
-    case TokenKind::Eof: return kTrailingToken;
-    default: return kUnexpectedToken;
-  }
-}
-
-DiagCode expected_nonterm_code(std::uint16_t nonterm) noexcept {
-  using namespace diag_code;
-  const auto nt = static_cast<NontermId>(nonterm);
-  if (nt == NontermId::Statement) return kExpectedStatement;
-  if (nt == NontermId::Exp || nt == NontermId::Term || nt == NontermId::Factor)
-    return kExpectedExpression;
-  if (nt == NontermId::RelOp) return kExpectedRelation;
-  return kUnexpectedToken;
-}
 
 namespace {
 
@@ -114,6 +88,13 @@ std::string TerminalSet::to_string() const {
 // Grammar
 // ---------------------------------------------------------------------------
 
+std::string_view embedded_pl0_grammar() noexcept {
+  constexpr std::string_view text =
+#include "pl0_grammar_text.inc"
+      ;
+  return text;
+}
+
 bool Grammar::load(const std::string& path, Grammar& out, std::string& error) {
   std::ifstream input(path, std::ios::binary);
   if (!input) {
@@ -121,6 +102,12 @@ bool Grammar::load(const std::string& path, Grammar& out, std::string& error) {
     return false;
   }
 
+  const std::string text{std::istreambuf_iterator<char>{input}, {}};
+  return load_text(text, out, error);
+}
+
+bool Grammar::load_text(std::string_view source, Grammar& out, std::string& error) {
+  std::istringstream input{std::string{source}};
   // ---- 第一遍：收集左部名单，确定哪些裸名称是非终结符 ----
   std::vector<std::string> lines;
   std::string line;
@@ -177,7 +164,7 @@ bool Grammar::load(const std::string& path, Grammar& out, std::string& error) {
 
   // 起始符：文法的第一条规则的左部就是它（%start 可显式指定）。
   if (raw.empty()) {
-    error = "文法文件里没有任何规则：" + path;
+    error = "文法没有任何规则";
     return false;
   }
 

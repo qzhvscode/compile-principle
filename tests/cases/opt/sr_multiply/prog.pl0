@@ -1,0 +1,13 @@
+program srmul;
+var i, x, s
+begin
+  i := 1;
+  s := 0;
+  while i <= 10 do
+  begin
+    x := i * 3;
+    s := s + x + 2 * i;
+    i := i + 1
+  end;
+  write(s)
+end

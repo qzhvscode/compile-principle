@@ -1,0 +1,28 @@
+{
+  "title": "能做：i <> 100 且乘数 3 是奇数，32 位回绕下 3 * i 一一对应，不必知道 i 的初值",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "97",
+      "output": "291\n294\n297"
+    },
+    {
+      "input": "100",
+      "output": ""
+    },
+    {
+      "input": "99",
+      "output": "297"
+    }
+  ]
+}

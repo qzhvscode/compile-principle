@@ -1,0 +1,1 @@
+program p; begin while odd 0 write(1) end
