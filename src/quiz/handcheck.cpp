@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "../pipeline/explain.hpp"
+#include "checkers/grammar_checkers.hpp"
 
 namespace pl0::quiz {
 namespace {
@@ -679,6 +680,7 @@ CheckerRegistry::CheckerRegistry(const HandcheckOptions& options) {
                         return check_list(item, answer, result, options);
                       }});
   }
+  register_grammar_checkers(*this);
 }
 
 void CheckerRegistry::register_checker(Checker checker) {
@@ -704,7 +706,6 @@ HandcheckReport CheckerRegistry::check(std::string_view name, std::string_view a
                                         const pipeline::CompileResult& result) const {
   const auto* checker = find_checker(name);
   if (!checker) {
-    if (name == "first_follow") throw std::invalid_argument("first_follow 等待 A 侧注册核对插件");
     throw std::invalid_argument("未知手算核对项：" + std::string(name));
   }
   return finish(checker->check(answer, result));
