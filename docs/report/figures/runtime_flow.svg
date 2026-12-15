@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="830" viewBox="0 0 1140 830">
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="850" viewBox="0 0 1140 850">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
@@ -26,13 +26,13 @@
     .divider { stroke: #9ca3af; stroke-width: 1; }
 
   </style>
-  <rect class="bg" x="0" y="0" width="1140" height="830"/>
+  <rect class="bg" x="0" y="0" width="1140" height="850"/>
   <text class="fig-title" x="28" y="32">PL/0 Lens 端到端编译与运行流程图</text>
   <text class="fig-sub" x="28" y="52">展示 PL/0 与 C- 双管线合龙、fmt 前端直出、explain/quiz/check/LSP 基于未优化 Module 引出及多目标执行路径</text>
   <line class="divider" x1="28" y1="62" x2="1112" y2="62"/>
   <rect class="box-dark" x="410" y="76" width="320" height="46" rx="23" ry="23"/>
-  <text class="label-b" x="570" y="95" text-anchor="middle">源码输入（.pl0 / .cm）与 CLI 参数</text>
-  <text class="small" x="570" y="112" text-anchor="middle">run / build / dump / explain / quiz / check / fmt / lsp</text>
+  <text class="label-b" x="570" y="96" text-anchor="middle">源码输入（.pl0 / .cm）与 CLI 参数</text>
+  <text class="small" x="570" y="113" text-anchor="middle">run / build / dump / explain / quiz / check / fmt / lsp</text>
   <polygon class="box-tint" points="570,140 692,174 570,208 448,174"/>
   <text class="label-b" x="570" y="172" text-anchor="middle">源语言判定</text>
   <text class="small" x="570" y="188" text-anchor="middle">扩展名或 --lang=pl0|cminus</text>
@@ -40,95 +40,96 @@
   <rect class="box-dash" x="30" y="232" width="526" height="218" rx="6" ry="6"/>
   <text class="sec-title" x="44" y="254">PL/0 管线（compile_source）</text>
   <rect class="box" x="46" y="270" width="232" height="50" rx="5" ry="5"/>
-  <text class="label-b" x="162" y="289" text-anchor="middle">PL/0 手写 DFA + 四引擎解析</text>
-  <text class="small" x="162" y="306" text-anchor="middle">默认 rd，可选 ll1 / slr / opg / strict</text>
+  <text class="label-b" x="162" y="290" text-anchor="middle">PL/0 手写 DFA + 四引擎解析</text>
+  <text class="small" x="162" y="307" text-anchor="middle">默认 rd，可选 ll1 / slr / opg / strict</text>
   <rect class="box" x="306" y="270" width="234" height="50" rx="5" ry="5"/>
-  <text class="label-b" x="423" y="289" text-anchor="middle">规范事件流与语义翻译</text>
-  <text class="small" x="423" y="306" text-anchor="middle">EventSink → 符号表/xref + 四元式 + 回填</text>
+  <text class="label-b" x="423" y="290" text-anchor="middle">规范事件流与语义翻译</text>
+  <text class="small" x="423" y="307" text-anchor="middle">EventSink → 符号表/xref + 四元式 + 回填</text>
   <rect class="box" x="46" y="344" width="146" height="86" rx="5" ry="5"/>
-  <text class="label-b" x="119" y="363" text-anchor="middle">pl0 fmt（前端直出）</text>
-  <text class="small" x="119" y="380" text-anchor="middle">仅用词法与递归下降</text>
-  <text class="small" x="119" y="395" text-anchor="middle">事件树无损排版</text>
-  <text class="small" x="119" y="410" text-anchor="middle">不经 Module/优化器</text>
+  <text class="label-b" x="119" y="364" text-anchor="middle">pl0 fmt（前端直出）</text>
+  <text class="small" x="119" y="381" text-anchor="middle">仅用词法与递归下降</text>
+  <text class="small" x="119" y="396" text-anchor="middle">事件树无损排版</text>
+  <text class="small" x="119" y="411" text-anchor="middle">不经 Module/优化器</text>
   <rect class="box" x="204" y="344" width="162" height="86" rx="5" ry="5"/>
-  <text class="label-b" x="285" y="363" text-anchor="middle">basic 档位产物</text>
-  <text class="small" x="285" y="380" text-anchor="middle">events/symtab/xref</text>
-  <text class="small" x="285" y="395" text-anchor="middle">quad/backpatch/prov</text>
-  <text class="small" x="285" y="410" text-anchor="middle">AST · 三种 IR · 8 题型</text>
+  <text class="label-b" x="285" y="364" text-anchor="middle">basic 档位产物</text>
+  <text class="small" x="285" y="381" text-anchor="middle">events/symtab/xref</text>
+  <text class="small" x="285" y="396" text-anchor="middle">quad/backpatch/prov</text>
+  <text class="small" x="285" y="411" text-anchor="middle">AST · 三种 IR · 8 题型</text>
   <rect class="box-tint" x="378" y="344" width="162" height="86" rx="5" ry="5"/>
-  <text class="label-b" x="459" y="363" text-anchor="middle">advanced 档位附加</text>
-  <text class="small" x="459" y="380" text-anchor="middle">自底向上对拍/reductions</text>
-  <text class="small" x="459" y="395" text-anchor="middle">annotated/attribute_graph</text>
-  <text class="small" x="459" y="410" text-anchor="middle">explain --at · 3 题型</text>
+  <text class="label-b" x="459" y="364" text-anchor="middle">advanced 档位附加</text>
+  <text class="small" x="459" y="381" text-anchor="middle">自底向上对拍/reductions</text>
+  <text class="small" x="459" y="396" text-anchor="middle">annotated/attribute_graph</text>
+  <text class="small" x="459" y="411" text-anchor="middle">explain --at · 3 题型</text>
   <rect class="box-dash" x="584" y="232" width="526" height="218" rx="6" ry="6"/>
   <text class="sec-title" x="598" y="254">C- 管线（compile_cminus）</text>
   <rect class="box" x="600" y="270" width="234" height="50" rx="5" ry="5"/>
-  <text class="label-b" x="717" y="289" text-anchor="middle">C- 独立词法 + 递归下降</text>
-  <text class="small" x="717" y="306" text-anchor="middle">29 条改写 BNF + 跨行注释 + 错误恢复</text>
+  <text class="label-b" x="717" y="290" text-anchor="middle">C- 独立词法 + 递归下降</text>
+  <text class="small" x="717" y="307" text-anchor="middle">29 条改写 BNF + 跨行注释 + 错误恢复</text>
   <rect class="box" x="860" y="270" width="234" height="50" rx="5" ry="5"/>
-  <text class="label-b" x="977" y="289" text-anchor="middle">C- 语义检查与延迟取值翻译</text>
-  <text class="small" x="977" y="306" text-anchor="middle">E3001–E3012 + input()/output() + 扩展四元式</text>
+  <text class="label-b" x="977" y="290" text-anchor="middle">C- 语义检查与延迟取值翻译</text>
+  <text class="small" x="977" y="307" text-anchor="middle">E3001–E3012 + input()/output() + 扩展四元式</text>
   <rect class="box-tint" x="600" y="356" width="494" height="74" rx="5" ry="5"/>
-  <text class="label-b" x="847" y="375" text-anchor="middle">C- 共享产物与 basic 讲解入口</text>
-  <text class="small" x="847" y="392" text-anchor="middle">复用统一 Module（RetVal / LoadIdx / StoreIdx / AddrOf / LoadInd / StoreInd）</text>
-  <text class="small" x="847" y="407" text-anchor="middle">支持 pl0 run / build / trace / dump / explain_cminus_at --at（当前仅 basic 档位）</text>
+  <text class="label-b" x="847" y="376" text-anchor="middle">C- 共享产物与 basic 讲解入口</text>
+  <text class="small" x="847" y="393" text-anchor="middle">复用统一 Module（RetVal / LoadIdx / StoreIdx / AddrOf / LoadInd / StoreInd）</text>
+  <text class="small" x="847" y="408" text-anchor="middle">支持 pl0 run / build / trace / dump / explain_cminus_at --at（当前仅 basic 档位）</text>
   <path class="edge" d="M 448 174 L 250 174 L 250 268" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="315" y="168">PL/0（默认）</text>
+  <text class="edge-label" x="315" y="168" text-anchor="start">PL/0（默认）</text>
   <path class="edge" d="M 692 174 L 820 174 L 820 268" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="706" y="168">C-（.cm / --lang=cminus）</text>
+  <text class="edge-label" x="706" y="168" text-anchor="start">C-（.cm / --lang=cminus）</text>
   <path class="edge" d="M 278 295 L 304 295" marker-end="url(#arrow)"/>
   <path class="edge-bp" d="M 119 320 L 119 342" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="125" y="336">仅语法层</text>
+  <text class="edge-label" x="125" y="336" text-anchor="start">仅语法层</text>
   <path class="edge" d="M 423 320 L 423 332 L 285 332 L 285 342" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="292" y="340">basic</text>
+  <text class="edge-label" x="292" y="340" text-anchor="start">basic</text>
   <path class="edge" d="M 423 320 L 423 332 L 459 332 L 459 342" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="464" y="340">advanced</text>
+  <text class="edge-label" x="464" y="340" text-anchor="start">advanced</text>
   <path class="edge" d="M 834 295 L 858 295" marker-end="url(#arrow)"/>
   <path class="edge" d="M 977 320 L 977 338 L 847 338 L 847 354" marker-end="url(#arrow)"/>
-  <rect class="box-dark" x="250" y="480" width="460" height="52" rx="5" ry="5"/>
-  <text class="label-b" x="480" y="499" text-anchor="middle">共享未优化 Module + ProvRegistry 溯源表 + DiagSink 诊断集</text>
-  <text class="small" x="480" y="516" text-anchor="middle">PL/0 与 C- 在此完全合龙；教学讲解/自测/手算/LSP 直接消费此层产物</text>
-  <path class="edge" d="M 372 450 L 372 478" marker-end="url(#arrow)"/>
-  <path class="edge" d="M 847 450 L 847 466 L 620 466 L 620 478" marker-end="url(#arrow)"/>
-  <rect class="box-tint" x="760" y="470" width="350" height="74" rx="5" ry="5"/>
-  <text class="label-b" x="935" y="489" text-anchor="middle">explain / quiz / check / LSP（优化器之前直出）</text>
-  <text class="small" x="935" y="506" text-anchor="middle">使用未优化四元式与 ProvRegistry；explain 含错亦可查询</text>
-  <text class="small" x="935" y="521" text-anchor="middle">（pl0 explain 可选通过 compile_module 注入 PCode 溯源）</text>
-  <path class="edge-bp" d="M 710 506 L 758 506" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="712" y="498">未优化视图</text>
-  <polygon class="box-tint" points="480,562 606,594 480,626 354,594"/>
-  <text class="label-b" x="480" y="592" text-anchor="middle">存在 Error / Fatal？</text>
-  <text class="small" x="480" y="608" text-anchor="middle">合规要求：有错不执行</text>
-  <path class="edge" d="M 480 532 L 480 560" marker-end="url(#arrow)"/>
-  <rect class="box" x="760" y="566" width="350" height="56" rx="5" ry="5"/>
-  <text class="label-b" x="935" y="585" text-anchor="middle">停止代码生成与执行（executable = false）</text>
-  <text class="small" x="935" y="602" text-anchor="middle">输出结构化中文诊断与源码区间</text>
-  <text class="small" x="935" y="617" text-anchor="middle">并可经 pl0 fix 生成代价最小语法修复建议</text>
-  <path class="edge" d="M 606 594 L 758 594" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="636" y="586">是（禁止执行）</text>
-  <rect class="box-tint" x="30" y="560" width="290" height="68" rx="5" ry="5"/>
-  <text class="label-b" x="175" y="579" text-anchor="middle">四元式优化器（src/opt）</text>
-  <text class="small" x="175" y="596" text-anchor="middle">-O0 不优化；-O1：local / dce 两趟</text>
-  <text class="small" x="175" y="611" text-anchor="middle">-O2：local/branch/licm/iv/dce 五趟迭代至收敛</text>
-  <text class="small" x="175" y="626" text-anchor="middle">（C- / 扩展四元式保守跳过并记 Remark）</text>
-  <path class="edge" d="M 354 594 L 322 594" marker-end="url(#arrow)"/>
-  <text class="edge-label" x="336" y="586">否</text>
-  <rect class="box" x="30" y="672" width="340" height="64" rx="5" ry="5"/>
-  <text class="label-b" x="200" y="691" text-anchor="middle">P-code 生成与假想机（默认目标）</text>
-  <text class="small" x="200" y="708" text-anchor="middle">compile_module(..., ProvRegistry*)</text>
-  <text class="small" x="200" y="723" text-anchor="middle">支持 pl0 run / trace / 可逆 debug 与 DAP 调试</text>
-  <rect class="box" x="400" y="672" width="340" height="64" rx="5" ry="5"/>
-  <text class="label-b" x="570" y="691" text-anchor="middle">WebAssembly 目标（--target=wasm）</text>
-  <text class="small" x="570" y="708" text-anchor="middle">λ 提升处理嵌套过程非局部访问</text>
-  <text class="small" x="570" y="723" text-anchor="middle">输出 .wasm，支持 Node 与浏览器离线演示</text>
-  <rect class="box" x="770" y="672" width="340" height="64" rx="5" ry="5"/>
-  <text class="label-b" x="940" y="691" text-anchor="middle">LLVM IR 目标（--target=llvm）</text>
-  <text class="small" x="940" y="708" text-anchor="middle">生成可由 Clang 编译执行的 .ll 目标文件</text>
-  <text class="small" x="940" y="723" text-anchor="middle">与 P-code / Wasm / Oracle 多目标差分验证</text>
-  <path class="edge" d="M 175 628 L 175 670" marker-end="url(#arrow)"/>
-  <path class="edge" d="M 175 628 L 175 650 L 570 650 L 570 670" marker-end="url(#arrow)"/>
-  <path class="edge" d="M 175 628 L 175 650 L 940 650 L 940 670" marker-end="url(#arrow)"/>
-  <line class="divider" x1="28" y1="760" x2="1112" y2="760"/>
-  <text class="small" x="28" y="782">注：pl0 fmt 仅依赖前端词法与递归下降，不构建 Module；explain / quiz / check / LSP 直接基于未优化 Module 与 ProvRegistry 运行；</text>
-  <text class="small" x="28" y="800">参考解释器 oracle/pl0ref 独立解释执行 PL/0 源码，与 -O0/-O1/-O2 后端构成三方差分验证闭环。</text>
+  <rect class="box-dark" x="236" y="484" width="446" height="52" rx="5" ry="5"/>
+  <text class="label-b" x="459" y="504" text-anchor="middle">共享未优化 Module + ProvRegistry + DiagSink</text>
+  <text class="small" x="459" y="521" text-anchor="middle">PL/0 与 C- 在此完全合龙；教学讲解/自测/手算/LSP 直接消费此层产物</text>
+  <path class="edge" d="M 372 450 L 372 482" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 847 450 L 847 468 L 600 468 L 600 482" marker-end="url(#arrow)"/>
+  <rect class="box-tint" x="772" y="466" width="340" height="88" rx="5" ry="5"/>
+  <text class="label-b" x="942" y="486" text-anchor="middle">explain / quiz / check / LSP（优化器之前直出）</text>
+  <text class="small" x="942" y="503" text-anchor="middle">使用未优化四元式与 ProvRegistry；explain 含错亦可查询</text>
+  <text class="small" x="942" y="518" text-anchor="middle">pl0 explain 可选经 compile_module 注入 PCode 溯源</text>
+  <text class="small" x="942" y="533" text-anchor="middle">C- 目前仅支持 explain（quiz / check / LSP 面向 PL/0）</text>
+  <path class="edge-bp" d="M 682 510 L 770 510" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="726" y="501" text-anchor="middle">未优化视图</text>
+  <polygon class="box-tint" points="480,578 606,610 480,642 354,610"/>
+  <text class="label-b" x="480" y="608" text-anchor="middle">存在 Error / Fatal？</text>
+  <text class="small" x="480" y="624" text-anchor="middle">合规要求：有错不执行</text>
+  <path class="edge" d="M 480 536 L 480 576" marker-end="url(#arrow)"/>
+  <rect class="box" x="772" y="582" width="340" height="56" rx="5" ry="5"/>
+  <text class="label-b" x="942" y="602" text-anchor="middle">停止代码生成与执行（executable = false）</text>
+  <text class="small" x="942" y="619" text-anchor="middle">输出结构化中文诊断与源码区间</text>
+  <text class="small" x="942" y="634" text-anchor="middle">并可经 pl0 fix 生成代价最小语法修复建议</text>
+  <path class="edge" d="M 606 610 L 770 610" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="688" y="602" text-anchor="middle">是（禁止执行）</text>
+  <rect class="box-tint" x="30" y="570" width="296" height="80" rx="5" ry="5"/>
+  <text class="label-b" x="178" y="590" text-anchor="middle">四元式优化器（src/opt）</text>
+  <text class="small" x="178" y="607" text-anchor="middle">-O0 不优化；-O1：local / dce 两趟</text>
+  <text class="small" x="178" y="622" text-anchor="middle">-O2：local/branch/licm/iv/dce 五趟迭代至收敛</text>
+  <text class="small" x="178" y="637" text-anchor="middle">（C- / 扩展四元式保守跳过并记 Remark）</text>
+  <path class="edge" d="M 354 610 L 328 610" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="341" y="602" text-anchor="middle">否</text>
+  <rect class="box" x="30" y="690" width="340" height="64" rx="5" ry="5"/>
+  <text class="label-b" x="200" y="710" text-anchor="middle">P-code 生成与假想机（默认目标）</text>
+  <text class="small" x="200" y="727" text-anchor="middle">compile_module(..., ProvRegistry*)</text>
+  <text class="small" x="200" y="742" text-anchor="middle">支持 pl0 run / trace / 可逆 debug 与 DAP 调试</text>
+  <rect class="box" x="400" y="690" width="340" height="64" rx="5" ry="5"/>
+  <text class="label-b" x="570" y="710" text-anchor="middle">WebAssembly 目标（--target=wasm）</text>
+  <text class="small" x="570" y="727" text-anchor="middle">λ 提升处理嵌套过程非局部访问</text>
+  <text class="small" x="570" y="742" text-anchor="middle">输出 .wasm，支持 Node 与浏览器离线演示</text>
+  <rect class="box" x="770" y="690" width="340" height="64" rx="5" ry="5"/>
+  <text class="label-b" x="940" y="710" text-anchor="middle">LLVM IR 目标（--target=llvm）</text>
+  <text class="small" x="940" y="727" text-anchor="middle">生成可由 Clang 编译执行的 .ll 目标文件</text>
+  <text class="small" x="940" y="742" text-anchor="middle">与 P-code / Wasm / Oracle 多目标差分验证</text>
+  <path class="edge" d="M 178 650 L 178 688" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 178 650 L 178 668 L 570 668 L 570 688" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 178 650 L 178 668 L 940 668 L 940 688" marker-end="url(#arrow)"/>
+  <line class="divider" x1="28" y1="778" x2="1112" y2="778"/>
+  <text class="small" x="28" y="800">注：pl0 fmt 仅依赖前端词法与递归下降，不构建 Module；explain / quiz / check / LSP 直接基于未优化 Module 与 ProvRegistry 运行（C- 目前仅支持 explain）；</text>
+  <text class="small" x="28" y="818">参考解释器 oracle/pl0ref 独立解释执行 PL/0 源码，与 -O0/-O1/-O2 后端构成三方差分验证闭环。</text>
 </svg>

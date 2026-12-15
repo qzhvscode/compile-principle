@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="664" height="3022" viewBox="0 0 664 3022">
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="1060" viewBox="0 0 780 1060">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
@@ -26,407 +26,175 @@
     .divider { stroke: #9ca3af; stroke-width: 1; }
 
   </style>
-  <rect class="bg" x="0" y="0" width="664" height="3022"/>
-  <text class="fig-title" x="22" y="28">打印版局部图：fact 过程 if 语句带注释分析树（第 6–7 行）</text>
-  <text class="fig-sub" x="22" y="47">聚焦 examples/fact.pl0 第 6–7 行 if 语句子树（98 节点，挂载 88 条属性）</text>
-  <line class="divider" x1="22" y1="55" x2="642" y2="55"/>
+  <rect class="bg" x="0" y="0" width="780" height="1060"/>
+  <text class="fig-title" x="20" y="27">打印版局部图：fact 过程 if 条件（k &lt;= 1）与 then 分支（r := 1）带注释分析树</text>
+  <text class="fig-sub" x="20" y="46">展开 41 节点、挂载 37 条属性（else 分支折合为 1 行，适配单页 A4）</text>
+  <line class="divider" x1="20" y1="54" x2="760" y2="54"/>
   <g class="tree-lines">
-    <line class="edge-muted" x1="33" y1="88" x2="33" y2="2986"/>
-    <line class="edge-muted" x1="33" y1="106" x2="46" y2="106"/>
-    <line class="edge-muted" x1="33" y1="136" x2="46" y2="136"/>
-    <line class="edge-muted" x1="33" y1="796" x2="46" y2="796"/>
-    <line class="edge-muted" x1="33" y1="826" x2="46" y2="826"/>
-    <line class="edge-muted" x1="33" y1="856" x2="46" y2="856"/>
-    <line class="edge-muted" x1="33" y1="1246" x2="46" y2="1246"/>
-    <line class="edge-muted" x1="33" y1="2986" x2="46" y2="2986"/>
-    <line class="edge-muted" x1="57" y1="148" x2="57" y2="766"/>
-    <line class="edge-muted" x1="57" y1="166" x2="70" y2="166"/>
-    <line class="edge-muted" x1="57" y1="436" x2="70" y2="436"/>
-    <line class="edge-muted" x1="57" y1="496" x2="70" y2="496"/>
-    <line class="edge-muted" x1="57" y1="766" x2="70" y2="766"/>
-    <line class="edge-muted" x1="81" y1="178" x2="81" y2="406"/>
-    <line class="edge-muted" x1="81" y1="196" x2="94" y2="196"/>
-    <line class="edge-muted" x1="81" y1="226" x2="94" y2="226"/>
-    <line class="edge-muted" x1="81" y1="376" x2="94" y2="376"/>
-    <line class="edge-muted" x1="81" y1="406" x2="94" y2="406"/>
-    <line class="edge-muted" x1="105" y1="238" x2="105" y2="346"/>
-    <line class="edge-muted" x1="105" y1="256" x2="118" y2="256"/>
-    <line class="edge-muted" x1="105" y1="346" x2="118" y2="346"/>
-    <line class="edge-muted" x1="129" y1="268" x2="129" y2="316"/>
-    <line class="edge-muted" x1="129" y1="286" x2="142" y2="286"/>
-    <line class="edge-muted" x1="129" y1="316" x2="142" y2="316"/>
-    <line class="edge-muted" x1="81" y1="448" x2="81" y2="466"/>
-    <line class="edge-muted" x1="81" y1="466" x2="94" y2="466"/>
-    <line class="edge-muted" x1="81" y1="508" x2="81" y2="736"/>
-    <line class="edge-muted" x1="81" y1="526" x2="94" y2="526"/>
-    <line class="edge-muted" x1="81" y1="556" x2="94" y2="556"/>
-    <line class="edge-muted" x1="81" y1="706" x2="94" y2="706"/>
-    <line class="edge-muted" x1="81" y1="736" x2="94" y2="736"/>
-    <line class="edge-muted" x1="105" y1="568" x2="105" y2="676"/>
-    <line class="edge-muted" x1="105" y1="586" x2="118" y2="586"/>
-    <line class="edge-muted" x1="105" y1="676" x2="118" y2="676"/>
-    <line class="edge-muted" x1="129" y1="598" x2="129" y2="646"/>
-    <line class="edge-muted" x1="129" y1="616" x2="142" y2="616"/>
-    <line class="edge-muted" x1="129" y1="646" x2="142" y2="646"/>
-    <line class="edge-muted" x1="57" y1="868" x2="57" y2="1216"/>
-    <line class="edge-muted" x1="57" y1="886" x2="70" y2="886"/>
-    <line class="edge-muted" x1="57" y1="916" x2="70" y2="916"/>
-    <line class="edge-muted" x1="57" y1="946" x2="70" y2="946"/>
-    <line class="edge-muted" x1="57" y1="1216" x2="70" y2="1216"/>
-    <line class="edge-muted" x1="81" y1="958" x2="81" y2="1186"/>
-    <line class="edge-muted" x1="81" y1="976" x2="94" y2="976"/>
-    <line class="edge-muted" x1="81" y1="1006" x2="94" y2="1006"/>
-    <line class="edge-muted" x1="81" y1="1156" x2="94" y2="1156"/>
-    <line class="edge-muted" x1="81" y1="1186" x2="94" y2="1186"/>
-    <line class="edge-muted" x1="105" y1="1018" x2="105" y2="1126"/>
-    <line class="edge-muted" x1="105" y1="1036" x2="118" y2="1036"/>
-    <line class="edge-muted" x1="105" y1="1126" x2="118" y2="1126"/>
-    <line class="edge-muted" x1="129" y1="1048" x2="129" y2="1096"/>
-    <line class="edge-muted" x1="129" y1="1066" x2="142" y2="1066"/>
-    <line class="edge-muted" x1="129" y1="1096" x2="142" y2="1096"/>
-    <line class="edge-muted" x1="57" y1="1258" x2="57" y2="1336"/>
-    <line class="edge-muted" x1="57" y1="1276" x2="70" y2="1276"/>
-    <line class="edge-muted" x1="57" y1="1306" x2="70" y2="1306"/>
-    <line class="edge-muted" x1="57" y1="1336" x2="70" y2="1336"/>
-    <line class="edge-muted" x1="81" y1="1348" x2="81" y2="1366"/>
-    <line class="edge-muted" x1="81" y1="1366" x2="94" y2="1366"/>
-    <line class="edge-muted" x1="105" y1="1378" x2="105" y2="2956"/>
-    <line class="edge-muted" x1="105" y1="1396" x2="118" y2="1396"/>
-    <line class="edge-muted" x1="105" y1="1426" x2="118" y2="1426"/>
-    <line class="edge-muted" x1="105" y1="2266" x2="118" y2="2266"/>
-    <line class="edge-muted" x1="105" y1="2956" x2="118" y2="2956"/>
-    <line class="edge-muted" x1="129" y1="1438" x2="129" y2="2236"/>
-    <line class="edge-muted" x1="129" y1="1456" x2="142" y2="1456"/>
-    <line class="edge-muted" x1="129" y1="1486" x2="142" y2="1486"/>
-    <line class="edge-muted" x1="129" y1="1516" x2="142" y2="1516"/>
-    <line class="edge-muted" x1="129" y1="2236" x2="142" y2="2236"/>
-    <line class="edge-muted" x1="153" y1="1528" x2="153" y2="2206"/>
-    <line class="edge-muted" x1="153" y1="1546" x2="166" y2="1546"/>
-    <line class="edge-muted" x1="153" y1="1576" x2="166" y2="1576"/>
-    <line class="edge-muted" x1="153" y1="2176" x2="166" y2="2176"/>
-    <line class="edge-muted" x1="153" y1="2206" x2="166" y2="2206"/>
-    <line class="edge-muted" x1="177" y1="1588" x2="177" y2="2146"/>
-    <line class="edge-muted" x1="177" y1="1606" x2="190" y2="1606"/>
-    <line class="edge-muted" x1="177" y1="2146" x2="190" y2="2146"/>
-    <line class="edge-muted" x1="201" y1="1618" x2="201" y2="1846"/>
-    <line class="edge-muted" x1="201" y1="1636" x2="214" y2="1636"/>
-    <line class="edge-muted" x1="201" y1="1666" x2="214" y2="1666"/>
-    <line class="edge-muted" x1="201" y1="1816" x2="214" y2="1816"/>
-    <line class="edge-muted" x1="201" y1="1846" x2="214" y2="1846"/>
-    <line class="edge-muted" x1="225" y1="1678" x2="225" y2="1786"/>
-    <line class="edge-muted" x1="225" y1="1696" x2="238" y2="1696"/>
-    <line class="edge-muted" x1="225" y1="1786" x2="238" y2="1786"/>
-    <line class="edge-muted" x1="249" y1="1708" x2="249" y2="1756"/>
-    <line class="edge-muted" x1="249" y1="1726" x2="262" y2="1726"/>
-    <line class="edge-muted" x1="249" y1="1756" x2="262" y2="1756"/>
-    <line class="edge-muted" x1="225" y1="1858" x2="225" y2="2116"/>
-    <line class="edge-muted" x1="225" y1="1876" x2="238" y2="1876"/>
-    <line class="edge-muted" x1="225" y1="1936" x2="238" y2="1936"/>
-    <line class="edge-muted" x1="225" y1="2086" x2="238" y2="2086"/>
-    <line class="edge-muted" x1="225" y1="2116" x2="238" y2="2116"/>
-    <line class="edge-muted" x1="249" y1="1888" x2="249" y2="1906"/>
-    <line class="edge-muted" x1="249" y1="1906" x2="262" y2="1906"/>
-    <line class="edge-muted" x1="249" y1="1948" x2="249" y2="2056"/>
-    <line class="edge-muted" x1="249" y1="1966" x2="262" y2="1966"/>
-    <line class="edge-muted" x1="249" y1="2056" x2="262" y2="2056"/>
-    <line class="edge-muted" x1="273" y1="1978" x2="273" y2="2026"/>
-    <line class="edge-muted" x1="273" y1="1996" x2="286" y2="1996"/>
-    <line class="edge-muted" x1="273" y1="2026" x2="286" y2="2026"/>
-    <line class="edge-muted" x1="129" y1="2278" x2="129" y2="2926"/>
-    <line class="edge-muted" x1="129" y1="2296" x2="142" y2="2296"/>
-    <line class="edge-muted" x1="129" y1="2326" x2="142" y2="2326"/>
-    <line class="edge-muted" x1="129" y1="2926" x2="142" y2="2926"/>
-    <line class="edge-muted" x1="153" y1="2338" x2="153" y2="2896"/>
-    <line class="edge-muted" x1="153" y1="2356" x2="166" y2="2356"/>
-    <line class="edge-muted" x1="153" y1="2386" x2="166" y2="2386"/>
-    <line class="edge-muted" x1="153" y1="2416" x2="166" y2="2416"/>
-    <line class="edge-muted" x1="153" y1="2896" x2="166" y2="2896"/>
-    <line class="edge-muted" x1="177" y1="2428" x2="177" y2="2866"/>
-    <line class="edge-muted" x1="177" y1="2446" x2="190" y2="2446"/>
-    <line class="edge-muted" x1="177" y1="2476" x2="190" y2="2476"/>
-    <line class="edge-muted" x1="177" y1="2836" x2="190" y2="2836"/>
-    <line class="edge-muted" x1="177" y1="2866" x2="190" y2="2866"/>
-    <line class="edge-muted" x1="201" y1="2488" x2="201" y2="2596"/>
-    <line class="edge-muted" x1="201" y1="2506" x2="214" y2="2506"/>
-    <line class="edge-muted" x1="201" y1="2596" x2="214" y2="2596"/>
-    <line class="edge-muted" x1="225" y1="2518" x2="225" y2="2566"/>
-    <line class="edge-muted" x1="225" y1="2536" x2="238" y2="2536"/>
-    <line class="edge-muted" x1="225" y1="2566" x2="238" y2="2566"/>
-    <line class="edge-muted" x1="225" y1="2608" x2="225" y2="2806"/>
-    <line class="edge-muted" x1="225" y1="2626" x2="238" y2="2626"/>
-    <line class="edge-muted" x1="225" y1="2686" x2="238" y2="2686"/>
-    <line class="edge-muted" x1="225" y1="2776" x2="238" y2="2776"/>
-    <line class="edge-muted" x1="225" y1="2806" x2="238" y2="2806"/>
-    <line class="edge-muted" x1="249" y1="2638" x2="249" y2="2656"/>
-    <line class="edge-muted" x1="249" y1="2656" x2="262" y2="2656"/>
-    <line class="edge-muted" x1="249" y1="2698" x2="249" y2="2746"/>
-    <line class="edge-muted" x1="249" y1="2716" x2="262" y2="2716"/>
-    <line class="edge-muted" x1="249" y1="2746" x2="262" y2="2746"/>
+    <line class="edge-muted" x1="30" y1="83" x2="30" y2="1032"/>
+    <line class="edge-muted" x1="30" y1="96" x2="42" y2="96"/>
+    <line class="edge-muted" x1="30" y1="120" x2="42" y2="120"/>
+    <line class="edge-muted" x1="30" y1="648" x2="42" y2="648"/>
+    <line class="edge-muted" x1="30" y1="672" x2="42" y2="672"/>
+    <line class="edge-muted" x1="30" y1="696" x2="42" y2="696"/>
+    <line class="edge-muted" x1="30" y1="1008" x2="42" y2="1008"/>
+    <line class="edge-muted" x1="30" y1="1032" x2="42" y2="1032"/>
+    <line class="edge-muted" x1="52" y1="131" x2="52" y2="624"/>
+    <line class="edge-muted" x1="52" y1="144" x2="64" y2="144"/>
+    <line class="edge-muted" x1="52" y1="360" x2="64" y2="360"/>
+    <line class="edge-muted" x1="52" y1="408" x2="64" y2="408"/>
+    <line class="edge-muted" x1="52" y1="624" x2="64" y2="624"/>
+    <line class="edge-muted" x1="74" y1="155" x2="74" y2="336"/>
+    <line class="edge-muted" x1="74" y1="168" x2="86" y2="168"/>
+    <line class="edge-muted" x1="74" y1="192" x2="86" y2="192"/>
+    <line class="edge-muted" x1="74" y1="312" x2="86" y2="312"/>
+    <line class="edge-muted" x1="74" y1="336" x2="86" y2="336"/>
+    <line class="edge-muted" x1="96" y1="203" x2="96" y2="288"/>
+    <line class="edge-muted" x1="96" y1="216" x2="108" y2="216"/>
+    <line class="edge-muted" x1="96" y1="288" x2="108" y2="288"/>
+    <line class="edge-muted" x1="118" y1="227" x2="118" y2="264"/>
+    <line class="edge-muted" x1="118" y1="240" x2="130" y2="240"/>
+    <line class="edge-muted" x1="118" y1="264" x2="130" y2="264"/>
+    <line class="edge-muted" x1="74" y1="371" x2="74" y2="384"/>
+    <line class="edge-muted" x1="74" y1="384" x2="86" y2="384"/>
+    <line class="edge-muted" x1="74" y1="419" x2="74" y2="600"/>
+    <line class="edge-muted" x1="74" y1="432" x2="86" y2="432"/>
+    <line class="edge-muted" x1="74" y1="456" x2="86" y2="456"/>
+    <line class="edge-muted" x1="74" y1="576" x2="86" y2="576"/>
+    <line class="edge-muted" x1="74" y1="600" x2="86" y2="600"/>
+    <line class="edge-muted" x1="96" y1="467" x2="96" y2="552"/>
+    <line class="edge-muted" x1="96" y1="480" x2="108" y2="480"/>
+    <line class="edge-muted" x1="96" y1="552" x2="108" y2="552"/>
+    <line class="edge-muted" x1="118" y1="491" x2="118" y2="528"/>
+    <line class="edge-muted" x1="118" y1="504" x2="130" y2="504"/>
+    <line class="edge-muted" x1="118" y1="528" x2="130" y2="528"/>
+    <line class="edge-muted" x1="52" y1="707" x2="52" y2="984"/>
+    <line class="edge-muted" x1="52" y1="720" x2="64" y2="720"/>
+    <line class="edge-muted" x1="52" y1="744" x2="64" y2="744"/>
+    <line class="edge-muted" x1="52" y1="768" x2="64" y2="768"/>
+    <line class="edge-muted" x1="52" y1="984" x2="64" y2="984"/>
+    <line class="edge-muted" x1="74" y1="779" x2="74" y2="960"/>
+    <line class="edge-muted" x1="74" y1="792" x2="86" y2="792"/>
+    <line class="edge-muted" x1="74" y1="816" x2="86" y2="816"/>
+    <line class="edge-muted" x1="74" y1="936" x2="86" y2="936"/>
+    <line class="edge-muted" x1="74" y1="960" x2="86" y2="960"/>
+    <line class="edge-muted" x1="96" y1="827" x2="96" y2="912"/>
+    <line class="edge-muted" x1="96" y1="840" x2="108" y2="840"/>
+    <line class="edge-muted" x1="96" y1="912" x2="108" y2="912"/>
+    <line class="edge-muted" x1="118" y1="851" x2="118" y2="888"/>
+    <line class="edge-muted" x1="118" y1="864" x2="130" y2="864"/>
+    <line class="edge-muted" x1="118" y1="888" x2="130" y2="888"/>
   </g>
   <g class="nodes">
-    <rect class="box-dark" x="22" y="64" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="63" y="80" text-anchor="middle">Statement</text>
-    <text class="mono" x="112" y="80">patched.truelist=[1] -&gt; @3  |  patched.falselist=[2] -&gt; @5  |  nextlist=[4]</text>
-    <rect class="box" x="46" y="94" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="74" y="110" text-anchor="middle">&#39;if&#39;</text>
-    <rect class="box-tint" x="46" y="124" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="87" y="140" text-anchor="middle">Condition</text>
-    <text class="mono" x="136" y="140">truelist=[1]  |  falselist=[2]</text>
-    <rect class="box-tint" x="70" y="154" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="98" y="170" text-anchor="middle">Exp</text>
-    <text class="mono" x="134" y="170">place=s5</text>
-    <rect class="box-dash" x="94" y="184" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="200" text-anchor="middle">SignOpt (ε)</text>
-    <rect class="box-tint" x="94" y="214" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="122" y="230" text-anchor="middle">Term</text>
-    <text class="mono" x="158" y="230">place=s5</text>
-    <rect class="box-tint" x="118" y="244" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="148" y="260" text-anchor="middle">Factor</text>
-    <text class="mono" x="186" y="260">place=s5</text>
-    <rect class="box" x="142" y="274" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="170" y="290" text-anchor="middle">&#39;k&#39;</text>
-    <text class="mono" x="206" y="290">lexeme=k</text>
-    <rect class="box-dark" x="142" y="304" width="94" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="189" y="320" text-anchor="middle">@load_name</text>
-    <rect class="box-dash" x="118" y="334" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="169" y="350" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="228" y="350">inh=s5  |  place=s5</text>
-    <rect class="box-dark" x="94" y="364" width="102" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="145" y="380" text-anchor="middle">@apply_sign</text>
-    <text class="mono" x="204" y="380">place=s5</text>
-    <rect class="box-dash" x="94" y="394" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="410" text-anchor="middle">AddTail (ε)</text>
-    <text class="mono" x="204" y="410">inh=s5  |  place=s5</text>
-    <rect class="box-tint" x="70" y="424" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="98" y="440" text-anchor="middle">RelOp</text>
-    <text class="mono" x="134" y="440">op=&lt;=</text>
-    <rect class="box" x="94" y="454" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="122" y="470" text-anchor="middle">&#39;&lt;=&#39;</text>
-    <text class="mono" x="158" y="470">op=&lt;=</text>
-    <rect class="box-tint" x="70" y="484" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="98" y="500" text-anchor="middle">Exp</text>
-    <text class="mono" x="134" y="500">place=1</text>
-    <rect class="box-dash" x="94" y="514" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="530" text-anchor="middle">SignOpt (ε)</text>
-    <rect class="box-tint" x="94" y="544" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="122" y="560" text-anchor="middle">Term</text>
-    <text class="mono" x="158" y="560">place=1</text>
-    <rect class="box-tint" x="118" y="574" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="148" y="590" text-anchor="middle">Factor</text>
-    <text class="mono" x="186" y="590">place=1</text>
-    <rect class="box" x="142" y="604" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="170" y="620" text-anchor="middle">&#39;1&#39;</text>
-    <text class="mono" x="206" y="620">lexeme=1</text>
-    <rect class="box-dark" x="142" y="634" width="118" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="201" y="650" text-anchor="middle">@load_integer</text>
-    <rect class="box-dash" x="118" y="664" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="169" y="680" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="228" y="680">inh=1  |  place=1</text>
-    <rect class="box-dark" x="94" y="694" width="102" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="145" y="710" text-anchor="middle">@apply_sign</text>
-    <text class="mono" x="204" y="710">place=1</text>
-    <rect class="box-dash" x="94" y="724" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="740" text-anchor="middle">AddTail (ε)</text>
-    <text class="mono" x="204" y="740">inh=1  |  place=1</text>
-    <rect class="box-dark" x="70" y="754" width="80" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="110" y="770" text-anchor="middle">@compare</text>
-    <rect class="box" x="46" y="784" width="64" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="78" y="800" text-anchor="middle">&#39;then&#39;</text>
-    <rect class="box-dark" x="46" y="814" width="80" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="86" y="830" text-anchor="middle">@if_then</text>
-    <text class="mono" x="134" y="830">M.quad=3</text>
-    <rect class="box-tint" x="46" y="844" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="87" y="860" text-anchor="middle">Statement</text>
-    <text class="mono" x="136" y="860">nextlist=[]</text>
-    <rect class="box" x="70" y="874" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="98" y="890" text-anchor="middle">&#39;r&#39;</text>
-    <text class="mono" x="134" y="890">lexeme=r</text>
-    <rect class="box" x="70" y="904" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="98" y="920" text-anchor="middle">&#39;:=&#39;</text>
-    <rect class="box-tint" x="70" y="934" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="98" y="950" text-anchor="middle">Exp</text>
-    <text class="mono" x="134" y="950">place=1</text>
-    <rect class="box-dash" x="94" y="964" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="980" text-anchor="middle">SignOpt (ε)</text>
-    <rect class="box-tint" x="94" y="994" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="122" y="1010" text-anchor="middle">Term</text>
-    <text class="mono" x="158" y="1010">place=1</text>
-    <rect class="box-tint" x="118" y="1024" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="148" y="1040" text-anchor="middle">Factor</text>
-    <text class="mono" x="186" y="1040">place=1</text>
-    <rect class="box" x="142" y="1054" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="170" y="1070" text-anchor="middle">&#39;1&#39;</text>
-    <text class="mono" x="206" y="1070">lexeme=1</text>
-    <rect class="box-dark" x="142" y="1084" width="118" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="201" y="1100" text-anchor="middle">@load_integer</text>
-    <rect class="box-dash" x="118" y="1114" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="169" y="1130" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="228" y="1130">inh=1  |  place=1</text>
-    <rect class="box-dark" x="94" y="1144" width="102" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="145" y="1160" text-anchor="middle">@apply_sign</text>
-    <text class="mono" x="204" y="1160">place=1</text>
-    <rect class="box-dash" x="94" y="1174" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="145" y="1190" text-anchor="middle">AddTail (ε)</text>
-    <text class="mono" x="204" y="1190">inh=1  |  place=1</text>
-    <rect class="box-dark" x="70" y="1204" width="72" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="106" y="1220" text-anchor="middle">@assign</text>
-    <rect class="box-tint" x="46" y="1234" width="68" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="80" y="1250" text-anchor="middle">ElseOpt</text>
-    <text class="mono" x="122" y="1250">N.nextlist=[4]  |  M.quad=5  |  nextlist=[]</text>
-    <rect class="box" x="70" y="1264" width="64" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="102" y="1280" text-anchor="middle">&#39;else&#39;</text>
-    <rect class="box-dark" x="70" y="1294" width="80" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="110" y="1310" text-anchor="middle">@if_else</text>
-    <text class="mono" x="158" y="1310">N.nextlist=[4]  |  M.quad=5</text>
-    <rect class="box-tint" x="70" y="1324" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="111" y="1340" text-anchor="middle">Statement</text>
-    <text class="mono" x="160" y="1340">nextlist=[]</text>
-    <rect class="box-tint" x="94" y="1354" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="122" y="1370" text-anchor="middle">Body</text>
-    <text class="mono" x="158" y="1370">nextlist=[]</text>
-    <rect class="box" x="118" y="1384" width="72" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="154" y="1400" text-anchor="middle">&#39;begin&#39;</text>
-    <rect class="box-tint" x="118" y="1414" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="159" y="1430" text-anchor="middle">Statement</text>
-    <text class="mono" x="208" y="1430">nextlist=[]</text>
-    <rect class="box" x="142" y="1444" width="64" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="174" y="1460" text-anchor="middle">&#39;call&#39;</text>
-    <rect class="box" x="142" y="1474" width="64" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="174" y="1490" text-anchor="middle">&#39;fact&#39;</text>
-    <text class="mono" x="214" y="1490">lexeme=fact</text>
-    <rect class="box-tint" x="142" y="1504" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="183" y="1520" text-anchor="middle">ActualOpt</text>
-    <rect class="box" x="166" y="1534" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="194" y="1550" text-anchor="middle">&#39;(&#39;</text>
-    <rect class="box-tint" x="166" y="1564" width="88" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="210" y="1580" text-anchor="middle">ActualItem</text>
-    <text class="mono" x="262" y="1580">place=t0</text>
-    <rect class="box-tint" x="190" y="1594" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="218" y="1610" text-anchor="middle">Exp</text>
-    <text class="mono" x="254" y="1610">place=t0</text>
-    <rect class="box-dash" x="214" y="1624" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="265" y="1640" text-anchor="middle">SignOpt (ε)</text>
-    <rect class="box-tint" x="214" y="1654" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="242" y="1670" text-anchor="middle">Term</text>
-    <text class="mono" x="278" y="1670">place=s5</text>
-    <rect class="box-tint" x="238" y="1684" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="268" y="1700" text-anchor="middle">Factor</text>
-    <text class="mono" x="306" y="1700">place=s5</text>
-    <rect class="box" x="262" y="1714" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="290" y="1730" text-anchor="middle">&#39;k&#39;</text>
-    <text class="mono" x="326" y="1730">lexeme=k</text>
-    <rect class="box-dark" x="262" y="1744" width="94" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="309" y="1760" text-anchor="middle">@load_name</text>
-    <rect class="box-dash" x="238" y="1774" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="289" y="1790" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="348" y="1790">inh=s5  |  place=s5</text>
-    <rect class="box-dark" x="214" y="1804" width="102" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="265" y="1820" text-anchor="middle">@apply_sign</text>
-    <text class="mono" x="324" y="1820">place=s5</text>
-    <rect class="box-tint" x="214" y="1834" width="68" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="248" y="1850" text-anchor="middle">AddTail</text>
-    <text class="mono" x="290" y="1850">inh=s5  |  place=t0</text>
-    <rect class="box-tint" x="238" y="1864" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="266" y="1880" text-anchor="middle">AddOp</text>
-    <text class="mono" x="302" y="1880">op=-</text>
-    <rect class="box" x="262" y="1894" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="290" y="1910" text-anchor="middle">&#39;-&#39;</text>
-    <text class="mono" x="326" y="1910">op=-</text>
-    <rect class="box-tint" x="238" y="1924" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="266" y="1940" text-anchor="middle">Term</text>
-    <text class="mono" x="302" y="1940">place=1</text>
-    <rect class="box-tint" x="262" y="1954" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="292" y="1970" text-anchor="middle">Factor</text>
-    <text class="mono" x="330" y="1970">place=1</text>
-    <rect class="box" x="286" y="1984" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="314" y="2000" text-anchor="middle">&#39;1&#39;</text>
-    <text class="mono" x="350" y="2000">lexeme=1</text>
-    <rect class="box-dark" x="286" y="2014" width="118" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="345" y="2030" text-anchor="middle">@load_integer</text>
-    <rect class="box-dash" x="262" y="2044" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="313" y="2060" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="372" y="2060">inh=1  |  place=1</text>
-    <rect class="box-dark" x="238" y="2074" width="88" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="282" y="2090" text-anchor="middle">@additive</text>
-    <text class="mono" x="334" y="2090">place=t0</text>
-    <rect class="box-dash" x="238" y="2104" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="289" y="2120" text-anchor="middle">AddTail (ε)</text>
-    <text class="mono" x="348" y="2120">inh=t0  |  place=t0</text>
-    <rect class="box-dark" x="190" y="2134" width="88" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="234" y="2150" text-anchor="middle">@argument</text>
-    <rect class="box-dash" x="166" y="2164" width="122" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="227" y="2180" text-anchor="middle">ActualTail (ε)</text>
-    <rect class="box" x="166" y="2194" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="194" y="2210" text-anchor="middle">&#39;)&#39;</text>
-    <rect class="box-dark" x="142" y="2224" width="56" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="170" y="2240" text-anchor="middle">@call</text>
-    <rect class="box-tint" x="118" y="2254" width="110" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="173" y="2270" text-anchor="middle">StatementTail</text>
-    <text class="mono" x="236" y="2270">first=8  |  nextlist=[]</text>
-    <rect class="box" x="142" y="2284" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="170" y="2300" text-anchor="middle">&#39;;&#39;</text>
-    <text class="mono" x="206" y="2300">M.quad=8</text>
-    <rect class="box-tint" x="142" y="2314" width="82" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="183" y="2330" text-anchor="middle">Statement</text>
-    <text class="mono" x="232" y="2330">nextlist=[]</text>
-    <rect class="box" x="166" y="2344" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="194" y="2360" text-anchor="middle">&#39;r&#39;</text>
-    <text class="mono" x="230" y="2360">lexeme=r</text>
-    <rect class="box" x="166" y="2374" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="194" y="2390" text-anchor="middle">&#39;:=&#39;</text>
-    <rect class="box-tint" x="166" y="2404" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="194" y="2420" text-anchor="middle">Exp</text>
-    <text class="mono" x="230" y="2420">place=t1</text>
-    <rect class="box-dash" x="190" y="2434" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="241" y="2450" text-anchor="middle">SignOpt (ε)</text>
-    <rect class="box-tint" x="190" y="2464" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="218" y="2480" text-anchor="middle">Term</text>
-    <text class="mono" x="254" y="2480">place=t1</text>
-    <rect class="box-tint" x="214" y="2494" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="244" y="2510" text-anchor="middle">Factor</text>
-    <text class="mono" x="282" y="2510">place=s3</text>
-    <rect class="box" x="238" y="2524" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="266" y="2540" text-anchor="middle">&#39;r&#39;</text>
-    <text class="mono" x="302" y="2540">lexeme=r</text>
-    <rect class="box-dark" x="238" y="2554" width="94" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="285" y="2570" text-anchor="middle">@load_name</text>
-    <rect class="box-tint" x="214" y="2584" width="68" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="248" y="2600" text-anchor="middle">MulTail</text>
-    <text class="mono" x="290" y="2600">inh=s3  |  place=t1</text>
-    <rect class="box-tint" x="238" y="2614" width="56" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="266" y="2630" text-anchor="middle">MulOp</text>
-    <text class="mono" x="302" y="2630">op=*</text>
-    <rect class="box" x="262" y="2644" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="290" y="2660" text-anchor="middle">&#39;*&#39;</text>
-    <text class="mono" x="326" y="2660">op=*</text>
-    <rect class="box-tint" x="238" y="2674" width="60" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="268" y="2690" text-anchor="middle">Factor</text>
-    <text class="mono" x="306" y="2690">place=s5</text>
-    <rect class="box" x="262" y="2704" width="56" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="290" y="2720" text-anchor="middle">&#39;k&#39;</text>
-    <text class="mono" x="326" y="2720">lexeme=k</text>
-    <rect class="box-dark" x="262" y="2734" width="94" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="309" y="2750" text-anchor="middle">@load_name</text>
-    <rect class="box-dark" x="238" y="2764" width="132" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="304" y="2780" text-anchor="middle">@multiplicative</text>
-    <text class="mono" x="378" y="2780">place=t1</text>
-    <rect class="box-dash" x="238" y="2794" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="289" y="2810" text-anchor="middle">MulTail (ε)</text>
-    <text class="mono" x="348" y="2810">inh=t1  |  place=t1</text>
-    <rect class="box-dark" x="190" y="2824" width="102" height="24" rx="4" ry="4"/>
-    <text class="mono-b" x="241" y="2840" text-anchor="middle">@apply_sign</text>
-    <text class="mono" x="300" y="2840">place=t1</text>
-    <rect class="box-dash" x="190" y="2854" width="102" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="241" y="2870" text-anchor="middle">AddTail (ε)</text>
-    <text class="mono" x="300" y="2870">inh=t1  |  place=t1</text>
-    <rect class="box-dark" x="166" y="2884" width="72" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="202" y="2900" text-anchor="middle">@assign</text>
-    <rect class="box-dash" x="142" y="2914" width="144" height="24" rx="4" ry="4"/>
-    <text class="label-b" x="214" y="2930" text-anchor="middle">StatementTail (ε)</text>
-    <text class="mono" x="294" y="2930">nextlist=[]</text>
-    <rect class="box" x="118" y="2944" width="56" height="24" rx="12" ry="12"/>
-    <text class="mono-b" x="146" y="2960" text-anchor="middle">&#39;end&#39;</text>
-    <rect class="box-dark" x="46" y="2974" width="72" height="24" rx="10" ry="10"/>
-    <text class="mono-b" x="82" y="2990" text-anchor="middle">@if_end</text>
+    <rect class="box-dark" x="20" y="62" width="80" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="60" y="77" text-anchor="middle">Statement</text>
+    <text class="mono" x="108" y="77">patched.truelist=[1] -&gt; @3  |  patched.falselist=[2] -&gt; @5  |  nextlist=[4]</text>
+    <rect class="box" x="42" y="86" width="52" height="21" rx="12" ry="12"/>
+    <text class="mono-b" x="68" y="101" text-anchor="middle">&#39;if&#39;</text>
+    <rect class="box-tint" x="42" y="110" width="80" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="82" y="125" text-anchor="middle">Condition</text>
+    <text class="mono" x="130" y="125">truelist=[1]  |  falselist=[2]</text>
+    <rect class="box-tint" x="64" y="134" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="90" y="149" text-anchor="middle">Exp</text>
+    <text class="mono" x="124" y="149">place=s5</text>
+    <rect class="box-dash" x="86" y="158" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="173" text-anchor="middle">SignOpt (ε)</text>
+    <rect class="box-tint" x="86" y="182" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="112" y="197" text-anchor="middle">Term</text>
+    <text class="mono" x="146" y="197">place=s5</text>
+    <rect class="box-tint" x="108" y="206" width="58" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="137" y="221" text-anchor="middle">Factor</text>
+    <text class="mono" x="174" y="221">place=s5</text>
+    <rect class="box" x="130" y="230" width="52" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="156" y="245" text-anchor="middle">&#39;k&#39;</text>
+    <text class="mono" x="190" y="245">lexeme=k</text>
+    <rect class="box-dark" x="130" y="254" width="92" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="176" y="269" text-anchor="middle">@load_name</text>
+    <rect class="box-dash" x="108" y="278" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="158" y="293" text-anchor="middle">MulTail (ε)</text>
+    <text class="mono" x="216" y="293">inh=s5  |  place=s5</text>
+    <rect class="box-dark" x="86" y="302" width="100" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="136" y="317" text-anchor="middle">@apply_sign</text>
+    <text class="mono" x="194" y="317">place=s5</text>
+    <rect class="box-dash" x="86" y="326" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="341" text-anchor="middle">AddTail (ε)</text>
+    <text class="mono" x="194" y="341">inh=s5  |  place=s5</text>
+    <rect class="box-tint" x="64" y="350" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="90" y="365" text-anchor="middle">RelOp</text>
+    <text class="mono" x="124" y="365">op=&lt;=</text>
+    <rect class="box" x="86" y="374" width="52" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="112" y="389" text-anchor="middle">&#39;&lt;=&#39;</text>
+    <text class="mono" x="146" y="389">op=&lt;=</text>
+    <rect class="box-tint" x="64" y="398" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="90" y="413" text-anchor="middle">Exp</text>
+    <text class="mono" x="124" y="413">place=1</text>
+    <rect class="box-dash" x="86" y="422" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="437" text-anchor="middle">SignOpt (ε)</text>
+    <rect class="box-tint" x="86" y="446" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="112" y="461" text-anchor="middle">Term</text>
+    <text class="mono" x="146" y="461">place=1</text>
+    <rect class="box-tint" x="108" y="470" width="58" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="137" y="485" text-anchor="middle">Factor</text>
+    <text class="mono" x="174" y="485">place=1</text>
+    <rect class="box" x="130" y="494" width="52" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="156" y="509" text-anchor="middle">&#39;1&#39;</text>
+    <text class="mono" x="190" y="509">lexeme=1</text>
+    <rect class="box-dark" x="130" y="518" width="116" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="188" y="533" text-anchor="middle">@load_integer</text>
+    <rect class="box-dash" x="108" y="542" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="158" y="557" text-anchor="middle">MulTail (ε)</text>
+    <text class="mono" x="216" y="557">inh=1  |  place=1</text>
+    <rect class="box-dark" x="86" y="566" width="100" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="136" y="581" text-anchor="middle">@apply_sign</text>
+    <text class="mono" x="194" y="581">place=1</text>
+    <rect class="box-dash" x="86" y="590" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="605" text-anchor="middle">AddTail (ε)</text>
+    <text class="mono" x="194" y="605">inh=1  |  place=1</text>
+    <rect class="box-dark" x="64" y="614" width="78" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="103" y="629" text-anchor="middle">@compare</text>
+    <rect class="box" x="42" y="638" width="62" height="21" rx="12" ry="12"/>
+    <text class="mono-b" x="73" y="653" text-anchor="middle">&#39;then&#39;</text>
+    <rect class="box-dark" x="42" y="662" width="78" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="81" y="677" text-anchor="middle">@if_then</text>
+    <text class="mono" x="128" y="677">M.quad=3</text>
+    <rect class="box-tint" x="42" y="686" width="80" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="82" y="701" text-anchor="middle">Statement</text>
+    <text class="mono" x="130" y="701">nextlist=[]</text>
+    <rect class="box" x="64" y="710" width="52" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="90" y="725" text-anchor="middle">&#39;r&#39;</text>
+    <text class="mono" x="124" y="725">lexeme=r</text>
+    <rect class="box" x="64" y="734" width="52" height="21" rx="12" ry="12"/>
+    <text class="mono-b" x="90" y="749" text-anchor="middle">&#39;:=&#39;</text>
+    <rect class="box-tint" x="64" y="758" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="90" y="773" text-anchor="middle">Exp</text>
+    <text class="mono" x="124" y="773">place=1</text>
+    <rect class="box-dash" x="86" y="782" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="797" text-anchor="middle">SignOpt (ε)</text>
+    <rect class="box-tint" x="86" y="806" width="52" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="112" y="821" text-anchor="middle">Term</text>
+    <text class="mono" x="146" y="821">place=1</text>
+    <rect class="box-tint" x="108" y="830" width="58" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="137" y="845" text-anchor="middle">Factor</text>
+    <text class="mono" x="174" y="845">place=1</text>
+    <rect class="box" x="130" y="854" width="52" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="156" y="869" text-anchor="middle">&#39;1&#39;</text>
+    <text class="mono" x="190" y="869">lexeme=1</text>
+    <rect class="box-dark" x="130" y="878" width="116" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="188" y="893" text-anchor="middle">@load_integer</text>
+    <rect class="box-dash" x="108" y="902" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="158" y="917" text-anchor="middle">MulTail (ε)</text>
+    <text class="mono" x="216" y="917">inh=1  |  place=1</text>
+    <rect class="box-dark" x="86" y="926" width="100" height="21" rx="4" ry="4"/>
+    <text class="mono-b" x="136" y="941" text-anchor="middle">@apply_sign</text>
+    <text class="mono" x="194" y="941">place=1</text>
+    <rect class="box-dash" x="86" y="950" width="100" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="136" y="965" text-anchor="middle">AddTail (ε)</text>
+    <text class="mono" x="194" y="965">inh=1  |  place=1</text>
+    <rect class="box-dark" x="64" y="974" width="70" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="99" y="989" text-anchor="middle">@assign</text>
+    <rect class="box-dash" x="42" y="998" width="304" height="21" rx="4" ry="4"/>
+    <text class="label-b" x="194" y="1013" text-anchor="middle">ElseOpt（省略 else 分支 58 节点，详见整图）</text>
+    <rect class="box-dark" x="42" y="1022" width="70" height="21" rx="10" ry="10"/>
+    <text class="mono-b" x="77" y="1037" text-anchor="middle">@if_end</text>
   </g>
 </svg>

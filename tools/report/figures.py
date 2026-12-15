@@ -385,28 +385,36 @@ def render_indented_tree_svg(
     nodes_by_id: dict[int, dict[str, Any]],
     root_id: int,
     node_renderer,
+    collapsed_notes: dict[int, str] | None = None,
+    min_width: int = 760,
 ) -> str:
-    """纸质打印版紧凑阶梯缩进树：每层固定缩进，窄幅排版，确保 A4 160mm 等效字号 >= 7pt。"""
-    indent_step = 24
-    pad_x = 22
-    header_h = 64
-    v_gap = 6
+    """纸质打印版紧凑阶梯缩进树：每层固定缩进，满足 A4 160mm 单页高度 <= 230mm 且字号 >= 6.0pt。"""
+    indent_step = 22
+    pad_x = 20
+    header_h = 62
+    row_h = 21
+    v_gap = 3
+    collapsed_notes = collapsed_notes or {}
 
     rows: list[dict[str, Any]] = []
-    row_of: dict[int, int] = {}
 
     def walk(nid: int, depth: int, parent_id: int | None) -> None:
         node = nodes_by_id[nid]
-        lines, box_cls, rx = node_renderer(node)
-        # 在打印版局部图中，多条属性横排在右侧一行以减少高度并控制宽度
-        head_text, head_mono = lines[0]
-        attr_texts = [t for t, _ in lines[1:]]
-        head_w = max(56, est_width(head_text, mono=head_mono, font_size=12) + 18)
-        attr_str = "  |  ".join(attr_texts)
+        if nid in collapsed_notes:
+            head_text = collapsed_notes[nid]
+            head_mono = False
+            box_cls = "box-dash"
+            rx = 4
+            attr_str = ""
+        else:
+            lines, box_cls, rx = node_renderer(node)
+            head_text, head_mono = lines[0]
+            attr_texts = [t for t, _ in lines[1:]]
+            attr_str = "  |  ".join(attr_texts)
+
+        head_w = max(52, est_width(head_text, mono=head_mono, font_size=12) + 16)
         attr_w = est_width(attr_str, mono=True, font_size=11) + 14 if attr_str else 0
         x = pad_x + depth * indent_step
-        row_idx = len(rows)
-        row_of[nid] = row_idx
         rows.append(
             {
                 "id": nid,
@@ -414,7 +422,7 @@ def render_indented_tree_svg(
                 "depth": depth,
                 "x": x,
                 "w": head_w,
-                "h": 24,
+                "h": row_h,
                 "box_cls": box_cls,
                 "rx": rx,
                 "head_text": head_text,
@@ -423,6 +431,8 @@ def render_indented_tree_svg(
                 "right": x + head_w + attr_w,
             }
         )
+        if nid in collapsed_notes:
+            return
         for c in node["children"]:
             if c in nodes_by_id:
                 walk(c, depth + 1, nid)
@@ -435,16 +445,15 @@ def render_indented_tree_svg(
         r["cy"] = cur_y + r["h"] // 2
         cur_y += r["h"] + v_gap
 
-    max_right = max((r["right"] for r in rows), default=520)
-    total_w = max(560, max_right + pad_x)
-    total_h = cur_y + 18
+    max_right = max((r["right"] for r in rows), default=min_width)
+    total_w = max(min_width, max_right + pad_x)
+    total_h = cur_y + 14
 
     svg = svg_header(total_w, total_h)
-    svg.append(f'  <text class="fig-title" x="{pad_x}" y="28">{xml_esc(title)}</text>')
-    svg.append(f'  <text class="fig-sub" x="{pad_x}" y="47">{xml_esc(subtitle)}</text>')
-    svg.append(f'  <line class="divider" x1="{pad_x}" y1="55" x2="{total_w - pad_x}" y2="55"/>')
+    svg.append(f'  <text class="fig-title" x="{pad_x}" y="27">{xml_esc(title)}</text>')
+    svg.append(f'  <text class="fig-sub" x="{pad_x}" y="46">{xml_esc(subtitle)}</text>')
+    svg.append(f'  <line class="divider" x1="{pad_x}" y1="54" x2="{total_w - pad_x}" y2="54"/>')
 
-    # 先按父子关系画阶梯直角树干线
     children_by_parent: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
         if r["parent"] is not None:
@@ -455,7 +464,7 @@ def render_indented_tree_svg(
         kids = children_by_parent.get(r["id"], [])
         if not kids:
             continue
-        trunk_x = r["x"] + 11
+        trunk_x = r["x"] + 10
         y_start = r["y"] + r["h"]
         y_end = kids[-1]["cy"]
         svg.append(
@@ -475,12 +484,12 @@ def render_indented_tree_svg(
         )
         cls = "mono-b" if r["head_mono"] else "label-b"
         svg.append(
-            f'    <text class="{cls}" x="{r["x"] + r["w"] // 2}" y="{r["y"] + 16}" '
+            f'    <text class="{cls}" x="{r["x"] + r["w"] // 2}" y="{r["y"] + 15}" '
             f'text-anchor="middle">{xml_esc(r["head_text"])}</text>'
         )
         if r["attr_str"]:
             svg.append(
-                f'    <text class="mono" x="{r["x"] + r["w"] + 8}" y="{r["y"] + 16}">'
+                f'    <text class="mono" x="{r["x"] + r["w"] + 8}" y="{r["y"] + 15}">'
                 f'{xml_esc(r["attr_str"])}</text>'
             )
     svg.append("  </g>")
@@ -1425,7 +1434,7 @@ def render_architecture_svg() -> str:
 def render_runtime_flow_svg() -> str:
     """编译器端到端运行流程图：精确反映 fmt（前端直出）、explain/quiz/check/LSP（Module 直出）与优化/后端路径。"""
     width = 1140
-    height = 830
+    height = 850
     svg = svg_header(width, height)
 
     svg.append('  <text class="fig-title" x="28" y="32">PL/0 Lens 端到端编译与运行流程图</text>')
@@ -1439,8 +1448,8 @@ def render_runtime_flow_svg() -> str:
         svg.append(f'  <rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" ry="{rx}"/>')
         if sub:
             sub_lines = sub.splitlines()
-            svg.append(f'  <text class="label-b" x="{x + w // 2}" y="{y + 19}" text-anchor="middle">{xml_esc(title)}</text>')
-            ty = y + 36
+            svg.append(f'  <text class="label-b" x="{x + w // 2}" y="{y + 20}" text-anchor="middle">{xml_esc(title)}</text>')
+            ty = y + 37
             for ln in sub_lines:
                 svg.append(f'  <text class="small" x="{x + w // 2}" y="{ty}" text-anchor="middle">{xml_esc(ln)}</text>')
                 ty += 15
@@ -1456,18 +1465,20 @@ def render_runtime_flow_svg() -> str:
         else:
             svg.append(f'  <text class="label-b" x="{cx}" y="{cy + 4}" text-anchor="middle">{xml_esc(title)}</text>')
 
-    def arrow(d: str, lbl: str = "", lx: int = 0, ly: int = 0, dashed: bool = False) -> None:
+    def arrow(d: str, lbl: str = "", lx: int = 0, ly: int = 0, dashed: bool = False, anchor: str = "start") -> None:
         cls = "edge-bp" if dashed else "edge"
         svg.append(f'  <path class="{cls}" d="{d}" marker-end="url(#arrow)"/>')
         if lbl:
-            svg.append(f'  <text class="edge-label" x="{lx}" y="{ly}">{xml_esc(lbl)}</text>')
+            svg.append(
+                f'  <text class="edge-label" x="{lx}" y="{ly}" text-anchor="{anchor}">{xml_esc(lbl)}</text>'
+            )
 
     # 1. 输入与源语言判定
     box(410, 76, 320, 46, "源码输入（.pl0 / .cm）与 CLI 参数", "run / build / dump / explain / quiz / check / fmt / lsp", "box-dark", 23)
     diamond(570, 174, 122, 34, "源语言判定", "扩展名或 --lang=pl0|cminus")
     arrow("M 570 122 L 570 138")
 
-    # 2. 左路 PL/0 管线（标题置于左上角，入口箭头避开标题文字直接落入右侧空区顶部）
+    # 2. 左路 PL/0 管线（标题置于左上角，入口箭头避开标题文字直接落入卡片顶部）
     svg.append('  <rect class="box-dash" x="30" y="232" width="526" height="218" rx="6" ry="6"/>')
     svg.append('  <text class="sec-title" x="44" y="254">PL/0 管线（compile_source）</text>')
     box(46, 270, 232, 50, "PL/0 手写 DFA + 四引擎解析", "默认 rd，可选 ll1 / slr / opg / strict")
@@ -1476,17 +1487,17 @@ def render_runtime_flow_svg() -> str:
     box(204, 344, 162, 86, "basic 档位产物", "events/symtab/xref\nquad/backpatch/prov\nAST · 三种 IR · 8 题型", "box")
     box(378, 344, 162, 86, "advanced 档位附加", "自底向上对拍/reductions\nannotated/attribute_graph\nexplain --at · 3 题型", "box-tint")
 
-    # 3. 右路 C- 管线（标题置于左上角，入口箭头从右上方直接落入卡片，不穿过标题）
+    # 3. 右路 C- 管线（标题置于左上角，入口箭头避开标题直接落入卡片顶部）
     svg.append('  <rect class="box-dash" x="584" y="232" width="526" height="218" rx="6" ry="6"/>')
     svg.append('  <text class="sec-title" x="598" y="254">C- 管线（compile_cminus）</text>')
     box(600, 270, 234, 50, "C- 独立词法 + 递归下降", "29 条改写 BNF + 跨行注释 + 错误恢复")
     box(860, 270, 234, 50, "C- 语义检查与延迟取值翻译", "E3001–E3012 + input()/output() + 扩展四元式")
     box(600, 356, 494, 74, "C- 共享产物与 basic 讲解入口", "复用统一 Module（RetVal / LoadIdx / StoreIdx / AddrOf / LoadInd / StoreInd）\n支持 pl0 run / build / trace / dump / explain_cminus_at --at（当前仅 basic 档位）", "box-tint")
 
-    # 判定到左右管线（严格绕开两个分组标题文字！）
+    # 判定到左右管线（严格绕开两个分组标题文字）
     arrow("M 448 174 L 250 174 L 250 268", "PL/0（默认）", 315, 168)
     arrow("M 692 174 L 820 174 L 820 268", "C-（.cm / --lang=cminus）", 706, 168)
-    # PL/0 内部流向：fmt 从词法/语法前端直出！
+    # PL/0 内部流向：fmt 从词法/语法前端直出
     arrow("M 278 295 L 304 295")
     arrow("M 119 320 L 119 342", "仅语法层", 125, 336, dashed=True)
     arrow("M 423 320 L 423 332 L 285 332 L 285 342", "basic", 292, 340)
@@ -1496,54 +1507,55 @@ def render_runtime_flow_svg() -> str:
     arrow("M 977 320 L 977 338 L 847 338 L 847 354")
 
     # 4. 汇合到共享未优化 Module（优化器之前）
-    box(250, 480, 460, 52, "共享未优化 Module + ProvRegistry 溯源表 + DiagSink 诊断集", "PL/0 与 C- 在此完全合龙；教学讲解/自测/手算/LSP 直接消费此层产物", "box-dark")
-    arrow("M 372 450 L 372 478")
-    arrow("M 847 450 L 847 466 L 620 466 L 620 478")
+    box(236, 484, 446, 52, "共享未优化 Module + ProvRegistry + DiagSink", "PL/0 与 C- 在此完全合龙；教学讲解/自测/手算/LSP 直接消费此层产物", "box-dark")
+    arrow("M 372 450 L 372 482")
+    arrow("M 847 450 L 847 468 L 600 468 L 600 482")
 
-    # 5. 教学工具直接从未优化 Module 引出（绝不放在优化器之后！含错亦可查 explain）
+    # 5. 教学工具直接从未优化 Module 引出（含错亦可查 explain；C- 目前仅支持 explain）
     box(
-        760, 470, 350, 74,
+        772, 466, 340, 88,
         "explain / quiz / check / LSP（优化器之前直出）",
-        "使用未优化四元式与 ProvRegistry；explain 含错亦可查询\n（pl0 explain 可选通过 compile_module 注入 PCode 溯源）",
+        "使用未优化四元式与 ProvRegistry；explain 含错亦可查询\npl0 explain 可选经 compile_module 注入 PCode 溯源\nC- 目前仅支持 explain（quiz / check / LSP 面向 PL/0）",
         "box-tint",
     )
-    arrow("M 710 506 L 758 506", "未优化视图", 712, 498, dashed=True)
+    # 箭头净宽 88px（682 -> 770），居中标注“未优化视图”彻底不压边线
+    arrow("M 682 510 L 770 510", "未优化视图", 726, 501, dashed=True, anchor="middle")
 
     # 6. 错误门禁（仅管控代码生成与执行）
-    diamond(480, 594, 126, 32, "存在 Error / Fatal？", "合规要求：有错不执行")
-    arrow("M 480 532 L 480 560")
+    diamond(480, 610, 126, 32, "存在 Error / Fatal？", "合规要求：有错不执行")
+    arrow("M 480 536 L 480 576")
 
     # 有错停止执行
-    box(760, 566, 350, 56, "停止代码生成与执行（executable = false）", "输出结构化中文诊断与源码区间\n并可经 pl0 fix 生成代价最小语法修复建议", "box")
-    arrow("M 606 594 L 758 594", "是（禁止执行）", 636, 586)
+    box(772, 582, 340, 56, "停止代码生成与执行（executable = false）", "输出结构化中文诊断与源码区间\n并可经 pl0 fix 生成代价最小语法修复建议", "box")
+    arrow("M 606 610 L 770 610", "是（禁止执行）", 688, 602, anchor="middle")
 
-    # 无错进入优化器（精确分级说明）
+    # 无错进入优化器（高度增至 80px，底部留足余白绝不贴下边线）
     box(
-        30, 560, 290, 68,
+        30, 570, 296, 80,
         "四元式优化器（src/opt）",
         "-O0 不优化；-O1：local / dce 两趟\n-O2：local/branch/licm/iv/dce 五趟迭代至收敛\n（C- / 扩展四元式保守跳过并记 Remark）",
         "box-tint",
     )
-    arrow("M 354 594 L 322 594", "否", 336, 586)
+    arrow("M 354 610 L 328 610", "否", 341, 602, anchor="middle")
 
-    # 7. 三个目标后端并排均分（加宽，彻底消除文字超框！）
-    box(30, 672, 340, 64, "P-code 生成与假想机（默认目标）", "compile_module(..., ProvRegistry*)\n支持 pl0 run / trace / 可逆 debug 与 DAP 调试", "box")
-    box(400, 672, 340, 64, "WebAssembly 目标（--target=wasm）", "λ 提升处理嵌套过程非局部访问\n输出 .wasm，支持 Node 与浏览器离线演示", "box")
-    box(770, 672, 340, 64, "LLVM IR 目标（--target=llvm）", "生成可由 Clang 编译执行的 .ll 目标文件\n与 P-code / Wasm / Oracle 多目标差分验证", "box")
+    # 7. 三个目标后端并排均分（加宽，彻底消除文字超框）
+    box(30, 690, 340, 64, "P-code 生成与假想机（默认目标）", "compile_module(..., ProvRegistry*)\n支持 pl0 run / trace / 可逆 debug 与 DAP 调试", "box")
+    box(400, 690, 340, 64, "WebAssembly 目标（--target=wasm）", "λ 提升处理嵌套过程非局部访问\n输出 .wasm，支持 Node 与浏览器离线演示", "box")
+    box(770, 690, 340, 64, "LLVM IR 目标（--target=llvm）", "生成可由 Clang 编译执行的 .ll 目标文件\n与 P-code / Wasm / Oracle 多目标差分验证", "box")
 
-    arrow("M 175 628 L 175 670")
-    arrow("M 175 628 L 175 650 L 570 650 L 570 670")
-    arrow("M 175 628 L 175 650 L 940 650 L 940 670")
+    arrow("M 178 650 L 178 688")
+    arrow("M 178 650 L 178 668 L 570 668 L 570 688")
+    arrow("M 178 650 L 178 668 L 940 668 L 940 688")
 
     # 底部注释栏
-    svg.append('  <line class="divider" x1="28" y1="760" x2="1112" y2="760"/>')
+    svg.append('  <line class="divider" x1="28" y1="778" x2="1112" y2="778"/>')
     svg.append(
-        '  <text class="small" x="28" y="782">'
-        "注：pl0 fmt 仅依赖前端词法与递归下降，不构建 Module；explain / quiz / check / LSP 直接基于未优化 Module 与 ProvRegistry 运行；"
+        '  <text class="small" x="28" y="800">'
+        "注：pl0 fmt 仅依赖前端词法与递归下降，不构建 Module；explain / quiz / check / LSP 直接基于未优化 Module 与 ProvRegistry 运行（C- 目前仅支持 explain）；"
         "</text>"
     )
     svg.append(
-        '  <text class="small" x="28" y="800">'
+        '  <text class="small" x="28" y="818">'
         "参考解释器 oracle/pl0ref 独立解释执行 PL/0 源码，与 -O0/-O1/-O2 后端构成三方差分验证闭环。</text>"
     )
     svg.append("</svg>")
@@ -1701,16 +1713,27 @@ def generate_all(pl0_bin: Path, repo_root: Path, out_dir: Path) -> None:
     write_utf8_lf(out_dir / "fact_cfg.svg", cfg_svg)
     write_utf8_lf(out_dir / "fact_cfg.dot", cfg_dot)
 
-    # 3. 纸质打印版 4 张局部子图（聚焦 fact 过程第 6–7 行 if 语句）
+    # 3. 纸质打印版 4 张局部子图（聚焦 fact 过程第 6 行 if 条件 k <= 1 与 then 分支 r := 1，确保单页 A4 <= 230mm 且 >= 6.0pt）
     if_pt_root = find_fact_if_parse_root(pt_list)
     if_pt_ids = collect_subtree_ids(pt_nodes, if_pt_root)
-    if_pt_sub = {nid: pt_nodes[nid] for nid in if_pt_ids}
+    # 找出 if 下的 ElseOpt 子节点，将其折叠为单行省略说明（保留完整的 Condition k <= 1 与 then 分支 r := 1）
+    else_opt_id = next(
+        c for c in pt_nodes[if_pt_root]["children"]
+        if c in pt_nodes and pt_nodes[c].get("rule") == "ElseOpt"
+    )
+    else_opt_cnt = len(collect_subtree_ids(pt_nodes, else_opt_id))
+    collapsed_else = {else_opt_id: f"ElseOpt（省略 else 分支 {else_opt_cnt} 节点，详见整图）"}
+    shown_if_ids = (if_pt_ids - collect_subtree_ids(pt_nodes, else_opt_id)) | {else_opt_id}
+    if_pt_sub = {nid: pt_nodes[nid] for nid in shown_if_ids}
+
     pt_if_svg = render_indented_tree_svg(
-        "打印版局部图：fact 过程 if 语句具体分析树（第 6–7 行）",
-        f"聚焦 examples/fact.pl0 中 if k <= 1 then r := 1 else ... 子树（共 {len(if_pt_sub)} 个节点）",
+        "打印版局部图：fact 过程 if 条件（k <= 1）与 then 分支（r := 1）具体分析树",
+        f"聚焦 examples/fact.pl0 第 6 行条件与 then 分支（展开 {len(shown_if_ids)} 节点，else 分支折合为 1 行，适配单页 A4）",
         if_pt_sub,
         if_pt_root,
         render_pt_node,
+        collapsed_notes=collapsed_else,
+        min_width=780,
     )
     write_utf8_lf(out_dir / "fact_parse_tree_if.svg", pt_if_svg)
 
@@ -1726,25 +1749,29 @@ def generate_all(pl0_bin: Path, repo_root: Path, out_dir: Path) -> None:
     )
     write_utf8_lf(out_dir / "fact_ast_if.svg", ast_if_svg)
 
-    if_ann_attr_count = sum(len(attrs_by_node.get(nid, [])) for nid in if_pt_ids)
+    if_ann_attr_count = sum(
+        len(attrs_by_node.get(nid, []))
+        for nid in shown_if_ids
+        if nid != else_opt_id
+    )
     ann_if_svg = render_indented_tree_svg(
-        "打印版局部图：fact 过程 if 语句带注释分析树（第 6–7 行）",
-        f"聚焦 examples/fact.pl0 第 6–7 行 if 语句子树（{len(if_pt_sub)} 节点，挂载 {if_ann_attr_count} 条属性）",
-        {nid: ann_nodes[nid] for nid in if_pt_ids},
+        "打印版局部图：fact 过程 if 条件（k <= 1）与 then 分支（r := 1）带注释分析树",
+        f"展开 {len(shown_if_ids)} 节点、挂载 {if_ann_attr_count} 条属性（else 分支折合为 1 行，适配单页 A4）",
+        {nid: ann_nodes[nid] for nid in shown_if_ids},
         if_pt_root,
         render_ann_node,
+        collapsed_notes=collapsed_else,
+        min_width=780,
     )
     write_utf8_lf(out_dir / "fact_annotated_tree_if.svg", ann_if_svg)
 
     # 聚焦 fact 过程 if 语句的回填与条件控制流子图（取 if 子树中参与回填或与回填直接相连的连通分量，确保打印清晰 >= 6pt）
     if_attr_ids = {a["id"] for a in ag_attrs if a["node"] in if_pt_ids}
-    # 筛选 if 语句内部的回填边及其直接依赖的前驱/后继属性，避免把全部 70+ 个表达式细节挤在一页上
     seed_ids: set[int] = set()
     for e in ag_edges:
         if e["is_backpatch"] and (e["from"] in if_attr_ids or e["to"] in if_attr_ids):
             seed_ids.add(e["from"])
             seed_ids.add(e["to"])
-    # 向前后各扩展 1 跳依赖边，构成完整的 if 控制流回填核心子图
     focus_ids = set(seed_ids)
     for e in ag_edges:
         if e["from"] in seed_ids or e["to"] in seed_ids:
@@ -1768,7 +1795,7 @@ def generate_all(pl0_bin: Path, repo_root: Path, out_dir: Path) -> None:
     write_utf8_lf(out_dir / "architecture.svg", render_architecture_svg())
     write_utf8_lf(out_dir / "runtime_flow.svg", render_runtime_flow_svg())
 
-    # 5. 动态生成 README.md（零硬编码节点/边数，明确区分电子版整图与纸质打印版局部图）
+    # 5. 动态生成 README.md（零硬编码节点/边数，明确区分纵向单页、横向页面与电子版查阅）
     railroad_svgs = sorted(p.name for p in railroad_dir.glob("*.svg"))
     railroad_rule_count = len(railroad_svgs) - (1 if "overview.svg" in railroad_svgs else 0)
     bp_total = sum(1 for e in ag_edges if e["is_backpatch"])
@@ -1784,28 +1811,36 @@ def generate_all(pl0_bin: Path, repo_root: Path, out_dir: Path) -> None:
         "python3 tools/report/figures.py --pl0 <pl0 可执行文件路径> --out docs/report/figures",
         "```",
         "",
-        "> **排版使用说明**：阶乘贯穿例的分析树、AST、带注释分析树与属性依赖图均提供两套版本——"
-        "**完整整图供电子版报告放大查阅**，**局部子图（`*_if.svg`，聚焦 `fact` 过程第 6–7 行 `if` 语句）供纸质 A4 打印版正文章节直接插图**。",
+        "> **排版使用说明**：",
+        "> - **纵向单页 A4 直接插图**（正文宽 160 mm 下页高 ≤ 230 mm 且等效字号 ≥ 6.0 pt）：全部单张语法图（`railroad/<规则名>.svg`）及 4 张 `fact_*_if.svg` 局部子图；",
+        "> - **横向页面排版**（建议在 Word/PDF 中使用横向页面，等效字号 ≥ 6 pt）：`architecture.svg`、`runtime_flow.svg`、`fact_cfg.svg`；",
+        "> - **仅供电子版放大查阅**：`railroad/overview.svg`（核心构型总览，纸质打印版请使用单张语法图）以及 4 张 `fact_*.svg` 完整整图。",
         "",
-        "## 一、系统设计与语法图（电子版与打印版通用）",
+        "## 一、系统设计与控制流图（建议横向页面排版）",
         "",
-        "| 文件 | 内容说明 | 对应章节 | 来源 |",
+        "| 文件 | 内容说明与排版建议 | 对应章节 | 来源 |",
         "|---|---|---|---|",
-        "| [architecture.svg](architecture.svg) | PL/0 Lens 系统总体架构图（多前端、事件/溯源总线、中端、优化、多目标后端与工具链） | 第 3 章 系统设计 | `tools/report/figures.py` |",
-        "| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（含 `PL/0`/`C-` 双管线、`fmt` 前端直出、`explain`/`quiz`/`check`/`LSP` 未优化 `Module` 直出及 `-O0/-O1/-O2`） | 第 3 章 系统设计 | `tools/report/figures.py` |",
-        f"| [railroad/overview.svg](railroad/overview.svg) 及 [railroad/index.md](railroad/index.md) | 严格 PL/0 文法 EBNF 铁路图全集（共 {len(railroad_svgs)} 张 SVG：{railroad_rule_count} 个非终结符独立图 + 核心构型总览） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |",
-        f"| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例（`examples/fact.pl0`）{cfg_func_count} 个函数（`demo`、`fact`）四元式基本块与控制流图 | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |",
+        "| [architecture.svg](architecture.svg) | PL/0 Lens 系统总体架构图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 3 章 系统设计 | `tools/report/figures.py` |",
+        "| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 3 章 系统设计 | `tools/report/figures.py` |",
+        f"| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例（`examples/fact.pl0`）{cfg_func_count} 个函数（`demo`、`fact`）四元式基本块与控制流图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |",
         "",
-        "## 二、阶乘贯穿例纸质打印版局部插图（聚焦 `fact` 过程 `if` 语句）",
+        "## 二、严格 PL/0 文法 EBNF 铁路图",
+        "",
+        "| 文件 | 内容说明与排版建议 | 对应章节 | 来源 |",
+        "|---|---|---|---|",
+        f"| [railroad/index.md](railroad/index.md) 及 `railroad/<规则名>.svg`（{railroad_rule_count} 张） | 全部 {railroad_rule_count} 个非终结符独立 EBNF 铁路图（纵向 A4 160 mm 宽等效字号均 ≥ 8.21 pt，适合纸质打印版直接插图） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |",
+        "| [railroad/overview.svg](railroad/overview.svg) | 核心构型合并总览图（**仅供电子版总览查阅，纸质打印版请使用单张语法图**） | 第 2、5 章（电子版） | `pl0 grammar --railroad` |",
+        "",
+        "## 三、阶乘贯穿例纸质打印版局部插图（单页 A4 直接打印）",
         "",
         "| 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |",
         "|---|---|---|",
-        f"| [fact_parse_tree_if.svg](fact_parse_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句具体分析树局部图（{len(if_pt_sub)} 个节点，阶梯缩进排版） | 第 5 章 语法分析 |",
-        f"| [fact_ast_if.svg](fact_ast_if.svg) | `fact` 过程第 6–7 行 `if` 语句抽象语法树局部图（{len(if_ast_ids)} 个语义节点） | 第 5、6 章 语法与语义 |",
-        f"| [fact_annotated_tree_if.svg](fact_annotated_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句带注释分析树局部图（{len(if_pt_sub)} 节点，挂载 {if_ann_attr_count} 条属性） | 第 6 章 语义分析与属性文法 |",
-        f"| [fact_attribute_graph_if.svg](fact_attribute_graph_if.svg) | `fact` 过程 `if` 语句控制流回填属性依赖子图（{len(if_ag_attrs)} 属性、{len(if_ag_edges)} 边，含 {bp_if} 条回填边） | 第 6、7 章 属性文法与回填 |",
+        f"| [fact_parse_tree_if.svg](fact_parse_tree_if.svg) | `fact` 过程第 6 行 `if` 条件（`k <= 1`）与 `then` 分支（`r := 1`）具体分析树（展开 {len(shown_if_ids)} 节点，单页 A4 可打印） | 第 5 章 语法分析 |",
+        f"| [fact_ast_if.svg](fact_ast_if.svg) | `fact` 过程第 6–7 行 `if` 语句抽象语法树局部图（{len(if_ast_ids)} 个语义节点，单页 A4 可打印） | 第 5、6 章 语法与语义 |",
+        f"| [fact_annotated_tree_if.svg](fact_annotated_tree_if.svg) | `fact` 过程第 6 行 `if` 条件与 `then` 分支带注释分析树（展开 {len(shown_if_ids)} 节点，挂载 {if_ann_attr_count} 条属性，单页 A4 可打印） | 第 6 章 语义分析与属性文法 |",
+        f"| [fact_attribute_graph_if.svg](fact_attribute_graph_if.svg) | `fact` 过程 `if` 语句控制流回填属性依赖子图（{len(if_ag_attrs)} 属性、{len(if_ag_edges)} 边，含 {bp_if} 条回填边，单页 A4 可打印） | 第 6、7 章 属性文法与回填 |",
         "",
-        "## 三、阶乘贯穿例电子版完整全图（含对应 `.dot` 源码）",
+        "## 四、阶乘贯穿例电子版完整全图（含对应 `.dot` 源码，仅供电子版查阅）",
         "",
         "| 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |",
         "|---|---|---|",
