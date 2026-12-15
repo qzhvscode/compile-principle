@@ -19,3 +19,4 @@
 | 2026-12-14 | | P6 双路径对拍收尾、具体分析树与 AST、带注释分析树与属性图 | `b/syntax-attr-views` | | AI 辅助实现、编写课件手算对照与结构不变式测试、核验档位视图。 |
 | 2026-12-14 | | P7 属性图节点核对、诊断百科、按位置全链路讲解与 D 下游衔接 | `b/explain-query` | | AI 辅助实现、编写阶乘手算对照与溯源性质测试、核验真实 P-code 和 VM 步。 |
 | 2026-12-14 | | P8 收尾 PR #18 N1–N5（`ExplainIndex` 复用、结构化失败绑定与下游来源区分），实现 `src/quiz` 11 题型答辩自测出题/判题引擎与 `src/quiz/handcheck` 6 类手算核对及 `CheckerRegistry` 插件扩展点 | `b/quiz` | | AI 辅助实现、编写跨平台确定性快照与独立求解测试、修复 `m3/textbook_s23` 源码名校验与 `fact_recursive` 非四元式表过滤、验证方案 §7.3 阶乘原表及 6 类×≥5 变异与临时量双射反作弊测试。 |
+| 2026-12-15 | | A5 / C-2 扩展共享四元式契约（`RetVal`/`LoadIdx`/`StoreIdx`/`AddrOf`/`LoadInd`/`StoreInd` 与带结果 `Call`），接入 D 后端 `compile_module`、C 优化器保守策略与 `forms`/`explain` 适配 | `b/ir-ext-contract` | | 实现数组帧宽与偏移重叠校验、复用 `RefParam` 映射数组形参，编写 `test_ir_ext.cpp` 完成局部数组、越界保护、指针传参与递归 `gcd`/`fact` 的 VM 实跑及 `.ir` 逐条对拍。 |
