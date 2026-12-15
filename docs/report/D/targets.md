@@ -77,3 +77,5 @@ python3 tests/backend/differential.py build/release/bin/pl0 --llvm
 ```
 
 脚本读取 `tests/cases` 下的 active 用例。编译错误核对参考诊断、Wasm 构建失败和无目标文件。可执行用例检查输出序列、成功读入数、运行错误类别与源行。VM 遍历三档优化和两种寻址方式，Wasm 与 LLVM 各跑静态链和 λ 提升两种方式，均为 -O2。输入耗尽和非法整数归为同一类输入错误。参考解释器尚不支持的参数会报告失败，以免把漏测当作通过。CTest 在找到 Node 时运行不含 LLVM 的版本。
+
+主分支加入 C− 后，脚本用 `lang=cminus` 或 `.cm` 识别这些用例，不把 C− 源码送入 PL/0 解释器。正常程序先核对用例给定的预期输出，再以 -O0 的 P-code 为基准，在 -O0、-O1、-O2 上比较静态链和 Display。C− 的 Wasm 和 LLVM 目标只跑支持的静态链模式。编译失败核对错误编号，运行失败比较出错位置、错误类型及此前输入输出。仅复测 C− 用 `-k cminus`。
