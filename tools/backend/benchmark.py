@@ -1,4 +1,4 @@
-"""python3 tools/backend/benchmark.py build/release/bin/pl0。大文件默认使用显式分析栈。"""
+"""python3 tools/backend/benchmark.py build/release/bin/pl0。默认与主程序一样使用 rd。"""
 import argparse
 import os
 from pathlib import Path
@@ -23,13 +23,14 @@ def measure(args, input_text=""):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bin", type=Path)
-    ap.add_argument("--parser", choices=["rd", "ll1", "slr", "opg", "strict"], default="ll1",
-                    help="基准使用的解析器，长语句序列建议使用 ll1")
+    ap.add_argument("--parser", choices=["rd", "ll1", "slr", "opg", "strict"], default="rd",
+                    help="基准使用的解析器，可用 ll1 对照默认的 rd")
     ap.add_argument("--seed", type=int, help="用固定种子随机生成 write 的整数实参")
     ap.add_argument("--lines", type=int, nargs="+", default=[10000, 100000, 1000000])
     opts = ap.parse_args()
     cli = opts.bin.resolve()
     parser = "--parser=" + opts.parser
+    measure([cli, "build", ROOT / "examples/fact.pl0", parser])  # 预热，避免首次启动影响第一组
     print("平台", platform.platform(), platform.machine(), flush=True)
     if opts.seed is not None:
         print("随机整数实参，种子", opts.seed, flush=True)
