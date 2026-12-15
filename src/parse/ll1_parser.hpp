@@ -34,7 +34,8 @@ std::optional<grammar::SyntaxExpectation> predictive_expectation(
 void analyze_predictive(TokenStream& stream, EventSink& sink, DiagSink& diags,
                         const grammar::Grammar& grammar, const grammar::LL1Table& table,
                         std::vector<Token>* scanned = nullptr,
-                        const grammar::SyntaxExpectation* first = nullptr);
+                        const grammar::SyntaxExpectation* first = nullptr,
+                        std::optional<SourceRange> announced = {});
 
 class LL1Parser final : public ParserEngine {
  public:

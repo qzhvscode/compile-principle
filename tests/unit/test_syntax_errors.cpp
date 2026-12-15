@@ -150,3 +150,16 @@ TEST_CASE("语法消息：3000 个变体的四引擎期待项与超前词不矛�
     }
   }
 }
+
+TEST_CASE("语法恢复：后续词法错误不会抢在首条语法诊断之前") {
+  constexpr std::string_view source = "program p; var x begin x = 1; write(x @) end";
+  Engines engines;
+  for (auto* parser : engines.all) {
+    const auto result = pipeline::compile_source(source, *parser, {.record_events = true});
+    CHECK_EQ(result.diags.size(), std::size_t{2});
+    if (result.diags.size() != 2) continue;
+    CHECK_EQ(result.diags[0].code, diag_code::kExpectedAssign);
+    CHECK_EQ(result.diags[1].code, diag_code::kInvalidCharacter);
+    CHECK(result.diags[0].range.begin.offset < result.diags[1].range.begin.offset);
+  }
+}
