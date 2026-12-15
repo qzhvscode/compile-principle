@@ -44,7 +44,7 @@ TEST_CASE("契约：严格模式的既有种别码保持原值") {
   CHECK_EQ(static_cast<int>(TokenKind::RParen), 31);
   CHECK_EQ(static_cast<int>(TokenKind::Comma), 32);
   CHECK_EQ(static_cast<int>(TokenKind::Semicolon), 33);
-  CHECK_EQ(static_cast<int>(TokenKind::Count_), 34);
+  CHECK_EQ(static_cast<int>(TokenKind::Count_), 41);
 }
 
 TEST_CASE("契约：非终结符编号与严格文法左部顺序一致") {

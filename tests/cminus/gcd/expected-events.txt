@@ -1,0 +1,563 @@
+ENTER Program
+ACTION ProgramBegin 3:1
+ENTER DeclarationList
+ENTER Declaration
+ENTER TypeSpec
+TOKEN int - 3:1-3:4
+EXIT TypeSpec
+TOKEN IDENT gcd 3:5-3:8
+ENTER DeclTail
+TOKEN ( - 3:9-3:10
+ACTION FunBegin 3:10
+ENTER Params
+TOKEN int - 3:10-3:13
+TOKEN IDENT u 3:14-3:15
+ENTER ArrayMark
+ACTION Param 3:15
+EXIT ArrayMark
+ENTER ParamTail
+TOKEN , - 3:15-3:16
+ENTER Param
+ENTER TypeSpec
+TOKEN int - 3:17-3:20
+EXIT TypeSpec
+TOKEN IDENT v 3:21-3:22
+ENTER ArrayMark
+ACTION Param 3:22
+EXIT ArrayMark
+EXIT Param
+ENTER ParamTail
+EXIT ParamTail
+EXIT ParamTail
+EXIT Params
+TOKEN ) - 3:22-3:23
+ACTION FunBody 3:23
+ENTER CompoundStmt
+TOKEN { - 4:1-4:2
+ACTION BlockBegin 4:2
+ENTER LocalDeclarations
+EXIT LocalDeclarations
+ENTER StatementList
+ENTER Statement
+ENTER SelectionStmt
+TOKEN if - 4:4-4:6
+TOKEN ( - 4:7-4:8
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT v 4:8-4:9
+ENTER FactorTail
+ACTION LoadVar 4:9
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+ENTER RelOp
+TOKEN == - 4:10-4:12
+EXIT RelOp
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN NUM 0 4:13-4:14
+ACTION LoadNum 4:14
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ACTION Compare 4:14
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+TOKEN ) - 4:14-4:15
+ACTION IfThen 4:15
+ENTER Statement
+ENTER ReturnStmt
+TOKEN return - 4:16-4:22
+ENTER ReturnTail
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT u 4:23-4:24
+ENTER FactorTail
+ACTION LoadVar 4:24
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+TOKEN ; - 4:25-4:26
+ACTION ReturnValue 4:26
+EXIT ReturnTail
+EXIT ReturnStmt
+EXIT Statement
+ENTER ElseOpt
+TOKEN else - 5:4-5:8
+ACTION IfElse 5:8
+ENTER Statement
+ENTER ReturnStmt
+TOKEN return - 5:9-5:15
+ENTER ReturnTail
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT gcd 5:16-5:19
+ENTER FactorTail
+TOKEN ( - 5:19-5:20
+ENTER Args
+ENTER ArgList
+ENTER Arg
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT v 5:20-5:21
+ENTER FactorTail
+ACTION LoadVar 5:21
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Argument 5:21
+EXIT Arg
+ENTER ArgTail
+TOKEN , - 5:21-5:22
+ENTER Arg
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT u 5:22-5:23
+ENTER FactorTail
+ACTION LoadVar 5:23
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+ENTER AddOp
+TOKEN - - 5:23-5:24
+EXIT AddOp
+ENTER Term
+ENTER Factor
+TOKEN IDENT u 5:24-5:25
+ENTER FactorTail
+ACTION LoadVar 5:25
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+ENTER MulOp
+TOKEN / - 5:25-5:26
+EXIT MulOp
+ENTER Factor
+TOKEN IDENT v 5:26-5:27
+ENTER FactorTail
+ACTION LoadVar 5:27
+EXIT FactorTail
+EXIT Factor
+ACTION Multiplicative 5:27
+ENTER MulTail
+ENTER MulOp
+TOKEN * - 5:27-5:28
+EXIT MulOp
+ENTER Factor
+TOKEN IDENT v 5:28-5:29
+ENTER FactorTail
+ACTION LoadVar 5:29
+EXIT FactorTail
+EXIT Factor
+ACTION Multiplicative 5:29
+ENTER MulTail
+EXIT MulTail
+EXIT MulTail
+EXIT MulTail
+EXIT Term
+ACTION Additive 5:29
+ENTER AddTail
+EXIT AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Argument 5:29
+EXIT Arg
+ENTER ArgTail
+EXIT ArgTail
+EXIT ArgTail
+EXIT ArgList
+EXIT Args
+TOKEN ) - 5:29-5:30
+ACTION Call 5:30
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+TOKEN ; - 5:30-5:31
+ACTION ReturnValue 5:31
+EXIT ReturnTail
+EXIT ReturnStmt
+EXIT Statement
+EXIT ElseOpt
+ACTION IfEnd 5:31
+EXIT SelectionStmt
+EXIT Statement
+ENTER StatementList
+EXIT StatementList
+EXIT StatementList
+TOKEN } - 7:1-7:2
+ACTION BlockEnd 7:2
+EXIT CompoundStmt
+ACTION FunEnd 7:2
+EXIT DeclTail
+EXIT Declaration
+ENTER DeclarationTail
+ENTER Declaration
+ENTER TypeSpec
+TOKEN void - 9:1-9:5
+EXIT TypeSpec
+TOKEN IDENT main 9:6-9:10
+ENTER DeclTail
+TOKEN ( - 9:10-9:11
+ACTION FunBegin 9:11
+ENTER Params
+TOKEN void - 9:11-9:15
+ENTER VoidTail
+EXIT VoidTail
+EXIT Params
+TOKEN ) - 9:15-9:16
+ACTION FunBody 9:16
+ENTER CompoundStmt
+TOKEN { - 10:1-10:2
+ACTION BlockBegin 10:2
+ENTER LocalDeclarations
+ENTER LocalDeclaration
+ENTER TypeSpec
+TOKEN int - 10:4-10:7
+EXIT TypeSpec
+TOKEN IDENT x 10:8-10:9
+ENTER VariableTail
+TOKEN ; - 10:9-10:10
+ACTION VarDecl 10:10
+EXIT VariableTail
+EXIT LocalDeclaration
+ENTER LocalDeclarations
+ENTER LocalDeclaration
+ENTER TypeSpec
+TOKEN int - 10:11-10:14
+EXIT TypeSpec
+TOKEN IDENT y 10:15-10:16
+ENTER VariableTail
+TOKEN ; - 10:16-10:17
+ACTION VarDecl 10:17
+EXIT VariableTail
+EXIT LocalDeclaration
+ENTER LocalDeclarations
+EXIT LocalDeclarations
+EXIT LocalDeclarations
+EXIT LocalDeclarations
+ENTER StatementList
+ENTER Statement
+ENTER ExpressionStmt
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT x 11:4-11:5
+ENTER FactorTail
+ACTION LoadVar 11:5
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+TOKEN = - 11:6-11:7
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT input 11:8-11:13
+ENTER FactorTail
+TOKEN ( - 11:13-11:14
+ENTER Args
+EXIT Args
+TOKEN ) - 11:14-11:15
+ACTION Call 11:15
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Assign 11:15
+EXIT AssignTail
+EXIT Expression
+TOKEN ; - 11:15-11:16
+ACTION ExprStmt 11:16
+EXIT ExpressionStmt
+EXIT Statement
+ENTER StatementList
+ENTER Statement
+ENTER ExpressionStmt
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT y 11:17-11:18
+ENTER FactorTail
+ACTION LoadVar 11:18
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+TOKEN = - 11:19-11:20
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT input 11:21-11:26
+ENTER FactorTail
+TOKEN ( - 11:26-11:27
+ENTER Args
+EXIT Args
+TOKEN ) - 11:27-11:28
+ACTION Call 11:28
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Assign 11:28
+EXIT AssignTail
+EXIT Expression
+TOKEN ; - 11:28-11:29
+ACTION ExprStmt 11:29
+EXIT ExpressionStmt
+EXIT Statement
+ENTER StatementList
+ENTER Statement
+ENTER ExpressionStmt
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT output 12:4-12:10
+ENTER FactorTail
+TOKEN ( - 12:10-12:11
+ENTER Args
+ENTER ArgList
+ENTER Arg
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT gcd 12:11-12:14
+ENTER FactorTail
+TOKEN ( - 12:14-12:15
+ENTER Args
+ENTER ArgList
+ENTER Arg
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT x 12:15-12:16
+ENTER FactorTail
+ACTION LoadVar 12:16
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Argument 12:16
+EXIT Arg
+ENTER ArgTail
+TOKEN , - 12:16-12:17
+ENTER Arg
+ENTER Expression
+ENTER SimpleExpression
+ENTER AdditiveExpression
+ENTER Term
+ENTER Factor
+TOKEN IDENT y 12:17-12:18
+ENTER FactorTail
+ACTION LoadVar 12:18
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Argument 12:18
+EXIT Arg
+ENTER ArgTail
+EXIT ArgTail
+EXIT ArgTail
+EXIT ArgList
+EXIT Args
+TOKEN ) - 12:18-12:19
+ACTION Call 12:19
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+ACTION Argument 12:19
+EXIT Arg
+ENTER ArgTail
+EXIT ArgTail
+EXIT ArgList
+EXIT Args
+TOKEN ) - 12:19-12:20
+ACTION Call 12:20
+EXIT FactorTail
+EXIT Factor
+ENTER MulTail
+EXIT MulTail
+EXIT Term
+ENTER AddTail
+EXIT AddTail
+EXIT AdditiveExpression
+ENTER CompareTail
+EXIT CompareTail
+EXIT SimpleExpression
+ENTER AssignTail
+EXIT AssignTail
+EXIT Expression
+TOKEN ; - 12:20-12:21
+ACTION ExprStmt 12:21
+EXIT ExpressionStmt
+EXIT Statement
+ENTER StatementList
+EXIT StatementList
+EXIT StatementList
+EXIT StatementList
+EXIT StatementList
+TOKEN } - 13:1-13:2
+ACTION BlockEnd 13:2
+EXIT CompoundStmt
+ACTION FunEnd 13:2
+EXIT DeclTail
+EXIT Declaration
+ENTER DeclarationTail
+EXIT DeclarationTail
+EXIT DeclarationTail
+EXIT DeclarationList
+TOKEN EOF - 14:1-14:1
+ACTION ProgramEnd 14:1
+EXIT Program
