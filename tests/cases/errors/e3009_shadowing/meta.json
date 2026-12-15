@@ -2,7 +2,7 @@
   "title": "E3009 内层变量遮蔽外层声明时给出提示",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C07",
     "C08"

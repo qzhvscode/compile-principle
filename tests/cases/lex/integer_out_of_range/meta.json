@@ -2,7 +2,7 @@
   "title": "字面量越界后保留 Integer",
   "owner": "A",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C03",
     "C08",
