@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="490" height="156" viewBox="0 0 490 156">
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .subtitle { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #444444; }
+    .divider { stroke: #d1d5db; stroke-width: 1; }
+    .track { fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bypass { stroke: #333333; }
+    .arrow { fill: #111111; }
+    .endpoint { fill: #ffffff; stroke: #111111; stroke-width: 2; }
+    .endpoint-end { fill: #111111; stroke: #111111; stroke-width: 2; }
+    .term { fill: #ffffff; stroke: #111111; stroke-width: 1.8; }
+    .term-text { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 13px; font-weight: 700; fill: #111111; text-anchor: middle; }
+    .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
+    .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
+  </style>
+  <rect class="bg" x="0" y="0" width="490" height="156"/>
+  <g class="rule-panel" data-rule="FormalTail">
+    <text class="title" x="24" y="20">FormalTail</text>
+    <text class="subtitle" x="24" y="37">FormalTail ::= { &#39;,&#39; IDENT }  [还原自: FormalItem]</text>
+    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
+    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
+    <line class="track" x1="236" y1="100" x2="256" y2="100"/>
+    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 236 72 A 10 10 0 0 1 246 82 L 246 90 A 10 10 0 0 0 256 100"/>
+    <polygon class="arrow" points="145,69 151,72 145,75"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="62" y1="100" x2="82" y2="100"/>
+    <line class="track" x1="216" y1="100" x2="236" y2="100"/>
+    <path class="track" d="M 216 100 A 10 10 0 0 1 226 110 L 226 118 A 10 10 0 0 1 216 128"/>
+    <path class="track" d="M 82 128 A 10 10 0 0 1 72 118 L 72 110 A 10 10 0 0 1 82 100"/>
+    <polygon class="arrow" points="223,110 226,116 229,110"/>
+    <polygon class="arrow" points="69,118 72,112 75,118"/>
+    <line class="track" x1="82" y1="128" x2="216" y2="128"/>
+    <polygon class="arrow" points="153,125 147,128 153,131"/>
+    <g class="node-term">
+      <rect class="term" x="82" y="86" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="104" y="105">,</text>
+    </g>
+    <line class="track" x1="126" y1="100" x2="142" y2="100"/>
+    <polygon class="arrow" points="130,97 136,100 130,103"/>
+    <g class="node-term">
+      <rect class="term" x="142" y="86" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="179" y="105">IDENT</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="256" y1="100" x2="270" y2="100"/>
+    <circle class="endpoint" cx="274" cy="100" r="5"/>
+    <circle class="endpoint-end" cx="274" cy="100" r="2.2"/>
+  </g>
+</svg>

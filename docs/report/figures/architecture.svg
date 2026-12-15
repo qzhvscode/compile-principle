@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #ffffff; }
+    .fig-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .fig-sub { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #444444; }
+    .sec-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 14px; font-weight: 700; fill: #111111; }
+    .label { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #111111; }
+    .label-b { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; font-weight: 700; fill: #111111; }
+    .mono { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #111111; }
+    .mono-b { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; font-weight: 700; fill: #111111; }
+    .small { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 10px; fill: #333333; }
+    .edge-label { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 10px; font-weight: 700; fill: #111111; }
+    .box { fill: #ffffff; stroke: #111111; stroke-width: 1.5; }
+    .box-tint { fill: #f3f4f6; stroke: #111111; stroke-width: 1.5; }
+    .box-dark { fill: #e5e7eb; stroke: #111111; stroke-width: 1.8; }
+    .box-dash { fill: #ffffff; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 5,3; }
+    .edge { fill: none; stroke: #111111; stroke-width: 1.4; }
+    .edge-muted { fill: none; stroke: #555555; stroke-width: 1.2; }
+    .edge-bp { fill: none; stroke: #111111; stroke-width: 1.8; stroke-dasharray: 6,3; }
+    .divider { stroke: #9ca3af; stroke-width: 1; }
+
+  </style>
+  <rect class="bg" x="0" y="0" width="1120" height="700"/>
+  <text class="fig-title" x="28" y="32">PL/0 Lens 系统总体架构图</text>
+  <text class="fig-sub" x="28" y="52">多前端共享规范事件流与溯源 DAG · 统一四元式 IR · 五趟优化 · 多目标后端与教学验证工具链</text>
+  <line class="divider" x1="28" y1="62" x2="1092" y2="62"/>
+  <rect class="box-tint" x="28" y="78" width="1064" height="126" rx="6" ry="6"/>
+  <text class="sec-title" x="40" y="100">1. 前端层：PL/0 严格四引擎 + C- 前端 + 增量/对照（A 侧）</text>
+  <rect class="box" x="44" y="110" width="240" height="82" rx="4" ry="4"/>
+  <text class="label-b" x="164" y="129" text-anchor="middle">PL/0 词法分析器（src/lex）</text>
+  <text class="small" x="164" y="146" text-anchor="middle">手写 DFA + 名字表（单遍扫描）</text>
+  <text class="small" x="164" y="160" text-anchor="middle">正规式→NFA→最小 DFA 等价判定</text>
+  <text class="small" x="164" y="174" text-anchor="middle">表驱动 DfaLexer 差分验证</text>
+  <rect class="box" x="300" y="110" width="270" height="82" rx="4" ry="4"/>
+  <text class="label-b" x="435" y="129" text-anchor="middle">PL/0 四引擎语法分析（src/parse）</text>
+  <text class="small" x="435" y="146" text-anchor="middle">① 递归下降 rd（默认）  ② LL(1)</text>
+  <text class="small" x="435" y="160" text-anchor="middle">③ SLR(1)   ④ 算符优先 opg</text>
+  <text class="small" x="435" y="174" text-anchor="middle">内嵌严格文法 + 覆盖率 + 代价最小修复</text>
+  <rect class="box" x="586" y="110" width="236" height="82" rx="4" ry="4"/>
+  <text class="label-b" x="704" y="129" text-anchor="middle">C- 独立前端（src/cminus）</text>
+  <text class="small" x="704" y="146" text-anchor="middle">独立手写 DFA（含跨行块注释）</text>
+  <text class="small" x="704" y="160" text-anchor="middle">29 条 BNF 改写与 62 候选全覆盖</text>
+  <text class="small" x="704" y="174" text-anchor="middle">错误同步恢复与统一诊断</text>
+  <rect class="box" x="838" y="110" width="238" height="82" rx="4" ry="4"/>
+  <text class="label-b" x="957" y="129" text-anchor="middle">增量分析与对照（Q2 / Q7）</text>
+  <text class="small" x="957" y="146" text-anchor="middle">src/incremental 行级词法/语句级语法</text>
+  <text class="small" x="957" y="160" text-anchor="middle">tools/flexbison Flex+Bison 对照</text>
+  <text class="small" x="957" y="174" text-anchor="middle">src/fuzz 随机程序生成与变异对拍</text>
+  <rect class="box-dark" x="28" y="226" width="1064" height="54" rx="4" ry="4"/>
+  <text class="label-b" x="560" y="245" text-anchor="middle">2. 公共核心契约与溯源总线（include/pl0/ · src/explain/prov_registry）</text>
+  <text class="small" x="560" y="262" text-anchor="middle">统一规范事件流 Event（Enter/Exit/Token/Action/Error） · 统一诊断 DiagSink（E1xxx–E4xxx） · 全链路溯源有向无环图 ProvRegistry（Source→Token→Parse→Symbol→Quad→Opt→PCode→Run）</text>
+  <rect class="box-tint" x="28" y="302" width="520" height="152" rx="6" ry="6"/>
+  <text class="sec-title" x="40" y="324">3. 中端层：语义、中间代码与多视图（B 侧）</text>
+  <rect class="box" x="44" y="334" width="238" height="108" rx="4" ry="4"/>
+  <text class="label-b" x="163" y="353" text-anchor="middle">语义分析与符号表（src/sema）</text>
+  <text class="small" x="163" y="370" text-anchor="middle">分层作用域栈与引用层差计算</text>
+  <text class="small" x="163" y="384" text-anchor="middle">说明—引用对照表（xref）</text>
+  <text class="small" x="163" y="398" text-anchor="middle">PL/0 静态检查（S01–S12）</text>
+  <text class="small" x="163" y="412" text-anchor="middle">C- 符号表与类型检查（E3001–E3012）</text>
+  <rect class="box" x="296" y="334" width="236" height="108" rx="4" ry="4"/>
+  <text class="label-b" x="414" y="353" text-anchor="middle">四元式翻译与多形态（src/ir）</text>
+  <text class="small" x="414" y="370" text-anchor="middle">自顶向下翻译器 + 拉链回填账本</text>
+  <text class="small" x="414" y="384" text-anchor="middle">自底向上 M/N 归约回填对拍</text>
+  <text class="small" x="414" y="398" text-anchor="middle">三元式 / 间接三元式 / 逆波兰式</text>
+  <text class="small" x="414" y="412" text-anchor="middle">共享扩展四元式（数组/指针/返回值）</text>
+  <rect class="box-tint" x="572" y="302" width="520" height="152" rx="6" ry="6"/>
+  <text class="sec-title" x="584" y="324">4. 优化与验证层（C 侧）</text>
+  <rect class="box" x="588" y="334" width="240" height="108" rx="4" ry="4"/>
+  <text class="label-b" x="708" y="353" text-anchor="middle">四元式优化器（src/opt，-O1/-O2）</text>
+  <text class="small" x="708" y="370" text-anchor="middle">基本块划分与 DAG 局部优化</text>
+  <text class="small" x="708" y="384" text-anchor="middle">活跃变量分析与死代码清理</text>
+  <text class="small" x="708" y="398" text-anchor="middle">必经结点、自然循环与代码外提</text>
+  <text class="small" x="708" y="412" text-anchor="middle">强度削弱与归纳变量删除（32位回绕）</text>
+  <rect class="box" x="842" y="334" width="234" height="108" rx="4" ry="4"/>
+  <text class="label-b" x="959" y="353" text-anchor="middle">参考解释器与差分验证（oracle/）</text>
+  <text class="small" x="959" y="370" text-anchor="middle">独立 Python PL/0 参考解释器</text>
+  <text class="small" x="959" y="384" text-anchor="middle">三方差分：Oracle vs -O0/-O1/-O2</text>
+  <text class="small" x="959" y="398" text-anchor="middle">优化收益实测表（144 程序/275 组）</text>
+  <text class="small" x="959" y="412" text-anchor="middle">C- / 扩展四元式保守跳过保护</text>
+  <rect class="box-tint" x="28" y="476" width="520" height="134" rx="6" ry="6"/>
+  <text class="sec-title" x="40" y="498">5. 目标代码生成与执行层（D 侧）</text>
+  <rect class="box" x="44" y="508" width="156" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="122" y="527" text-anchor="middle">P-code 生成与 VM</text>
+  <text class="small" x="122" y="544" text-anchor="middle">src/backend · src/vm</text>
+  <text class="small" x="122" y="558" text-anchor="middle">大纲 10 指令 + 3 扩展</text>
+  <text class="small" x="122" y="572" text-anchor="middle">可逆调试与执行轨迹</text>
+  <rect class="box" x="212" y="508" width="156" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="290" y="527" text-anchor="middle">WebAssembly 后端</text>
+  <text class="small" x="290" y="544" text-anchor="middle">src/wasm/emit_wasm</text>
+  <text class="small" x="290" y="558" text-anchor="middle">λ 提升处理非局部访问</text>
+  <text class="small" x="290" y="572" text-anchor="middle">Node / 浏览器实跑</text>
+  <rect class="box" x="380" y="508" width="152" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="456" y="527" text-anchor="middle">LLVM IR 与 DAP</text>
+  <text class="small" x="456" y="544" text-anchor="middle">src/llvm/emit_llvm</text>
+  <text class="small" x="456" y="558" text-anchor="middle">dap/ 调试适配器</text>
+  <text class="small" x="456" y="572" text-anchor="middle">离线交互演示面板</text>
+  <rect class="box-tint" x="572" y="476" width="520" height="134" rx="6" ry="6"/>
+  <text class="sec-title" x="584" y="498">6. 教学讲解、自测与开发体验层（A / B / D）</text>
+  <rect class="box" x="588" y="508" width="156" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="666" y="527" text-anchor="middle">讲解与视图导出</text>
+  <text class="small" x="666" y="544" text-anchor="middle">src/explain · pipeline</text>
+  <text class="small" x="666" y="558" text-anchor="middle">按源码位置全链路溯源</text>
+  <text class="small" x="666" y="572" text-anchor="middle">分析树/AST/属性图</text>
+  <rect class="box" x="756" y="508" width="156" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="834" y="527" text-anchor="middle">自测与手算核对</text>
+  <text class="small" x="834" y="544" text-anchor="middle">src/quiz · handcheck</text>
+  <text class="small" x="834" y="558" text-anchor="middle">11 题型确定性出题</text>
+  <text class="small" x="834" y="572" text-anchor="middle">9 类手算核对插件</text>
+  <rect class="box" x="924" y="508" width="152" height="88" rx="4" ry="4"/>
+  <text class="label-b" x="1000" y="527" text-anchor="middle">格式化与 LSP</text>
+  <text class="small" x="1000" y="544" text-anchor="middle">src/format · src/lsp</text>
+  <text class="small" x="1000" y="558" text-anchor="middle">无损源码格式化</text>
+  <text class="small" x="1000" y="572" text-anchor="middle">零依赖 LSP + VS Code</text>
+  <rect class="box-dark" x="28" y="630" width="1064" height="48" rx="4" ry="4"/>
+  <text class="label-b" x="560" y="649" text-anchor="middle">统一命令行与测试回归底座（pl0 CLI · CTest 16 项 · GitHub Actions 5 平台 CI：Linux GCC / Clang+ASan / Flex+Bison / Windows MSVC / MinGW）</text>
+  <text class="small" x="560" y="666" text-anchor="middle">run · build · exec · trace · dump · explain · quiz · check · grammar · dfa · coverage · fix · fuzz · fmt · lsp · debug · session</text>
+  <g class="flow-arrows">
+    <line class="edge" x1="280" y1="204" x2="280" y2="226" marker-end="url(#arrow)"/>
+    <line class="edge" x1="560" y1="204" x2="560" y2="226" marker-end="url(#arrow)"/>
+    <line class="edge" x1="840" y1="204" x2="840" y2="226" marker-end="url(#arrow)"/>
+    <line class="edge" x1="288" y1="280" x2="288" y2="302" marker-end="url(#arrow)"/>
+    <line class="edge" x1="548" y1="378" x2="572" y2="378" marker-end="url(#arrow)"/>
+    <line class="edge" x1="288" y1="454" x2="288" y2="476" marker-end="url(#arrow)"/>
+    <line class="edge" x1="690" y1="454" x2="430" y2="476" marker-end="url(#arrow)"/>
+    <line class="edge" x1="832" y1="454" x2="832" y2="476" marker-end="url(#arrow)"/>
+    <line class="edge" x1="548" y1="420" x2="588" y2="476" marker-end="url(#arrow)"/>
+  </g>
+</svg>

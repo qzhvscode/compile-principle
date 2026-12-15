@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="176" viewBox="0 0 1750 176">
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .subtitle { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #444444; }
+    .divider { stroke: #d1d5db; stroke-width: 1; }
+    .track { fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bypass { stroke: #333333; }
+    .arrow { fill: #111111; }
+    .endpoint { fill: #ffffff; stroke: #111111; stroke-width: 2; }
+    .endpoint-end { fill: #111111; stroke: #111111; stroke-width: 2; }
+    .term { fill: #ffffff; stroke: #111111; stroke-width: 1.8; }
+    .term-text { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 13px; font-weight: 700; fill: #111111; text-anchor: middle; }
+    .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
+    .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
+  </style>
+  <rect class="bg" x="0" y="0" width="1750" height="176"/>
+  <g class="rule-panel" data-rule="Block">
+    <text class="title" x="24" y="20">Block</text>
+    <text class="subtitle" x="24" y="37">Block ::= [ &#39;const&#39; ConstItem { &#39;,&#39; ConstItem } ] [ &#39;var&#39; IDENT { &#39;,&#39; IDENT } ] [ ProcItem { &#39;;&#39; ProcItem } ] Body  [还原自: ConstOpt, ConstTail, VarOpt, VarItem, VarTail, ProcOpt, ProcTail]</text>
+    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
+    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
+    <line class="track" x1="292" y1="100" x2="312" y2="100"/>
+    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 292 72 A 10 10 0 0 1 302 82 L 302 90 A 10 10 0 0 0 312 100"/>
+    <polygon class="arrow" points="173,69 179,72 173,75"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="86" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="99" y="105">const</text>
+    </g>
+    <line class="track" x1="136" y1="100" x2="152" y2="100"/>
+    <polygon class="arrow" points="140,97 146,100 140,103"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="152" y1="100" x2="172" y2="100"/>
+    <line class="track" x1="272" y1="100" x2="292" y2="100"/>
+    <path class="track" d="M 272 100 A 10 10 0 0 1 282 110 L 282 132 A 10 10 0 0 1 272 142"/>
+    <path class="track" d="M 172 142 A 10 10 0 0 1 162 132 L 162 110 A 10 10 0 0 1 172 100"/>
+    <polygon class="arrow" points="279,117 282,123 285,117"/>
+    <polygon class="arrow" points="159,125 162,119 165,125"/>
+    <line class="track" x1="172" y1="142" x2="200" y2="142"/>
+    <line class="track" x1="244" y1="142" x2="272" y2="142"/>
+    <g class="node-term">
+      <rect class="term" x="200" y="128" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="222" y="147">,</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="172" y="86" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="222" y="105">ConstItem</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="312" y1="100" x2="328" y2="100"/>
+    <polygon class="arrow" points="316,97 322,100 316,103"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="328" y1="100" x2="348" y2="100"/>
+    <line class="track" x1="534" y1="100" x2="554" y2="100"/>
+    <path class="track bypass" d="M 328 100 A 10 10 0 0 0 338 90 L 338 82 A 10 10 0 0 1 348 72 L 534 72 A 10 10 0 0 1 544 82 L 544 90 A 10 10 0 0 0 554 100"/>
+    <polygon class="arrow" points="437,69 443,72 437,75"/>
+    <g class="node-term">
+      <rect class="term" x="348" y="86" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="376" y="105">var</text>
+    </g>
+    <line class="track" x1="404" y1="100" x2="420" y2="100"/>
+    <polygon class="arrow" points="408,97 414,100 408,103"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="420" y1="100" x2="440" y2="100"/>
+    <line class="track" x1="514" y1="100" x2="534" y2="100"/>
+    <path class="track" d="M 514 100 A 10 10 0 0 1 524 110 L 524 132 A 10 10 0 0 1 514 142"/>
+    <path class="track" d="M 440 142 A 10 10 0 0 1 430 132 L 430 110 A 10 10 0 0 1 440 100"/>
+    <polygon class="arrow" points="521,117 524,123 527,117"/>
+    <polygon class="arrow" points="427,125 430,119 433,125"/>
+    <line class="track" x1="440" y1="142" x2="455" y2="142"/>
+    <line class="track" x1="499" y1="142" x2="514" y2="142"/>
+    <g class="node-term">
+      <rect class="term" x="455" y="128" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="477" y="147">,</text>
+    </g>
+    <g class="node-term">
+      <rect class="term" x="440" y="86" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="477" y="105">IDENT</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="554" y1="100" x2="570" y2="100"/>
+    <polygon class="arrow" points="558,97 564,100 558,103"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="570" y1="100" x2="590" y2="100"/>
+    <line class="track" x1="722" y1="100" x2="742" y2="100"/>
+    <path class="track bypass" d="M 570 100 A 10 10 0 0 0 580 90 L 580 82 A 10 10 0 0 1 590 72 L 722 72 A 10 10 0 0 1 732 82 L 732 90 A 10 10 0 0 0 742 100"/>
+    <polygon class="arrow" points="652,69 658,72 652,75"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="590" y1="100" x2="610" y2="100"/>
+    <line class="track" x1="702" y1="100" x2="722" y2="100"/>
+    <path class="track" d="M 702 100 A 10 10 0 0 1 712 110 L 712 132 A 10 10 0 0 1 702 142"/>
+    <path class="track" d="M 610 142 A 10 10 0 0 1 600 132 L 600 110 A 10 10 0 0 1 610 100"/>
+    <polygon class="arrow" points="709,117 712,123 715,117"/>
+    <polygon class="arrow" points="597,125 600,119 603,125"/>
+    <line class="track" x1="610" y1="142" x2="634" y2="142"/>
+    <line class="track" x1="678" y1="142" x2="702" y2="142"/>
+    <g class="node-term">
+      <rect class="term" x="634" y="128" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="656" y="147">;</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="610" y="86" width="92" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="656" y="105">ProcItem</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="742" y1="100" x2="758" y2="100"/>
+    <polygon class="arrow" points="746,97 752,100 746,103"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="758" y="86" width="60" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="788" y="105">Body</text>
+    </g>
+    <line class="track" x1="818" y1="100" x2="832" y2="100"/>
+    <circle class="endpoint" cx="836" cy="100" r="5"/>
+    <circle class="endpoint-end" cx="836" cy="100" r="2.2"/>
+  </g>
+</svg>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="462" height="324" viewBox="0 0 462 324">
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .subtitle { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #444444; }
+    .divider { stroke: #d1d5db; stroke-width: 1; }
+    .track { fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bypass { stroke: #333333; }
+    .arrow { fill: #111111; }
+    .endpoint { fill: #ffffff; stroke: #111111; stroke-width: 2; }
+    .endpoint-end { fill: #111111; stroke: #111111; stroke-width: 2; }
+    .term { fill: #ffffff; stroke: #111111; stroke-width: 1.8; }
+    .term-text { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 13px; font-weight: 700; fill: #111111; text-anchor: middle; }
+    .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
+    .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
+  </style>
+  <rect class="bg" x="0" y="0" width="462" height="324"/>
+  <g class="rule-panel" data-rule="RelOp">
+    <text class="title" x="24" y="20">RelOp</text>
+    <text class="subtitle" x="24" y="37">RelOp ::= &#39;=&#39; | &#39;&lt;&gt;&#39; | &#39;&lt;&#39; | &#39;&lt;=&#39; | &#39;&gt;&#39; | &#39;&gt;=&#39;</text>
+    <line class="track" x1="28" y1="80" x2="42" y2="80"/>
+    <circle class="endpoint" cx="24" cy="80" r="4"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="42" y1="80" x2="63" y2="80"/>
+    <line class="track" x1="107" y1="80" x2="128" y2="80"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="66" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="85">=</text>
+    </g>
+    <path class="track" d="M 42 80 A 10 10 0 0 1 52 90 L 52 280"/>
+    <path class="track" d="M 118 280 L 118 90 A 10 10 0 0 1 128 80"/>
+    <path class="track" d="M 52 112 A 10 10 0 0 0 62 122"/>
+    <path class="track" d="M 108 122 A 10 10 0 0 0 118 112"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="108" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="127">&lt;&gt;</text>
+    </g>
+    <path class="track" d="M 52 154 A 10 10 0 0 0 62 164"/>
+    <line class="track" x1="62" y1="164" x2="63" y2="164"/>
+    <line class="track" x1="107" y1="164" x2="108" y2="164"/>
+    <path class="track" d="M 108 164 A 10 10 0 0 0 118 154"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="150" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="169">&lt;</text>
+    </g>
+    <path class="track" d="M 52 196 A 10 10 0 0 0 62 206"/>
+    <path class="track" d="M 108 206 A 10 10 0 0 0 118 196"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="192" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="211">&lt;=</text>
+    </g>
+    <path class="track" d="M 52 238 A 10 10 0 0 0 62 248"/>
+    <line class="track" x1="62" y1="248" x2="63" y2="248"/>
+    <line class="track" x1="107" y1="248" x2="108" y2="248"/>
+    <path class="track" d="M 108 248 A 10 10 0 0 0 118 238"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="234" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="253">&gt;</text>
+    </g>
+    <path class="track" d="M 52 280 A 10 10 0 0 0 62 290"/>
+    <path class="track" d="M 108 290 A 10 10 0 0 0 118 280"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="276" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="295">&gt;=</text>
+    </g>
+    </g>
+    <line class="track" x1="128" y1="80" x2="142" y2="80"/>
+    <circle class="endpoint" cx="146" cy="80" r="5"/>
+    <circle class="endpoint-end" cx="146" cy="80" r="2.2"/>
+  </g>
+</svg>

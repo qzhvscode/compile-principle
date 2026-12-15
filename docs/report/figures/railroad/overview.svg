@@ -1,0 +1,842 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="3054" height="2854" viewBox="0 0 3054 2854">
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .subtitle { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #444444; }
+    .divider { stroke: #d1d5db; stroke-width: 1; }
+    .track { fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bypass { stroke: #333333; }
+    .arrow { fill: #111111; }
+    .endpoint { fill: #ffffff; stroke: #111111; stroke-width: 2; }
+    .endpoint-end { fill: #111111; stroke: #111111; stroke-width: 2; }
+    .term { fill: #ffffff; stroke: #111111; stroke-width: 1.8; }
+    .term-text { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 13px; font-weight: 700; fill: #111111; text-anchor: middle; }
+    .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
+    .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
+  </style>
+  <rect class="bg" x="0" y="0" width="3054" height="2854"/>
+  <text class="title" x="24" y="30">PL/0 严格文法 EBNF 铁路图总览（核心构型）</text>
+  <line class="divider" x1="24" y1="42" x2="3030" y2="42"/>
+  <g class="rule-panel" data-rule="Prog">
+    <text class="title" x="24" y="72">Prog</text>
+    <text class="subtitle" x="24" y="89">Prog ::= &#39;program&#39; IDENT &#39;;&#39; Block EOF</text>
+    <line class="track" x1="28" y1="132" x2="42" y2="132"/>
+    <circle class="endpoint" cx="24" cy="132" r="4"/>
+    <g class="node-term">
+      <rect class="term" x="42" y="118" width="92" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="88" y="137">program</text>
+    </g>
+    <line class="track" x1="134" y1="132" x2="150" y2="132"/>
+    <polygon class="arrow" points="138,129 144,132 138,135"/>
+    <g class="node-term">
+      <rect class="term" x="150" y="118" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="187" y="137">IDENT</text>
+    </g>
+    <line class="track" x1="224" y1="132" x2="240" y2="132"/>
+    <polygon class="arrow" points="228,129 234,132 228,135"/>
+    <g class="node-term">
+      <rect class="term" x="240" y="118" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="262" y="137">;</text>
+    </g>
+    <line class="track" x1="284" y1="132" x2="300" y2="132"/>
+    <polygon class="arrow" points="288,129 294,132 288,135"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="300" y="118" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="334" y="137">Block</text>
+    </g>
+    <line class="track" x1="368" y1="132" x2="384" y2="132"/>
+    <polygon class="arrow" points="372,129 378,132 372,135"/>
+    <g class="node-term">
+      <rect class="term" x="384" y="118" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="412" y="137">EOF</text>
+    </g>
+    <line class="track" x1="440" y1="132" x2="454" y2="132"/>
+    <circle class="endpoint" cx="458" cy="132" r="5"/>
+    <circle class="endpoint-end" cx="458" cy="132" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="172" x2="3030" y2="172"/>
+  <g class="rule-panel" data-rule="Block">
+    <text class="title" x="24" y="198">Block</text>
+    <text class="subtitle" x="24" y="215">Block ::= [ &#39;const&#39; ConstItem { &#39;,&#39; ConstItem } ] [ &#39;var&#39; IDENT { &#39;,&#39; IDENT } ] [ ProcItem { &#39;;&#39; ProcItem } ] Body  [还原自: ConstOpt, ConstTail, VarOpt, VarItem, VarTail, ProcOpt, ProcTail]</text>
+    <line class="track" x1="28" y1="278" x2="42" y2="278"/>
+    <circle class="endpoint" cx="24" cy="278" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="278" x2="62" y2="278"/>
+    <line class="track" x1="292" y1="278" x2="312" y2="278"/>
+    <path class="track bypass" d="M 42 278 A 10 10 0 0 0 52 268 L 52 260 A 10 10 0 0 1 62 250 L 292 250 A 10 10 0 0 1 302 260 L 302 268 A 10 10 0 0 0 312 278"/>
+    <polygon class="arrow" points="173,247 179,250 173,253"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="264" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="99" y="283">const</text>
+    </g>
+    <line class="track" x1="136" y1="278" x2="152" y2="278"/>
+    <polygon class="arrow" points="140,275 146,278 140,281"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="152" y1="278" x2="172" y2="278"/>
+    <line class="track" x1="272" y1="278" x2="292" y2="278"/>
+    <path class="track" d="M 272 278 A 10 10 0 0 1 282 288 L 282 310 A 10 10 0 0 1 272 320"/>
+    <path class="track" d="M 172 320 A 10 10 0 0 1 162 310 L 162 288 A 10 10 0 0 1 172 278"/>
+    <polygon class="arrow" points="279,295 282,301 285,295"/>
+    <polygon class="arrow" points="159,303 162,297 165,303"/>
+    <line class="track" x1="172" y1="320" x2="200" y2="320"/>
+    <line class="track" x1="244" y1="320" x2="272" y2="320"/>
+    <g class="node-term">
+      <rect class="term" x="200" y="306" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="222" y="325">,</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="172" y="264" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="222" y="283">ConstItem</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="312" y1="278" x2="328" y2="278"/>
+    <polygon class="arrow" points="316,275 322,278 316,281"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="328" y1="278" x2="348" y2="278"/>
+    <line class="track" x1="534" y1="278" x2="554" y2="278"/>
+    <path class="track bypass" d="M 328 278 A 10 10 0 0 0 338 268 L 338 260 A 10 10 0 0 1 348 250 L 534 250 A 10 10 0 0 1 544 260 L 544 268 A 10 10 0 0 0 554 278"/>
+    <polygon class="arrow" points="437,247 443,250 437,253"/>
+    <g class="node-term">
+      <rect class="term" x="348" y="264" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="376" y="283">var</text>
+    </g>
+    <line class="track" x1="404" y1="278" x2="420" y2="278"/>
+    <polygon class="arrow" points="408,275 414,278 408,281"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="420" y1="278" x2="440" y2="278"/>
+    <line class="track" x1="514" y1="278" x2="534" y2="278"/>
+    <path class="track" d="M 514 278 A 10 10 0 0 1 524 288 L 524 310 A 10 10 0 0 1 514 320"/>
+    <path class="track" d="M 440 320 A 10 10 0 0 1 430 310 L 430 288 A 10 10 0 0 1 440 278"/>
+    <polygon class="arrow" points="521,295 524,301 527,295"/>
+    <polygon class="arrow" points="427,303 430,297 433,303"/>
+    <line class="track" x1="440" y1="320" x2="455" y2="320"/>
+    <line class="track" x1="499" y1="320" x2="514" y2="320"/>
+    <g class="node-term">
+      <rect class="term" x="455" y="306" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="477" y="325">,</text>
+    </g>
+    <g class="node-term">
+      <rect class="term" x="440" y="264" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="477" y="283">IDENT</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="554" y1="278" x2="570" y2="278"/>
+    <polygon class="arrow" points="558,275 564,278 558,281"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="570" y1="278" x2="590" y2="278"/>
+    <line class="track" x1="722" y1="278" x2="742" y2="278"/>
+    <path class="track bypass" d="M 570 278 A 10 10 0 0 0 580 268 L 580 260 A 10 10 0 0 1 590 250 L 722 250 A 10 10 0 0 1 732 260 L 732 268 A 10 10 0 0 0 742 278"/>
+    <polygon class="arrow" points="652,247 658,250 652,253"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="590" y1="278" x2="610" y2="278"/>
+    <line class="track" x1="702" y1="278" x2="722" y2="278"/>
+    <path class="track" d="M 702 278 A 10 10 0 0 1 712 288 L 712 310 A 10 10 0 0 1 702 320"/>
+    <path class="track" d="M 610 320 A 10 10 0 0 1 600 310 L 600 288 A 10 10 0 0 1 610 278"/>
+    <polygon class="arrow" points="709,295 712,301 715,295"/>
+    <polygon class="arrow" points="597,303 600,297 603,303"/>
+    <line class="track" x1="610" y1="320" x2="634" y2="320"/>
+    <line class="track" x1="678" y1="320" x2="702" y2="320"/>
+    <g class="node-term">
+      <rect class="term" x="634" y="306" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="656" y="325">;</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="610" y="264" width="92" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="656" y="283">ProcItem</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="742" y1="278" x2="758" y2="278"/>
+    <polygon class="arrow" points="746,275 752,278 746,281"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="758" y="264" width="60" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="788" y="283">Body</text>
+    </g>
+    <line class="track" x1="818" y1="278" x2="832" y2="278"/>
+    <circle class="endpoint" cx="836" cy="278" r="5"/>
+    <circle class="endpoint-end" cx="836" cy="278" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="360" x2="3030" y2="360"/>
+  <g class="rule-panel" data-rule="ConstOpt">
+    <text class="title" x="24" y="386">ConstOpt</text>
+    <text class="subtitle" x="24" y="403">ConstOpt ::= [ &#39;const&#39; ConstItem { &#39;,&#39; ConstItem } ]  [还原自: ConstTail]</text>
+    <line class="track" x1="28" y1="466" x2="42" y2="466"/>
+    <circle class="endpoint" cx="24" cy="466" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="466" x2="62" y2="466"/>
+    <line class="track" x1="292" y1="466" x2="312" y2="466"/>
+    <path class="track bypass" d="M 42 466 A 10 10 0 0 0 52 456 L 52 448 A 10 10 0 0 1 62 438 L 292 438 A 10 10 0 0 1 302 448 L 302 456 A 10 10 0 0 0 312 466"/>
+    <polygon class="arrow" points="173,435 179,438 173,441"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="452" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="99" y="471">const</text>
+    </g>
+    <line class="track" x1="136" y1="466" x2="152" y2="466"/>
+    <polygon class="arrow" points="140,463 146,466 140,469"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="152" y1="466" x2="172" y2="466"/>
+    <line class="track" x1="272" y1="466" x2="292" y2="466"/>
+    <path class="track" d="M 272 466 A 10 10 0 0 1 282 476 L 282 498 A 10 10 0 0 1 272 508"/>
+    <path class="track" d="M 172 508 A 10 10 0 0 1 162 498 L 162 476 A 10 10 0 0 1 172 466"/>
+    <polygon class="arrow" points="279,483 282,489 285,483"/>
+    <polygon class="arrow" points="159,491 162,485 165,491"/>
+    <line class="track" x1="172" y1="508" x2="200" y2="508"/>
+    <line class="track" x1="244" y1="508" x2="272" y2="508"/>
+    <g class="node-term">
+      <rect class="term" x="200" y="494" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="222" y="513">,</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="172" y="452" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="222" y="471">ConstItem</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="312" y1="466" x2="326" y2="466"/>
+    <circle class="endpoint" cx="330" cy="466" r="5"/>
+    <circle class="endpoint-end" cx="330" cy="466" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="548" x2="3030" y2="548"/>
+  <g class="rule-panel" data-rule="ConstItem">
+    <text class="title" x="24" y="574">ConstItem</text>
+    <text class="subtitle" x="24" y="591">ConstItem ::= IDENT &#39;:=&#39; INTEGER</text>
+    <line class="track" x1="28" y1="634" x2="42" y2="634"/>
+    <circle class="endpoint" cx="24" cy="634" r="4"/>
+    <g class="node-term">
+      <rect class="term" x="42" y="620" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="79" y="639">IDENT</text>
+    </g>
+    <line class="track" x1="116" y1="634" x2="132" y2="634"/>
+    <polygon class="arrow" points="120,631 126,634 120,637"/>
+    <g class="node-term">
+      <rect class="term" x="132" y="620" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="155" y="639">:=</text>
+    </g>
+    <line class="track" x1="178" y1="634" x2="194" y2="634"/>
+    <polygon class="arrow" points="182,631 188,634 182,637"/>
+    <g class="node-term">
+      <rect class="term" x="194" y="620" width="92" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="240" y="639">INTEGER</text>
+    </g>
+    <line class="track" x1="286" y1="634" x2="300" y2="634"/>
+    <circle class="endpoint" cx="304" cy="634" r="5"/>
+    <circle class="endpoint-end" cx="304" cy="634" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="674" x2="3030" y2="674"/>
+  <g class="rule-panel" data-rule="VarOpt">
+    <text class="title" x="24" y="700">VarOpt</text>
+    <text class="subtitle" x="24" y="717">VarOpt ::= [ &#39;var&#39; IDENT { &#39;,&#39; IDENT } ]  [还原自: VarItem, VarTail]</text>
+    <line class="track" x1="28" y1="780" x2="42" y2="780"/>
+    <circle class="endpoint" cx="24" cy="780" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="780" x2="62" y2="780"/>
+    <line class="track" x1="248" y1="780" x2="268" y2="780"/>
+    <path class="track bypass" d="M 42 780 A 10 10 0 0 0 52 770 L 52 762 A 10 10 0 0 1 62 752 L 248 752 A 10 10 0 0 1 258 762 L 258 770 A 10 10 0 0 0 268 780"/>
+    <polygon class="arrow" points="151,749 157,752 151,755"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="766" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="90" y="785">var</text>
+    </g>
+    <line class="track" x1="118" y1="780" x2="134" y2="780"/>
+    <polygon class="arrow" points="122,777 128,780 122,783"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="134" y1="780" x2="154" y2="780"/>
+    <line class="track" x1="228" y1="780" x2="248" y2="780"/>
+    <path class="track" d="M 228 780 A 10 10 0 0 1 238 790 L 238 812 A 10 10 0 0 1 228 822"/>
+    <path class="track" d="M 154 822 A 10 10 0 0 1 144 812 L 144 790 A 10 10 0 0 1 154 780"/>
+    <polygon class="arrow" points="235,797 238,803 241,797"/>
+    <polygon class="arrow" points="141,805 144,799 147,805"/>
+    <line class="track" x1="154" y1="822" x2="169" y2="822"/>
+    <line class="track" x1="213" y1="822" x2="228" y2="822"/>
+    <g class="node-term">
+      <rect class="term" x="169" y="808" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="191" y="827">,</text>
+    </g>
+    <g class="node-term">
+      <rect class="term" x="154" y="766" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="191" y="785">IDENT</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="268" y1="780" x2="282" y2="780"/>
+    <circle class="endpoint" cx="286" cy="780" r="5"/>
+    <circle class="endpoint-end" cx="286" cy="780" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="862" x2="3030" y2="862"/>
+  <g class="rule-panel" data-rule="ProcItem">
+    <text class="title" x="24" y="888">ProcItem</text>
+    <text class="subtitle" x="24" y="905">ProcItem ::= &#39;procedure&#39; IDENT &#39;(&#39; [ IDENT { &#39;,&#39; IDENT } ] &#39;)&#39; &#39;;&#39; Block  [还原自: FormalOpt, FormalItem, FormalTail]</text>
+    <line class="track" x1="28" y1="968" x2="42" y2="968"/>
+    <circle class="endpoint" cx="24" cy="968" r="4"/>
+    <g class="node-term">
+      <rect class="term" x="42" y="954" width="110" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="97" y="973">procedure</text>
+    </g>
+    <line class="track" x1="152" y1="968" x2="168" y2="968"/>
+    <polygon class="arrow" points="156,965 162,968 156,971"/>
+    <g class="node-term">
+      <rect class="term" x="168" y="954" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="205" y="973">IDENT</text>
+    </g>
+    <line class="track" x1="242" y1="968" x2="258" y2="968"/>
+    <polygon class="arrow" points="246,965 252,968 246,971"/>
+    <g class="node-term">
+      <rect class="term" x="258" y="954" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="280" y="973">(</text>
+    </g>
+    <line class="track" x1="302" y1="968" x2="318" y2="968"/>
+    <polygon class="arrow" points="306,965 312,968 306,971"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="318" y1="968" x2="338" y2="968"/>
+    <line class="track" x1="452" y1="968" x2="472" y2="968"/>
+    <path class="track bypass" d="M 318 968 A 10 10 0 0 0 328 958 L 328 950 A 10 10 0 0 1 338 940 L 452 940 A 10 10 0 0 1 462 950 L 462 958 A 10 10 0 0 0 472 968"/>
+    <polygon class="arrow" points="391,937 397,940 391,943"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="338" y1="968" x2="358" y2="968"/>
+    <line class="track" x1="432" y1="968" x2="452" y2="968"/>
+    <path class="track" d="M 432 968 A 10 10 0 0 1 442 978 L 442 1000 A 10 10 0 0 1 432 1010"/>
+    <path class="track" d="M 358 1010 A 10 10 0 0 1 348 1000 L 348 978 A 10 10 0 0 1 358 968"/>
+    <polygon class="arrow" points="439,985 442,991 445,985"/>
+    <polygon class="arrow" points="345,993 348,987 351,993"/>
+    <line class="track" x1="358" y1="1010" x2="373" y2="1010"/>
+    <line class="track" x1="417" y1="1010" x2="432" y2="1010"/>
+    <g class="node-term">
+      <rect class="term" x="373" y="996" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="395" y="1015">,</text>
+    </g>
+    <g class="node-term">
+      <rect class="term" x="358" y="954" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="395" y="973">IDENT</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="472" y1="968" x2="488" y2="968"/>
+    <polygon class="arrow" points="476,965 482,968 476,971"/>
+    <g class="node-term">
+      <rect class="term" x="488" y="954" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="510" y="973">)</text>
+    </g>
+    <line class="track" x1="532" y1="968" x2="548" y2="968"/>
+    <polygon class="arrow" points="536,965 542,968 536,971"/>
+    <g class="node-term">
+      <rect class="term" x="548" y="954" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="570" y="973">;</text>
+    </g>
+    <line class="track" x1="592" y1="968" x2="608" y2="968"/>
+    <polygon class="arrow" points="596,965 602,968 596,971"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="608" y="954" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="642" y="973">Block</text>
+    </g>
+    <line class="track" x1="676" y1="968" x2="690" y2="968"/>
+    <circle class="endpoint" cx="694" cy="968" r="5"/>
+    <circle class="endpoint-end" cx="694" cy="968" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="1050" x2="3030" y2="1050"/>
+  <g class="rule-panel" data-rule="Body">
+    <text class="title" x="24" y="1076">Body</text>
+    <text class="subtitle" x="24" y="1093">Body ::= &#39;begin&#39; Statement { &#39;;&#39; Statement } &#39;end&#39;  [还原自: StatementTail]</text>
+    <line class="track" x1="28" y1="1136" x2="42" y2="1136"/>
+    <circle class="endpoint" cx="24" cy="1136" r="4"/>
+    <g class="node-term">
+      <rect class="term" x="42" y="1122" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="79" y="1141">begin</text>
+    </g>
+    <line class="track" x1="116" y1="1136" x2="132" y2="1136"/>
+    <polygon class="arrow" points="120,1133 126,1136 120,1139"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="132" y1="1136" x2="152" y2="1136"/>
+    <line class="track" x1="252" y1="1136" x2="272" y2="1136"/>
+    <path class="track" d="M 252 1136 A 10 10 0 0 1 262 1146 L 262 1168 A 10 10 0 0 1 252 1178"/>
+    <path class="track" d="M 152 1178 A 10 10 0 0 1 142 1168 L 142 1146 A 10 10 0 0 1 152 1136"/>
+    <polygon class="arrow" points="259,1153 262,1159 265,1153"/>
+    <polygon class="arrow" points="139,1161 142,1155 145,1161"/>
+    <line class="track" x1="152" y1="1178" x2="180" y2="1178"/>
+    <line class="track" x1="224" y1="1178" x2="252" y2="1178"/>
+    <g class="node-term">
+      <rect class="term" x="180" y="1164" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="202" y="1183">;</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="152" y="1122" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="202" y="1141">Statement</text>
+    </g>
+    </g>
+    <line class="track" x1="272" y1="1136" x2="288" y2="1136"/>
+    <polygon class="arrow" points="276,1133 282,1136 276,1139"/>
+    <g class="node-term">
+      <rect class="term" x="288" y="1122" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="316" y="1141">end</text>
+    </g>
+    <line class="track" x1="344" y1="1136" x2="358" y2="1136"/>
+    <circle class="endpoint" cx="362" cy="1136" r="5"/>
+    <circle class="endpoint-end" cx="362" cy="1136" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="1218" x2="3030" y2="1218"/>
+  <g class="rule-panel" data-rule="Statement">
+    <text class="title" x="24" y="1244">Statement</text>
+    <text class="subtitle" x="24" y="1261">Statement ::= IDENT &#39;:=&#39; Exp | &#39;if&#39; Condition &#39;then&#39; Statement [ &#39;else&#39; Statement ] | &#39;while&#39; Condition &#39;do&#39; Statement | &#39;call&#39; IDENT [ &#39;(&#39; Exp { &#39;,&#39; Exp } &#39;)&#39; ] | Body | &#39;read&#39; &#39;(&#39; IDENT { &#39;,&#39; IDENT } &#39;)&#39; | &#39;write&#39; &#39;(&#39; Exp { &#39;,&#39; Exp } &#39;)&#39;  [还原自: ElseOpt, ActualOpt, ActualItem, ActualTail, ReadItem, ReadTail, WriteItem, WriteTail]</text>
+    <line class="track" x1="28" y1="1304" x2="42" y2="1304"/>
+    <circle class="endpoint" cx="24" cy="1304" r="4"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="42" y1="1304" x2="254" y2="1304"/>
+    <line class="track" x1="464" y1="1304" x2="676" y2="1304"/>
+    <g class="node-term">
+      <rect class="term" x="254" y="1290" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="291" y="1309">IDENT</text>
+    </g>
+    <line class="track" x1="328" y1="1304" x2="344" y2="1304"/>
+    <polygon class="arrow" points="332,1301 338,1304 332,1307"/>
+    <g class="node-term">
+      <rect class="term" x="344" y="1290" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="367" y="1309">:=</text>
+    </g>
+    <line class="track" x1="390" y1="1304" x2="406" y2="1304"/>
+    <polygon class="arrow" points="394,1301 400,1304 394,1307"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="406" y="1290" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="435" y="1309">Exp</text>
+    </g>
+    <path class="track" d="M 42 1304 A 10 10 0 0 1 52 1314 L 52 1670"/>
+    <path class="track" d="M 666 1670 L 666 1314 A 10 10 0 0 1 676 1304"/>
+    <path class="track" d="M 52 1356 A 10 10 0 0 0 62 1366"/>
+    <path class="track" d="M 656 1366 A 10 10 0 0 0 666 1356"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="1352" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="1371">if</text>
+    </g>
+    <line class="track" x1="108" y1="1366" x2="124" y2="1366"/>
+    <polygon class="arrow" points="112,1363 118,1366 112,1369"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="124" y="1352" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="174" y="1371">Condition</text>
+    </g>
+    <line class="track" x1="224" y1="1366" x2="240" y2="1366"/>
+    <polygon class="arrow" points="228,1363 234,1366 228,1369"/>
+    <g class="node-term">
+      <rect class="term" x="240" y="1352" width="64" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="272" y="1371">then</text>
+    </g>
+    <line class="track" x1="304" y1="1366" x2="320" y2="1366"/>
+    <polygon class="arrow" points="308,1363 314,1366 308,1369"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="320" y="1352" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="370" y="1371">Statement</text>
+    </g>
+    <line class="track" x1="420" y1="1366" x2="436" y2="1366"/>
+    <polygon class="arrow" points="424,1363 430,1366 424,1369"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="436" y1="1366" x2="456" y2="1366"/>
+    <line class="track" x1="636" y1="1366" x2="656" y2="1366"/>
+    <path class="track bypass" d="M 436 1366 A 10 10 0 0 0 446 1356 L 446 1348 A 10 10 0 0 1 456 1338 L 636 1338 A 10 10 0 0 1 646 1348 L 646 1356 A 10 10 0 0 0 656 1366"/>
+    <polygon class="arrow" points="542,1335 548,1338 542,1341"/>
+    <g class="node-term">
+      <rect class="term" x="456" y="1352" width="64" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="488" y="1371">else</text>
+    </g>
+    <line class="track" x1="520" y1="1366" x2="536" y2="1366"/>
+    <polygon class="arrow" points="524,1363 530,1366 524,1369"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="536" y="1352" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="586" y="1371">Statement</text>
+    </g>
+    </g>
+    <path class="track" d="M 52 1398 A 10 10 0 0 0 62 1408"/>
+    <line class="track" x1="62" y1="1408" x2="175" y2="1408"/>
+    <line class="track" x1="543" y1="1408" x2="656" y2="1408"/>
+    <path class="track" d="M 656 1408 A 10 10 0 0 0 666 1398"/>
+    <g class="node-term">
+      <rect class="term" x="175" y="1394" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="212" y="1413">while</text>
+    </g>
+    <line class="track" x1="249" y1="1408" x2="265" y2="1408"/>
+    <polygon class="arrow" points="253,1405 259,1408 253,1411"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="265" y="1394" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="315" y="1413">Condition</text>
+    </g>
+    <line class="track" x1="365" y1="1408" x2="381" y2="1408"/>
+    <polygon class="arrow" points="369,1405 375,1408 369,1411"/>
+    <g class="node-term">
+      <rect class="term" x="381" y="1394" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="404" y="1413">do</text>
+    </g>
+    <line class="track" x1="427" y1="1408" x2="443" y2="1408"/>
+    <polygon class="arrow" points="431,1405 437,1408 431,1411"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="443" y="1394" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="493" y="1413">Statement</text>
+    </g>
+    <path class="track" d="M 52 1460 A 10 10 0 0 0 62 1470"/>
+    <line class="track" x1="62" y1="1470" x2="145" y2="1470"/>
+    <line class="track" x1="573" y1="1470" x2="656" y2="1470"/>
+    <path class="track" d="M 656 1470 A 10 10 0 0 0 666 1460"/>
+    <g class="node-term">
+      <rect class="term" x="145" y="1456" width="64" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="177" y="1475">call</text>
+    </g>
+    <line class="track" x1="209" y1="1470" x2="225" y2="1470"/>
+    <polygon class="arrow" points="213,1467 219,1470 213,1473"/>
+    <g class="node-term">
+      <rect class="term" x="225" y="1456" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="262" y="1475">IDENT</text>
+    </g>
+    <line class="track" x1="299" y1="1470" x2="315" y2="1470"/>
+    <polygon class="arrow" points="303,1467 309,1470 303,1473"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="315" y1="1470" x2="335" y2="1470"/>
+    <line class="track" x1="553" y1="1470" x2="573" y2="1470"/>
+    <path class="track bypass" d="M 315 1470 A 10 10 0 0 0 325 1460 L 325 1452 A 10 10 0 0 1 335 1442 L 553 1442 A 10 10 0 0 1 563 1452 L 563 1460 A 10 10 0 0 0 573 1470"/>
+    <polygon class="arrow" points="440,1439 446,1442 440,1445"/>
+    <g class="node-term">
+      <rect class="term" x="335" y="1456" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="357" y="1475">(</text>
+    </g>
+    <line class="track" x1="379" y1="1470" x2="395" y2="1470"/>
+    <polygon class="arrow" points="383,1467 389,1470 383,1473"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="395" y1="1470" x2="415" y2="1470"/>
+    <line class="track" x1="473" y1="1470" x2="493" y2="1470"/>
+    <path class="track" d="M 473 1470 A 10 10 0 0 1 483 1480 L 483 1502 A 10 10 0 0 1 473 1512"/>
+    <path class="track" d="M 415 1512 A 10 10 0 0 1 405 1502 L 405 1480 A 10 10 0 0 1 415 1470"/>
+    <polygon class="arrow" points="480,1487 483,1493 486,1487"/>
+    <polygon class="arrow" points="402,1495 405,1489 408,1495"/>
+    <line class="track" x1="415" y1="1512" x2="422" y2="1512"/>
+    <line class="track" x1="466" y1="1512" x2="473" y2="1512"/>
+    <g class="node-term">
+      <rect class="term" x="422" y="1498" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="444" y="1517">,</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="415" y="1456" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="444" y="1475">Exp</text>
+    </g>
+    </g>
+    <line class="track" x1="493" y1="1470" x2="509" y2="1470"/>
+    <polygon class="arrow" points="497,1467 503,1470 497,1473"/>
+    <g class="node-term">
+      <rect class="term" x="509" y="1456" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="531" y="1475">)</text>
+    </g>
+    </g>
+    <path class="track" d="M 52 1544 A 10 10 0 0 0 62 1554"/>
+    <line class="track" x1="62" y1="1554" x2="329" y2="1554"/>
+    <line class="track" x1="389" y1="1554" x2="656" y2="1554"/>
+    <path class="track" d="M 656 1554 A 10 10 0 0 0 666 1544"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="329" y="1540" width="60" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="359" y="1559">Body</text>
+    </g>
+    <path class="track" d="M 52 1586 A 10 10 0 0 0 62 1596"/>
+    <line class="track" x1="62" y1="1596" x2="202" y2="1596"/>
+    <line class="track" x1="516" y1="1596" x2="656" y2="1596"/>
+    <path class="track" d="M 656 1596 A 10 10 0 0 0 666 1586"/>
+    <g class="node-term">
+      <rect class="term" x="202" y="1582" width="64" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="234" y="1601">read</text>
+    </g>
+    <line class="track" x1="266" y1="1596" x2="282" y2="1596"/>
+    <polygon class="arrow" points="270,1593 276,1596 270,1599"/>
+    <g class="node-term">
+      <rect class="term" x="282" y="1582" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="304" y="1601">(</text>
+    </g>
+    <line class="track" x1="326" y1="1596" x2="342" y2="1596"/>
+    <polygon class="arrow" points="330,1593 336,1596 330,1599"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="342" y1="1596" x2="362" y2="1596"/>
+    <line class="track" x1="436" y1="1596" x2="456" y2="1596"/>
+    <path class="track" d="M 436 1596 A 10 10 0 0 1 446 1606 L 446 1628 A 10 10 0 0 1 436 1638"/>
+    <path class="track" d="M 362 1638 A 10 10 0 0 1 352 1628 L 352 1606 A 10 10 0 0 1 362 1596"/>
+    <polygon class="arrow" points="443,1613 446,1619 449,1613"/>
+    <polygon class="arrow" points="349,1621 352,1615 355,1621"/>
+    <line class="track" x1="362" y1="1638" x2="377" y2="1638"/>
+    <line class="track" x1="421" y1="1638" x2="436" y2="1638"/>
+    <g class="node-term">
+      <rect class="term" x="377" y="1624" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="399" y="1643">,</text>
+    </g>
+    <g class="node-term">
+      <rect class="term" x="362" y="1582" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="399" y="1601">IDENT</text>
+    </g>
+    </g>
+    <line class="track" x1="456" y1="1596" x2="472" y2="1596"/>
+    <polygon class="arrow" points="460,1593 466,1596 460,1599"/>
+    <g class="node-term">
+      <rect class="term" x="472" y="1582" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="494" y="1601">)</text>
+    </g>
+    <path class="track" d="M 52 1670 A 10 10 0 0 0 62 1680"/>
+    <line class="track" x1="62" y1="1680" x2="205" y2="1680"/>
+    <line class="track" x1="513" y1="1680" x2="656" y2="1680"/>
+    <path class="track" d="M 656 1680 A 10 10 0 0 0 666 1670"/>
+    <g class="node-term">
+      <rect class="term" x="205" y="1666" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="242" y="1685">write</text>
+    </g>
+    <line class="track" x1="279" y1="1680" x2="295" y2="1680"/>
+    <polygon class="arrow" points="283,1677 289,1680 283,1683"/>
+    <g class="node-term">
+      <rect class="term" x="295" y="1666" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="317" y="1685">(</text>
+    </g>
+    <line class="track" x1="339" y1="1680" x2="355" y2="1680"/>
+    <polygon class="arrow" points="343,1677 349,1680 343,1683"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="355" y1="1680" x2="375" y2="1680"/>
+    <line class="track" x1="433" y1="1680" x2="453" y2="1680"/>
+    <path class="track" d="M 433 1680 A 10 10 0 0 1 443 1690 L 443 1712 A 10 10 0 0 1 433 1722"/>
+    <path class="track" d="M 375 1722 A 10 10 0 0 1 365 1712 L 365 1690 A 10 10 0 0 1 375 1680"/>
+    <polygon class="arrow" points="440,1697 443,1703 446,1697"/>
+    <polygon class="arrow" points="362,1705 365,1699 368,1705"/>
+    <line class="track" x1="375" y1="1722" x2="382" y2="1722"/>
+    <line class="track" x1="426" y1="1722" x2="433" y2="1722"/>
+    <g class="node-term">
+      <rect class="term" x="382" y="1708" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="404" y="1727">,</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="375" y="1666" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="404" y="1685">Exp</text>
+    </g>
+    </g>
+    <line class="track" x1="453" y1="1680" x2="469" y2="1680"/>
+    <polygon class="arrow" points="457,1677 463,1680 457,1683"/>
+    <g class="node-term">
+      <rect class="term" x="469" y="1666" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="491" y="1685">)</text>
+    </g>
+    </g>
+    <line class="track" x1="676" y1="1304" x2="690" y2="1304"/>
+    <circle class="endpoint" cx="694" cy="1304" r="5"/>
+    <circle class="endpoint-end" cx="694" cy="1304" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="1762" x2="3030" y2="1762"/>
+  <g class="rule-panel" data-rule="Condition">
+    <text class="title" x="24" y="1788">Condition</text>
+    <text class="subtitle" x="24" y="1805">Condition ::= Exp RelOp Exp | &#39;odd&#39; Exp</text>
+    <line class="track" x1="28" y1="1848" x2="42" y2="1848"/>
+    <circle class="endpoint" cx="24" cy="1848" r="4"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="42" y1="1848" x2="62" y2="1848"/>
+    <line class="track" x1="278" y1="1848" x2="298" y2="1848"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="62" y="1834" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="91" y="1853">Exp</text>
+    </g>
+    <line class="track" x1="120" y1="1848" x2="136" y2="1848"/>
+    <polygon class="arrow" points="124,1845 130,1848 124,1851"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="136" y="1834" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="170" y="1853">RelOp</text>
+    </g>
+    <line class="track" x1="204" y1="1848" x2="220" y2="1848"/>
+    <polygon class="arrow" points="208,1845 214,1848 208,1851"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="220" y="1834" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="249" y="1853">Exp</text>
+    </g>
+    <path class="track" d="M 42 1848 A 10 10 0 0 1 52 1858 L 52 1880"/>
+    <path class="track" d="M 288 1880 L 288 1858 A 10 10 0 0 1 298 1848"/>
+    <path class="track" d="M 52 1880 A 10 10 0 0 0 62 1890"/>
+    <line class="track" x1="62" y1="1890" x2="105" y2="1890"/>
+    <line class="track" x1="235" y1="1890" x2="278" y2="1890"/>
+    <path class="track" d="M 278 1890 A 10 10 0 0 0 288 1880"/>
+    <g class="node-term">
+      <rect class="term" x="105" y="1876" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="133" y="1895">odd</text>
+    </g>
+    <line class="track" x1="161" y1="1890" x2="177" y2="1890"/>
+    <polygon class="arrow" points="165,1887 171,1890 165,1893"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="177" y="1876" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="206" y="1895">Exp</text>
+    </g>
+    </g>
+    <line class="track" x1="298" y1="1848" x2="312" y2="1848"/>
+    <circle class="endpoint" cx="316" cy="1848" r="5"/>
+    <circle class="endpoint-end" cx="316" cy="1848" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="1930" x2="3030" y2="1930"/>
+  <g class="rule-panel" data-rule="RelOp">
+    <text class="title" x="24" y="1956">RelOp</text>
+    <text class="subtitle" x="24" y="1973">RelOp ::= &#39;=&#39; | &#39;&lt;&gt;&#39; | &#39;&lt;&#39; | &#39;&lt;=&#39; | &#39;&gt;&#39; | &#39;&gt;=&#39;</text>
+    <line class="track" x1="28" y1="2016" x2="42" y2="2016"/>
+    <circle class="endpoint" cx="24" cy="2016" r="4"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="42" y1="2016" x2="63" y2="2016"/>
+    <line class="track" x1="107" y1="2016" x2="128" y2="2016"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="2002" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2021">=</text>
+    </g>
+    <path class="track" d="M 42 2016 A 10 10 0 0 1 52 2026 L 52 2216"/>
+    <path class="track" d="M 118 2216 L 118 2026 A 10 10 0 0 1 128 2016"/>
+    <path class="track" d="M 52 2048 A 10 10 0 0 0 62 2058"/>
+    <path class="track" d="M 108 2058 A 10 10 0 0 0 118 2048"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="2044" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2063">&lt;&gt;</text>
+    </g>
+    <path class="track" d="M 52 2090 A 10 10 0 0 0 62 2100"/>
+    <line class="track" x1="62" y1="2100" x2="63" y2="2100"/>
+    <line class="track" x1="107" y1="2100" x2="108" y2="2100"/>
+    <path class="track" d="M 108 2100 A 10 10 0 0 0 118 2090"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="2086" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2105">&lt;</text>
+    </g>
+    <path class="track" d="M 52 2132 A 10 10 0 0 0 62 2142"/>
+    <path class="track" d="M 108 2142 A 10 10 0 0 0 118 2132"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="2128" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2147">&lt;=</text>
+    </g>
+    <path class="track" d="M 52 2174 A 10 10 0 0 0 62 2184"/>
+    <line class="track" x1="62" y1="2184" x2="63" y2="2184"/>
+    <line class="track" x1="107" y1="2184" x2="108" y2="2184"/>
+    <path class="track" d="M 108 2184 A 10 10 0 0 0 118 2174"/>
+    <g class="node-term">
+      <rect class="term" x="63" y="2170" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2189">&gt;</text>
+    </g>
+    <path class="track" d="M 52 2216 A 10 10 0 0 0 62 2226"/>
+    <path class="track" d="M 108 2226 A 10 10 0 0 0 118 2216"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="2212" width="46" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="85" y="2231">&gt;=</text>
+    </g>
+    </g>
+    <line class="track" x1="128" y1="2016" x2="142" y2="2016"/>
+    <circle class="endpoint" cx="146" cy="2016" r="5"/>
+    <circle class="endpoint-end" cx="146" cy="2016" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="2266" x2="3030" y2="2266"/>
+  <g class="rule-panel" data-rule="Exp">
+    <text class="title" x="24" y="2292">Exp</text>
+    <text class="subtitle" x="24" y="2309">Exp ::= [ &#39;+&#39; | &#39;-&#39; ] Term { AddOp Term }  [还原自: SignOpt, AddTail]</text>
+    <line class="track" x1="28" y1="2372" x2="42" y2="2372"/>
+    <circle class="endpoint" cx="24" cy="2372" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="2372" x2="62" y2="2372"/>
+    <line class="track" x1="146" y1="2372" x2="166" y2="2372"/>
+    <path class="track bypass" d="M 42 2372 A 10 10 0 0 0 52 2362 L 52 2354 A 10 10 0 0 1 62 2344 L 146 2344 A 10 10 0 0 1 156 2354 L 156 2362 A 10 10 0 0 0 166 2372"/>
+    <polygon class="arrow" points="100,2341 106,2344 100,2347"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="62" y1="2372" x2="82" y2="2372"/>
+    <line class="track" x1="126" y1="2372" x2="146" y2="2372"/>
+    <g class="node-term">
+      <rect class="term" x="82" y="2358" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="104" y="2377">+</text>
+    </g>
+    <path class="track" d="M 62 2372 A 10 10 0 0 1 72 2382 L 72 2404"/>
+    <path class="track" d="M 136 2404 L 136 2382 A 10 10 0 0 1 146 2372"/>
+    <path class="track" d="M 72 2404 A 10 10 0 0 0 82 2414"/>
+    <path class="track" d="M 126 2414 A 10 10 0 0 0 136 2404"/>
+    <g class="node-term">
+      <rect class="term" x="82" y="2400" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="104" y="2419">-</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="166" y1="2372" x2="182" y2="2372"/>
+    <polygon class="arrow" points="170,2369 176,2372 170,2375"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="182" y1="2372" x2="206" y2="2372"/>
+    <line class="track" x1="266" y1="2372" x2="290" y2="2372"/>
+    <path class="track" d="M 270 2372 A 10 10 0 0 1 280 2382 L 280 2404 A 10 10 0 0 1 270 2414"/>
+    <path class="track" d="M 202 2414 A 10 10 0 0 1 192 2404 L 192 2382 A 10 10 0 0 1 202 2372"/>
+    <polygon class="arrow" points="277,2389 280,2395 283,2389"/>
+    <polygon class="arrow" points="189,2397 192,2391 195,2397"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="202" y="2400" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="236" y="2419">AddOp</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="206" y="2358" width="60" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="236" y="2377">Term</text>
+    </g>
+    </g>
+    <line class="track" x1="290" y1="2372" x2="304" y2="2372"/>
+    <circle class="endpoint" cx="308" cy="2372" r="5"/>
+    <circle class="endpoint-end" cx="308" cy="2372" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="2454" x2="3030" y2="2454"/>
+  <g class="rule-panel" data-rule="Term">
+    <text class="title" x="24" y="2480">Term</text>
+    <text class="subtitle" x="24" y="2497">Term ::= Factor { MulOp Factor }  [还原自: MulTail]</text>
+    <line class="track" x1="28" y1="2540" x2="42" y2="2540"/>
+    <circle class="endpoint" cx="24" cy="2540" r="4"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="42" y1="2540" x2="62" y2="2540"/>
+    <line class="track" x1="138" y1="2540" x2="158" y2="2540"/>
+    <path class="track" d="M 138 2540 A 10 10 0 0 1 148 2550 L 148 2572 A 10 10 0 0 1 138 2582"/>
+    <path class="track" d="M 62 2582 A 10 10 0 0 1 52 2572 L 52 2550 A 10 10 0 0 1 62 2540"/>
+    <polygon class="arrow" points="145,2557 148,2563 151,2557"/>
+    <polygon class="arrow" points="49,2565 52,2559 55,2565"/>
+    <line class="track" x1="62" y1="2582" x2="66" y2="2582"/>
+    <line class="track" x1="134" y1="2582" x2="138" y2="2582"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="66" y="2568" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="100" y="2587">MulOp</text>
+    </g>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="62" y="2526" width="76" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="100" y="2545">Factor</text>
+    </g>
+    </g>
+    <line class="track" x1="158" y1="2540" x2="172" y2="2540"/>
+    <circle class="endpoint" cx="176" cy="2540" r="5"/>
+    <circle class="endpoint-end" cx="176" cy="2540" r="2.2"/>
+  </g>
+  <line class="divider" x1="24" y1="2622" x2="3030" y2="2622"/>
+  <g class="rule-panel" data-rule="Factor">
+    <text class="title" x="24" y="2648">Factor</text>
+    <text class="subtitle" x="24" y="2665">Factor ::= IDENT | INTEGER | &#39;(&#39; Exp &#39;)&#39;</text>
+    <line class="track" x1="28" y1="2708" x2="42" y2="2708"/>
+    <circle class="endpoint" cx="24" cy="2708" r="4"/>
+    <g data-ebnf="choice">
+    <line class="track" x1="42" y1="2708" x2="114" y2="2708"/>
+    <line class="track" x1="188" y1="2708" x2="260" y2="2708"/>
+    <g class="node-term">
+      <rect class="term" x="114" y="2694" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="151" y="2713">IDENT</text>
+    </g>
+    <path class="track" d="M 42 2708 A 10 10 0 0 1 52 2718 L 52 2782"/>
+    <path class="track" d="M 250 2782 L 250 2718 A 10 10 0 0 1 260 2708"/>
+    <path class="track" d="M 52 2740 A 10 10 0 0 0 62 2750"/>
+    <line class="track" x1="62" y1="2750" x2="105" y2="2750"/>
+    <line class="track" x1="197" y1="2750" x2="240" y2="2750"/>
+    <path class="track" d="M 240 2750 A 10 10 0 0 0 250 2740"/>
+    <g class="node-term">
+      <rect class="term" x="105" y="2736" width="92" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="151" y="2755">INTEGER</text>
+    </g>
+    <path class="track" d="M 52 2782 A 10 10 0 0 0 62 2792"/>
+    <path class="track" d="M 240 2792 A 10 10 0 0 0 250 2782"/>
+    <g class="node-term">
+      <rect class="term" x="62" y="2778" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="84" y="2797">(</text>
+    </g>
+    <line class="track" x1="106" y1="2792" x2="122" y2="2792"/>
+    <polygon class="arrow" points="110,2789 116,2792 110,2795"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="122" y="2778" width="58" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="151" y="2797">Exp</text>
+    </g>
+    <line class="track" x1="180" y1="2792" x2="196" y2="2792"/>
+    <polygon class="arrow" points="184,2789 190,2792 184,2795"/>
+    <g class="node-term">
+      <rect class="term" x="196" y="2778" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="218" y="2797">)</text>
+    </g>
+    </g>
+    <line class="track" x1="260" y1="2708" x2="274" y2="2708"/>
+    <circle class="endpoint" cx="278" cy="2708" r="5"/>
+    <circle class="endpoint-end" cx="278" cy="2708" r="2.2"/>
+  </g>
+</svg>
