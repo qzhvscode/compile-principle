@@ -1,0 +1,980 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2810" height="7520" viewBox="0 0 2810 7520">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #ffffff; }
+    .fig-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .fig-sub { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #444444; }
+    .sec-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 14px; font-weight: 700; fill: #111111; }
+    .label { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #111111; }
+    .label-b { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; font-weight: 700; fill: #111111; }
+    .mono { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #111111; }
+    .mono-b { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; font-weight: 700; fill: #111111; }
+    .small { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 10px; fill: #333333; }
+    .edge-label { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 10px; font-weight: 700; fill: #111111; }
+    .box { fill: #ffffff; stroke: #111111; stroke-width: 1.5; }
+    .box-tint { fill: #f3f4f6; stroke: #111111; stroke-width: 1.5; }
+    .box-dark { fill: #e5e7eb; stroke: #111111; stroke-width: 1.8; }
+    .box-dash { fill: #ffffff; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 5,3; }
+    .edge { fill: none; stroke: #111111; stroke-width: 1.4; }
+    .edge-muted { fill: none; stroke: #555555; stroke-width: 1.2; }
+    .edge-bp { fill: none; stroke: #111111; stroke-width: 1.8; stroke-dasharray: 6,3; }
+    .divider { stroke: #9ca3af; stroke-width: 1; }
+
+  </style>
+  <rect class="bg" x="0" y="0" width="2810" height="7520"/>
+  <text class="fig-title" x="24" y="28">阶乘贯穿例（examples/fact.pl0）带注释分析树（Annotated Parse Tree）</text>
+  <text class="fig-sub" x="24" y="47">由 pl0 dump --what=annotated_tree --profile=advanced 真实数据生成，共 252 个树节点、挂载 185 条属性实例</text>
+  <line class="divider" x1="24" y1="54" x2="2786" y2="54"/>
+  <g class="edges">
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 75, 236 75"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 118, 236 118"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 160, 236 160"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 195, 236 195"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 3126, 236 3126"/>
+    <path class="edge-muted" d="M 330 3126 C 351 3126, 351 332, 372 332"/>
+    <path class="edge-muted" d="M 442 332 C 468 332, 468 230, 494 230"/>
+    <path class="edge-muted" d="M 442 332 C 468 332, 468 336, 494 336"/>
+    <path class="edge-muted" d="M 570 336 C 641 336, 641 273, 712 273"/>
+    <path class="edge-muted" d="M 570 336 C 641 336, 641 315, 712 315"/>
+    <path class="edge-muted" d="M 570 336 C 641 336, 641 358, 712 358"/>
+    <path class="edge-muted" d="M 570 336 C 641 336, 641 400, 712 400"/>
+    <path class="edge-muted" d="M 442 332 C 468 332, 468 435, 494 435"/>
+    <path class="edge-muted" d="M 330 3126 C 351 3126, 351 562, 372 562"/>
+    <path class="edge-muted" d="M 430 562 C 462 562, 462 470, 494 470"/>
+    <path class="edge-muted" d="M 430 562 C 462 562, 462 534, 494 534"/>
+    <path class="edge-muted" d="M 564 534 C 638 534, 638 513, 712 513"/>
+    <path class="edge-muted" d="M 564 534 C 638 534, 638 555, 712 555"/>
+    <path class="edge-muted" d="M 430 562 C 462 562, 462 654, 494 654"/>
+    <path class="edge-muted" d="M 564 654 C 638 654, 638 590, 712 590"/>
+    <path class="edge-muted" d="M 564 654 C 638 654, 638 654, 712 654"/>
+    <path class="edge-muted" d="M 782 654 C 856 654, 856 633, 930 633"/>
+    <path class="edge-muted" d="M 782 654 C 856 654, 856 675, 930 675"/>
+    <path class="edge-muted" d="M 564 654 C 638 654, 638 718, 712 718"/>
+    <path class="edge-muted" d="M 330 3126 C 351 3126, 351 3451, 372 3451"/>
+    <path class="edge-muted" d="M 436 3451 C 465 3451, 465 2542, 494 2542"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 760, 712 760"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 803, 712 803"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 845, 712 845"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 880, 712 880"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 976, 712 976"/>
+    <path class="edge-muted" d="M 788 976 C 859 976, 859 944, 930 944"/>
+    <path class="edge-muted" d="M 1014 944 C 1043 944, 1043 923, 1072 923"/>
+    <path class="edge-muted" d="M 1014 944 C 1043 944, 1043 965, 1072 965"/>
+    <path class="edge-muted" d="M 788 976 C 859 976, 859 1008, 930 1008"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 1050, 712 1050"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 1085, 712 1085"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 1947, 712 1947"/>
+    <path class="edge-muted" d="M 806 1947 C 868 1947, 868 1120, 930 1120"/>
+    <path class="edge-muted" d="M 806 1947 C 868 1947, 868 1155, 930 1155"/>
+    <path class="edge-muted" d="M 806 1947 C 868 1947, 868 1190, 930 1190"/>
+    <path class="edge-muted" d="M 806 1947 C 868 1947, 868 1225, 930 1225"/>
+    <path class="edge-muted" d="M 806 1947 C 868 1947, 868 2775, 930 2775"/>
+    <path class="edge-muted" d="M 1024 2775 C 1048 2775, 1048 1260, 1072 1260"/>
+    <path class="edge-muted" d="M 1024 2775 C 1048 2775, 1048 2750, 1072 2750"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 1295, 1290 1295"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 1717, 1290 1717"/>
+    <path class="edge-muted" d="M 1392 1717 C 1409 1717, 1409 1455, 1426 1455"/>
+    <path class="edge-muted" d="M 1496 1455 C 1529 1455, 1529 1330, 1562 1330"/>
+    <path class="edge-muted" d="M 1496 1455 C 1529 1455, 1529 1429, 1562 1429"/>
+    <path class="edge-muted" d="M 1632 1429 C 1678 1429, 1678 1394, 1724 1394"/>
+    <path class="edge-muted" d="M 1794 1394 C 1830 1394, 1830 1373, 1866 1373"/>
+    <path class="edge-muted" d="M 1794 1394 C 1830 1394, 1830 1415, 1866 1415"/>
+    <path class="edge-muted" d="M 1632 1429 C 1678 1429, 1678 1465, 1724 1465"/>
+    <path class="edge-muted" d="M 1496 1455 C 1529 1455, 1529 1523, 1562 1523"/>
+    <path class="edge-muted" d="M 1496 1455 C 1529 1455, 1529 1580, 1562 1580"/>
+    <path class="edge-muted" d="M 1392 1717 C 1409 1717, 1409 1638, 1426 1638"/>
+    <path class="edge-muted" d="M 1482 1638 C 1522 1638, 1522 1638, 1562 1638"/>
+    <path class="edge-muted" d="M 1392 1717 C 1409 1717, 1409 1805, 1426 1805"/>
+    <path class="edge-muted" d="M 1490 1805 C 1526 1805, 1526 1680, 1562 1680"/>
+    <path class="edge-muted" d="M 1490 1805 C 1526 1805, 1526 1779, 1562 1779"/>
+    <path class="edge-muted" d="M 1626 1779 C 1675 1779, 1675 1744, 1724 1744"/>
+    <path class="edge-muted" d="M 1788 1744 C 1827 1744, 1827 1723, 1866 1723"/>
+    <path class="edge-muted" d="M 1788 1744 C 1827 1744, 1827 1765, 1866 1765"/>
+    <path class="edge-muted" d="M 1626 1779 C 1675 1779, 1675 1815, 1724 1815"/>
+    <path class="edge-muted" d="M 1490 1805 C 1526 1805, 1526 1873, 1562 1873"/>
+    <path class="edge-muted" d="M 1490 1805 C 1526 1805, 1526 1930, 1562 1930"/>
+    <path class="edge-muted" d="M 1392 1717 C 1409 1717, 1409 1980, 1426 1980"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 2015, 1290 2015"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 2058, 1290 2058"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 2296, 1290 2296"/>
+    <path class="edge-muted" d="M 1378 2296 C 1402 2296, 1402 2108, 1426 2108"/>
+    <path class="edge-muted" d="M 1378 2296 C 1402 2296, 1402 2150, 1426 2150"/>
+    <path class="edge-muted" d="M 1378 2296 C 1402 2296, 1402 2310, 1426 2310"/>
+    <path class="edge-muted" d="M 1490 2310 C 1526 2310, 1526 2185, 1562 2185"/>
+    <path class="edge-muted" d="M 1490 2310 C 1526 2310, 1526 2284, 1562 2284"/>
+    <path class="edge-muted" d="M 1626 2284 C 1675 2284, 1675 2249, 1724 2249"/>
+    <path class="edge-muted" d="M 1788 2249 C 1827 2249, 1827 2228, 1866 2228"/>
+    <path class="edge-muted" d="M 1788 2249 C 1827 2249, 1827 2270, 1866 2270"/>
+    <path class="edge-muted" d="M 1626 2284 C 1675 2284, 1675 2320, 1724 2320"/>
+    <path class="edge-muted" d="M 1490 2310 C 1526 2310, 1526 2378, 1562 2378"/>
+    <path class="edge-muted" d="M 1490 2310 C 1526 2310, 1526 2435, 1562 2435"/>
+    <path class="edge-muted" d="M 1378 2296 C 1402 2296, 1402 2485, 1426 2485"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 2957, 1290 2957"/>
+    <path class="edge-muted" d="M 1398 2957 C 1412 2957, 1412 2520, 1426 2520"/>
+    <path class="edge-muted" d="M 1398 2957 C 1412 2957, 1412 2570, 1426 2570"/>
+    <path class="edge-muted" d="M 1398 2957 C 1412 2957, 1412 3395, 1426 3395"/>
+    <path class="edge-muted" d="M 1514 3395 C 1538 3395, 1538 3395, 1562 3395"/>
+    <path class="edge-muted" d="M 1650 3395 C 1687 3395, 1687 2620, 1724 2620"/>
+    <path class="edge-muted" d="M 1650 3395 C 1687 3395, 1687 3042, 1724 3042"/>
+    <path class="edge-muted" d="M 1812 3042 C 1839 3042, 1839 2655, 1866 2655"/>
+    <path class="edge-muted" d="M 1812 3042 C 1839 3042, 1839 2698, 1866 2698"/>
+    <path class="edge-muted" d="M 1812 3042 C 1839 3042, 1839 3067, 1866 3067"/>
+    <path class="edge-muted" d="M 1942 3067 C 1985 3067, 1985 2740, 2028 2740"/>
+    <path class="edge-muted" d="M 1942 3067 C 1985 3067, 1985 3142, 2028 3142"/>
+    <path class="edge-muted" d="M 2112 3142 C 2141 3142, 2141 2960, 2170 2960"/>
+    <path class="edge-muted" d="M 2240 2960 C 2267 2960, 2267 2775, 2294 2775"/>
+    <path class="edge-muted" d="M 2240 2960 C 2267 2960, 2267 2874, 2294 2874"/>
+    <path class="edge-muted" d="M 2364 2874 C 2391 2874, 2391 2839, 2418 2839"/>
+    <path class="edge-muted" d="M 2488 2839 C 2524 2839, 2524 2818, 2560 2818"/>
+    <path class="edge-muted" d="M 2488 2839 C 2524 2839, 2524 2860, 2560 2860"/>
+    <path class="edge-muted" d="M 2364 2874 C 2391 2874, 2391 2910, 2418 2910"/>
+    <path class="edge-muted" d="M 2240 2960 C 2267 2960, 2267 2968, 2294 2968"/>
+    <path class="edge-muted" d="M 2240 2960 C 2267 2960, 2267 3146, 2294 3146"/>
+    <path class="edge-muted" d="M 2364 3146 C 2391 3146, 2391 3018, 2418 3018"/>
+    <path class="edge-muted" d="M 2474 3018 C 2517 3018, 2517 3018, 2560 3018"/>
+    <path class="edge-muted" d="M 2364 3146 C 2391 3146, 2391 3124, 2418 3124"/>
+    <path class="edge-muted" d="M 2482 3124 C 2521 3124, 2521 3089, 2560 3089"/>
+    <path class="edge-muted" d="M 2624 3089 C 2654 3089, 2654 3068, 2684 3068"/>
+    <path class="edge-muted" d="M 2624 3089 C 2654 3089, 2654 3110, 2684 3110"/>
+    <path class="edge-muted" d="M 2482 3124 C 2521 3124, 2521 3160, 2560 3160"/>
+    <path class="edge-muted" d="M 2364 3146 C 2391 3146, 2391 3218, 2418 3218"/>
+    <path class="edge-muted" d="M 2364 3146 C 2391 3146, 2391 3275, 2418 3275"/>
+    <path class="edge-muted" d="M 2112 3142 C 2141 3142, 2141 3325, 2170 3325"/>
+    <path class="edge-muted" d="M 1942 3067 C 1985 3067, 1985 3360, 2028 3360"/>
+    <path class="edge-muted" d="M 1942 3067 C 1985 3067, 1985 3395, 2028 3395"/>
+    <path class="edge-muted" d="M 1812 3042 C 1839 3042, 1839 3430, 1866 3430"/>
+    <path class="edge-muted" d="M 1650 3395 C 1687 3395, 1687 3800, 1724 3800"/>
+    <path class="edge-muted" d="M 1826 3800 C 1846 3800, 1846 3473, 1866 3473"/>
+    <path class="edge-muted" d="M 1826 3800 C 1846 3800, 1846 3804, 1866 3804"/>
+    <path class="edge-muted" d="M 1954 3804 C 1991 3804, 1991 3523, 2028 3523"/>
+    <path class="edge-muted" d="M 1954 3804 C 1991 3804, 1991 3565, 2028 3565"/>
+    <path class="edge-muted" d="M 1954 3804 C 1991 3804, 1991 3817, 2028 3817"/>
+    <path class="edge-muted" d="M 2098 3817 C 2134 3817, 2134 3600, 2170 3600"/>
+    <path class="edge-muted" d="M 2098 3817 C 2134 3817, 2134 3744, 2170 3744"/>
+    <path class="edge-muted" d="M 2240 3744 C 2267 3744, 2267 3664, 2294 3664"/>
+    <path class="edge-muted" d="M 2364 3664 C 2391 3664, 2391 3643, 2418 3643"/>
+    <path class="edge-muted" d="M 2364 3664 C 2391 3664, 2391 3685, 2418 3685"/>
+    <path class="edge-muted" d="M 2240 3744 C 2267 3744, 2267 3824, 2294 3824"/>
+    <path class="edge-muted" d="M 2364 3824 C 2391 3824, 2391 3728, 2418 3728"/>
+    <path class="edge-muted" d="M 2474 3728 C 2517 3728, 2517 3728, 2560 3728"/>
+    <path class="edge-muted" d="M 2364 3824 C 2391 3824, 2391 3799, 2418 3799"/>
+    <path class="edge-muted" d="M 2488 3799 C 2524 3799, 2524 3778, 2560 3778"/>
+    <path class="edge-muted" d="M 2488 3799 C 2524 3799, 2524 3820, 2560 3820"/>
+    <path class="edge-muted" d="M 2364 3824 C 2391 3824, 2391 3863, 2418 3863"/>
+    <path class="edge-muted" d="M 2364 3824 C 2391 3824, 2391 3920, 2418 3920"/>
+    <path class="edge-muted" d="M 2098 3817 C 2134 3817, 2134 3978, 2170 3978"/>
+    <path class="edge-muted" d="M 2098 3817 C 2134 3817, 2134 4035, 2170 4035"/>
+    <path class="edge-muted" d="M 1954 3804 C 1991 3804, 1991 4085, 2028 4085"/>
+    <path class="edge-muted" d="M 1826 3800 C 1846 3800, 1846 4128, 1866 4128"/>
+    <path class="edge-muted" d="M 1650 3395 C 1687 3395, 1687 4170, 1724 4170"/>
+    <path class="edge-muted" d="M 1262 2750 C 1276 2750, 1276 4205, 1290 4205"/>
+    <path class="edge-muted" d="M 1024 2775 C 1048 2775, 1048 4248, 1072 4248"/>
+    <path class="edge-muted" d="M 1024 2775 C 1048 2775, 1048 4290, 1072 4290"/>
+    <path class="edge-muted" d="M 684 2542 C 698 2542, 698 4325, 712 4325"/>
+    <path class="edge-muted" d="M 436 3451 C 465 3451, 465 4360, 494 4360"/>
+    <path class="edge-muted" d="M 330 3126 C 351 3126, 351 4395, 372 4395"/>
+    <path class="edge-muted" d="M 330 3126 C 351 3126, 351 5920, 372 5920"/>
+    <path class="edge-muted" d="M 466 5920 C 480 5920, 480 4430, 494 4430"/>
+    <path class="edge-muted" d="M 466 5920 C 480 5920, 480 4560, 494 4560"/>
+    <path class="edge-muted" d="M 582 4560 C 647 4560, 647 4465, 712 4465"/>
+    <path class="edge-muted" d="M 582 4560 C 647 4560, 647 4500, 712 4500"/>
+    <path class="edge-muted" d="M 582 4560 C 647 4560, 647 4564, 712 4564"/>
+    <path class="edge-muted" d="M 782 4564 C 856 4564, 856 4543, 930 4543"/>
+    <path class="edge-muted" d="M 782 4564 C 856 4564, 856 4585, 930 4585"/>
+    <path class="edge-muted" d="M 582 4560 C 647 4560, 647 4620, 712 4620"/>
+    <path class="edge-muted" d="M 582 4560 C 647 4560, 647 4655, 712 4655"/>
+    <path class="edge-muted" d="M 466 5920 C 480 5920, 480 6033, 494 6033"/>
+    <path class="edge-muted" d="M 596 6033 C 654 6033, 654 4698, 712 4698"/>
+    <path class="edge-muted" d="M 596 6033 C 654 6033, 654 6032, 712 6032"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 4740, 930 4740"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 5162, 930 5162"/>
+    <path class="edge-muted" d="M 1032 5162 C 1052 5162, 1052 4900, 1072 4900"/>
+    <path class="edge-muted" d="M 1142 4900 C 1216 4900, 1216 4775, 1290 4775"/>
+    <path class="edge-muted" d="M 1142 4900 C 1216 4900, 1216 4874, 1290 4874"/>
+    <path class="edge-muted" d="M 1360 4874 C 1393 4874, 1393 4839, 1426 4839"/>
+    <path class="edge-muted" d="M 1496 4839 C 1529 4839, 1529 4818, 1562 4818"/>
+    <path class="edge-muted" d="M 1496 4839 C 1529 4839, 1529 4860, 1562 4860"/>
+    <path class="edge-muted" d="M 1360 4874 C 1393 4874, 1393 4910, 1426 4910"/>
+    <path class="edge-muted" d="M 1142 4900 C 1216 4900, 1216 4968, 1290 4968"/>
+    <path class="edge-muted" d="M 1142 4900 C 1216 4900, 1216 5025, 1290 5025"/>
+    <path class="edge-muted" d="M 1032 5162 C 1052 5162, 1052 5083, 1072 5083"/>
+    <path class="edge-muted" d="M 1128 5083 C 1209 5083, 1209 5083, 1290 5083"/>
+    <path class="edge-muted" d="M 1032 5162 C 1052 5162, 1052 5250, 1072 5250"/>
+    <path class="edge-muted" d="M 1142 5250 C 1216 5250, 1216 5125, 1290 5125"/>
+    <path class="edge-muted" d="M 1142 5250 C 1216 5250, 1216 5224, 1290 5224"/>
+    <path class="edge-muted" d="M 1360 5224 C 1393 5224, 1393 5189, 1426 5189"/>
+    <path class="edge-muted" d="M 1496 5189 C 1529 5189, 1529 5168, 1562 5168"/>
+    <path class="edge-muted" d="M 1496 5189 C 1529 5189, 1529 5210, 1562 5210"/>
+    <path class="edge-muted" d="M 1360 5224 C 1393 5224, 1393 5260, 1426 5260"/>
+    <path class="edge-muted" d="M 1142 5250 C 1216 5250, 1216 5318, 1290 5318"/>
+    <path class="edge-muted" d="M 1142 5250 C 1216 5250, 1216 5375, 1290 5375"/>
+    <path class="edge-muted" d="M 1032 5162 C 1052 5162, 1052 5425, 1072 5425"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 5460, 930 5460"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 5503, 930 5503"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 5765, 930 5765"/>
+    <path class="edge-muted" d="M 1018 5765 C 1045 5765, 1045 5545, 1072 5545"/>
+    <path class="edge-muted" d="M 1018 5765 C 1045 5765, 1045 5580, 1072 5580"/>
+    <path class="edge-muted" d="M 1018 5765 C 1045 5765, 1045 5827, 1072 5827"/>
+    <path class="edge-muted" d="M 1148 5827 C 1219 5827, 1219 5740, 1290 5740"/>
+    <path class="edge-muted" d="M 1354 5740 C 1390 5740, 1390 5615, 1426 5615"/>
+    <path class="edge-muted" d="M 1354 5740 C 1390 5740, 1390 5714, 1426 5714"/>
+    <path class="edge-muted" d="M 1490 5714 C 1526 5714, 1526 5679, 1562 5679"/>
+    <path class="edge-muted" d="M 1626 5679 C 1675 5679, 1675 5658, 1724 5658"/>
+    <path class="edge-muted" d="M 1626 5679 C 1675 5679, 1675 5700, 1724 5700"/>
+    <path class="edge-muted" d="M 1490 5714 C 1526 5714, 1526 5750, 1562 5750"/>
+    <path class="edge-muted" d="M 1354 5740 C 1390 5740, 1390 5808, 1426 5808"/>
+    <path class="edge-muted" d="M 1354 5740 C 1390 5740, 1390 5865, 1426 5865"/>
+    <path class="edge-muted" d="M 1148 5827 C 1219 5827, 1219 5915, 1290 5915"/>
+    <path class="edge-muted" d="M 1018 5765 C 1045 5765, 1045 5950, 1072 5950"/>
+    <path class="edge-muted" d="M 1018 5765 C 1045 5765, 1045 5985, 1072 5985"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 6362, 930 6362"/>
+    <path class="edge-muted" d="M 1038 6362 C 1055 6362, 1055 6020, 1072 6020"/>
+    <path class="edge-muted" d="M 1038 6362 C 1055 6362, 1055 6070, 1072 6070"/>
+    <path class="edge-muted" d="M 1038 6362 C 1055 6362, 1055 6705, 1072 6705"/>
+    <path class="edge-muted" d="M 1160 6705 C 1225 6705, 1225 6705, 1290 6705"/>
+    <path class="edge-muted" d="M 1378 6705 C 1402 6705, 1402 6120, 1426 6120"/>
+    <path class="edge-muted" d="M 1378 6705 C 1402 6705, 1402 6417, 1426 6417"/>
+    <path class="edge-muted" d="M 1514 6417 C 1538 6417, 1538 6155, 1562 6155"/>
+    <path class="edge-muted" d="M 1514 6417 C 1538 6417, 1538 6198, 1562 6198"/>
+    <path class="edge-muted" d="M 1514 6417 C 1538 6417, 1538 6442, 1562 6442"/>
+    <path class="edge-muted" d="M 1638 6442 C 1681 6442, 1681 6240, 1724 6240"/>
+    <path class="edge-muted" d="M 1638 6442 C 1681 6442, 1681 6487, 1724 6487"/>
+    <path class="edge-muted" d="M 1808 6487 C 1837 6487, 1837 6400, 1866 6400"/>
+    <path class="edge-muted" d="M 1936 6400 C 1982 6400, 1982 6275, 2028 6275"/>
+    <path class="edge-muted" d="M 1936 6400 C 1982 6400, 1982 6374, 2028 6374"/>
+    <path class="edge-muted" d="M 2098 6374 C 2134 6374, 2134 6339, 2170 6339"/>
+    <path class="edge-muted" d="M 2240 6339 C 2267 6339, 2267 6318, 2294 6318"/>
+    <path class="edge-muted" d="M 2240 6339 C 2267 6339, 2267 6360, 2294 6360"/>
+    <path class="edge-muted" d="M 2098 6374 C 2134 6374, 2134 6410, 2170 6410"/>
+    <path class="edge-muted" d="M 1936 6400 C 1982 6400, 1982 6468, 2028 6468"/>
+    <path class="edge-muted" d="M 1936 6400 C 1982 6400, 1982 6525, 2028 6525"/>
+    <path class="edge-muted" d="M 1808 6487 C 1837 6487, 1837 6575, 1866 6575"/>
+    <path class="edge-muted" d="M 1638 6442 C 1681 6442, 1681 6610, 1724 6610"/>
+    <path class="edge-muted" d="M 1638 6442 C 1681 6442, 1681 6645, 1724 6645"/>
+    <path class="edge-muted" d="M 1514 6417 C 1538 6417, 1538 6680, 1562 6680"/>
+    <path class="edge-muted" d="M 1378 6705 C 1402 6705, 1402 6985, 1426 6985"/>
+    <path class="edge-muted" d="M 1528 6985 C 1545 6985, 1545 6723, 1562 6723"/>
+    <path class="edge-muted" d="M 1528 6985 C 1545 6985, 1545 6985, 1562 6985"/>
+    <path class="edge-muted" d="M 1650 6985 C 1687 6985, 1687 6765, 1724 6765"/>
+    <path class="edge-muted" d="M 1650 6985 C 1687 6985, 1687 6800, 1724 6800"/>
+    <path class="edge-muted" d="M 1650 6985 C 1687 6985, 1687 7047, 1724 7047"/>
+    <path class="edge-muted" d="M 1800 7047 C 1833 7047, 1833 6960, 1866 6960"/>
+    <path class="edge-muted" d="M 1936 6960 C 1982 6960, 1982 6835, 2028 6835"/>
+    <path class="edge-muted" d="M 1936 6960 C 1982 6960, 1982 6934, 2028 6934"/>
+    <path class="edge-muted" d="M 2098 6934 C 2134 6934, 2134 6899, 2170 6899"/>
+    <path class="edge-muted" d="M 2240 6899 C 2267 6899, 2267 6878, 2294 6878"/>
+    <path class="edge-muted" d="M 2240 6899 C 2267 6899, 2267 6920, 2294 6920"/>
+    <path class="edge-muted" d="M 2098 6934 C 2134 6934, 2134 6970, 2170 6970"/>
+    <path class="edge-muted" d="M 1936 6960 C 1982 6960, 1982 7028, 2028 7028"/>
+    <path class="edge-muted" d="M 1936 6960 C 1982 6960, 1982 7085, 2028 7085"/>
+    <path class="edge-muted" d="M 1800 7047 C 1833 7047, 1833 7135, 1866 7135"/>
+    <path class="edge-muted" d="M 1650 6985 C 1687 6985, 1687 7170, 1724 7170"/>
+    <path class="edge-muted" d="M 1650 6985 C 1687 6985, 1687 7205, 1724 7205"/>
+    <path class="edge-muted" d="M 1528 6985 C 1545 6985, 1545 7248, 1562 7248"/>
+    <path class="edge-muted" d="M 1378 6705 C 1402 6705, 1402 7290, 1426 7290"/>
+    <path class="edge-muted" d="M 902 6032 C 916 6032, 916 7325, 930 7325"/>
+    <path class="edge-muted" d="M 596 6033 C 654 6033, 654 7368, 712 7368"/>
+    <path class="edge-muted" d="M 466 5920 C 480 5920, 480 7410, 494 7410"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 7445, 236 7445"/>
+    <path class="edge-muted" d="M 208 3777 C 222 3777, 222 7480, 236 7480"/>
+  </g>
+  <g class="nodes">
+    <rect class="box-dark" x="24" y="3749" width="184" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="33" y="3764">Prog</text>
+    <text class="mono" x="33" y="3779">M.quad=9</text>
+    <text class="mono" x="33" y="3794">patched.nextlist=[5] -&gt; @9</text>
+    <rect class="box" x="236" y="62" width="76" height="27" rx="12" ry="12"/>
+    <text class="mono" x="245" y="77">&#39;program&#39;</text>
+    <rect class="box" x="236" y="97" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="245" y="112">&#39;demo&#39;</text>
+    <text class="mono" x="245" y="127">lexeme=demo</text>
+    <rect class="box-dark" x="236" y="147" width="108" height="27" rx="10" ry="10"/>
+    <text class="mono" x="245" y="162">@program_begin</text>
+    <rect class="box" x="236" y="182" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="245" y="197">&#39;;&#39;</text>
+    <rect class="box-tint" x="236" y="3105" width="94" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="245" y="3120">Block</text>
+    <text class="mono" x="245" y="3135">nextlist=[5]</text>
+    <rect class="box-tint" x="372" y="319" width="70" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="381" y="334">ConstOpt</text>
+    <rect class="box" x="494" y="217" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="503" y="232">&#39;const&#39;</text>
+    <rect class="box-tint" x="494" y="323" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="338">ConstItem</text>
+    <rect class="box" x="712" y="252" width="82" height="42" rx="4" ry="4"/>
+    <text class="mono" x="721" y="267">&#39;max&#39;</text>
+    <text class="mono" x="721" y="282">lexeme=max</text>
+    <rect class="box" x="712" y="302" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="317">&#39;:=&#39;</text>
+    <rect class="box" x="712" y="337" width="76" height="42" rx="4" ry="4"/>
+    <text class="mono" x="721" y="352">&#39;10&#39;</text>
+    <text class="mono" x="721" y="367">lexeme=10</text>
+    <rect class="box-dark" x="712" y="387" width="108" height="27" rx="10" ry="10"/>
+    <text class="mono" x="721" y="402">@declare_const</text>
+    <rect class="box-dash" x="494" y="422" width="108" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="437">ConstTail (ε)</text>
+    <rect class="box-tint" x="372" y="549" width="58" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="381" y="564">VarOpt</text>
+    <rect class="box" x="494" y="457" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="503" y="472">&#39;var&#39;</text>
+    <rect class="box-tint" x="494" y="513" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="528">VarItem</text>
+    <text class="mono" x="503" y="543">offset=3</text>
+    <rect class="box" x="712" y="492" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="721" y="507">&#39;n&#39;</text>
+    <text class="mono" x="721" y="522">lexeme=n</text>
+    <rect class="box-dark" x="712" y="542" width="94" height="27" rx="10" ry="10"/>
+    <text class="mono" x="721" y="557">@declare_var</text>
+    <rect class="box-tint" x="494" y="633" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="648">VarTail</text>
+    <text class="mono" x="503" y="663">offset=4</text>
+    <rect class="box" x="712" y="577" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="592">&#39;,&#39;</text>
+    <rect class="box-tint" x="712" y="633" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="648">VarItem</text>
+    <text class="mono" x="721" y="663">offset=4</text>
+    <rect class="box" x="930" y="612" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="939" y="627">&#39;r&#39;</text>
+    <text class="mono" x="939" y="642">lexeme=r</text>
+    <rect class="box-dark" x="930" y="662" width="94" height="27" rx="10" ry="10"/>
+    <text class="mono" x="939" y="677">@declare_var</text>
+    <rect class="box-dash" x="712" y="697" width="96" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="712">VarTail (ε)</text>
+    <text class="mono" x="721" y="727">offset=5</text>
+    <rect class="box-tint" x="372" y="3438" width="64" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="381" y="3453">ProcOpt</text>
+    <rect class="box-dark" x="494" y="2514" width="190" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="2529">ProcItem</text>
+    <text class="mono" x="503" y="2544">M.quad=10</text>
+    <text class="mono" x="503" y="2559">patched.nextlist=[4] -&gt; @10</text>
+    <rect class="box" x="712" y="747" width="88" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="762">&#39;procedure&#39;</text>
+    <rect class="box" x="712" y="782" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="721" y="797">&#39;fact&#39;</text>
+    <text class="mono" x="721" y="812">lexeme=fact</text>
+    <rect class="box-dark" x="712" y="832" width="88" height="27" rx="10" ry="10"/>
+    <text class="mono" x="721" y="847">@proc_begin</text>
+    <rect class="box" x="712" y="867" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="882">&#39;(&#39;</text>
+    <rect class="box-tint" x="712" y="963" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="978">FormalOpt</text>
+    <rect class="box-tint" x="930" y="923" width="84" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="938">FormalItem</text>
+    <text class="mono" x="939" y="953">offset=3</text>
+    <rect class="box" x="1072" y="902" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1081" y="917">&#39;k&#39;</text>
+    <text class="mono" x="1081" y="932">lexeme=k</text>
+    <rect class="box-dark" x="1072" y="952" width="108" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1081" y="967">@declare_param</text>
+    <rect class="box-dash" x="930" y="987" width="114" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="1002">FormalTail (ε)</text>
+    <text class="mono" x="939" y="1017">offset=4</text>
+    <rect class="box" x="712" y="1037" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="1052">&#39;)&#39;</text>
+    <rect class="box" x="712" y="1072" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="1087">&#39;;&#39;</text>
+    <rect class="box-tint" x="712" y="1926" width="94" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="1941">Block</text>
+    <text class="mono" x="721" y="1956">nextlist=[4]</text>
+    <rect class="box-dash" x="930" y="1107" width="102" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="1122">ConstOpt (ε)</text>
+    <rect class="box-dash" x="930" y="1142" width="88" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="1157">VarOpt (ε)</text>
+    <rect class="box-dash" x="930" y="1177" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="1192">ProcOpt (ε)</text>
+    <rect class="box-dark" x="930" y="1212" width="94" height="27" rx="10" ry="10"/>
+    <text class="mono" x="939" y="1227">@block_ready</text>
+    <rect class="box-tint" x="930" y="2754" width="94" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="2769">Body</text>
+    <text class="mono" x="939" y="2784">nextlist=[4]</text>
+    <rect class="box" x="1072" y="1247" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="1262">&#39;begin&#39;</text>
+    <rect class="box-dark" x="1072" y="2714" width="190" height="72" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="2729">Statement</text>
+    <text class="mono" x="1081" y="2744">patched.truelist=[1] -&gt; @3</text>
+    <text class="mono" x="1081" y="2759">patched.falselist=[2] -&gt; @5</text>
+    <text class="mono" x="1081" y="2774">nextlist=[4]</text>
+    <rect class="box" x="1290" y="1282" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1299" y="1297">&#39;if&#39;</text>
+    <rect class="box-tint" x="1290" y="1689" width="102" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="1704">Condition</text>
+    <text class="mono" x="1299" y="1719">truelist=[1]</text>
+    <text class="mono" x="1299" y="1734">falselist=[2]</text>
+    <rect class="box-tint" x="1426" y="1434" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="1449">Exp</text>
+    <text class="mono" x="1435" y="1464">place=s5</text>
+    <rect class="box-dash" x="1562" y="1317" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1332">SignOpt (ε)</text>
+    <rect class="box-tint" x="1562" y="1408" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1423">Term</text>
+    <text class="mono" x="1571" y="1438">place=s5</text>
+    <rect class="box-tint" x="1724" y="1373" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="1388">Factor</text>
+    <text class="mono" x="1733" y="1403">place=s5</text>
+    <rect class="box" x="1866" y="1352" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1875" y="1367">&#39;k&#39;</text>
+    <text class="mono" x="1875" y="1382">lexeme=k</text>
+    <rect class="box-dark" x="1866" y="1402" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="1417">@load_name</text>
+    <rect class="box-dash" x="1724" y="1437" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="1452">MulTail (ε)</text>
+    <text class="mono" x="1733" y="1467">inh=s5</text>
+    <text class="mono" x="1733" y="1482">place=s5</text>
+    <rect class="box-dark" x="1562" y="1502" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="1517">@apply_sign</text>
+    <text class="mono" x="1571" y="1532">place=s5</text>
+    <rect class="box-dash" x="1562" y="1552" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1567">AddTail (ε)</text>
+    <text class="mono" x="1571" y="1582">inh=s5</text>
+    <text class="mono" x="1571" y="1597">place=s5</text>
+    <rect class="box-tint" x="1426" y="1617" width="56" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="1632">RelOp</text>
+    <text class="mono" x="1435" y="1647">op=&lt;=</text>
+    <rect class="box" x="1562" y="1617" width="56" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="1632">&#39;&lt;=&#39;</text>
+    <text class="mono" x="1571" y="1647">op=&lt;=</text>
+    <rect class="box-tint" x="1426" y="1784" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="1799">Exp</text>
+    <text class="mono" x="1435" y="1814">place=1</text>
+    <rect class="box-dash" x="1562" y="1667" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1682">SignOpt (ε)</text>
+    <rect class="box-tint" x="1562" y="1758" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1773">Term</text>
+    <text class="mono" x="1571" y="1788">place=1</text>
+    <rect class="box-tint" x="1724" y="1723" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="1738">Factor</text>
+    <text class="mono" x="1733" y="1753">place=1</text>
+    <rect class="box" x="1866" y="1702" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1875" y="1717">&#39;1&#39;</text>
+    <text class="mono" x="1875" y="1732">lexeme=1</text>
+    <rect class="box-dark" x="1866" y="1752" width="102" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="1767">@load_integer</text>
+    <rect class="box-dash" x="1724" y="1787" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="1802">MulTail (ε)</text>
+    <text class="mono" x="1733" y="1817">inh=1</text>
+    <text class="mono" x="1733" y="1832">place=1</text>
+    <rect class="box-dark" x="1562" y="1852" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="1867">@apply_sign</text>
+    <text class="mono" x="1571" y="1882">place=1</text>
+    <rect class="box-dash" x="1562" y="1902" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="1917">AddTail (ε)</text>
+    <text class="mono" x="1571" y="1932">inh=1</text>
+    <text class="mono" x="1571" y="1947">place=1</text>
+    <rect class="box-dark" x="1426" y="1967" width="70" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1435" y="1982">@compare</text>
+    <rect class="box" x="1290" y="2002" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1299" y="2017">&#39;then&#39;</text>
+    <rect class="box-dark" x="1290" y="2037" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1299" y="2052">@if_then</text>
+    <text class="mono" x="1299" y="2067">M.quad=3</text>
+    <rect class="box-tint" x="1290" y="2275" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="2290">Statement</text>
+    <text class="mono" x="1299" y="2305">nextlist=[]</text>
+    <rect class="box" x="1426" y="2087" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1435" y="2102">&#39;r&#39;</text>
+    <text class="mono" x="1435" y="2117">lexeme=r</text>
+    <rect class="box" x="1426" y="2137" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1435" y="2152">&#39;:=&#39;</text>
+    <rect class="box-tint" x="1426" y="2289" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="2304">Exp</text>
+    <text class="mono" x="1435" y="2319">place=1</text>
+    <rect class="box-dash" x="1562" y="2172" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="2187">SignOpt (ε)</text>
+    <rect class="box-tint" x="1562" y="2263" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="2278">Term</text>
+    <text class="mono" x="1571" y="2293">place=1</text>
+    <rect class="box-tint" x="1724" y="2228" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="2243">Factor</text>
+    <text class="mono" x="1733" y="2258">place=1</text>
+    <rect class="box" x="1866" y="2207" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1875" y="2222">&#39;1&#39;</text>
+    <text class="mono" x="1875" y="2237">lexeme=1</text>
+    <rect class="box-dark" x="1866" y="2257" width="102" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="2272">@load_integer</text>
+    <rect class="box-dash" x="1724" y="2292" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="2307">MulTail (ε)</text>
+    <text class="mono" x="1733" y="2322">inh=1</text>
+    <text class="mono" x="1733" y="2337">place=1</text>
+    <rect class="box-dark" x="1562" y="2357" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="2372">@apply_sign</text>
+    <text class="mono" x="1571" y="2387">place=1</text>
+    <rect class="box-dash" x="1562" y="2407" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="2422">AddTail (ε)</text>
+    <text class="mono" x="1571" y="2437">inh=1</text>
+    <text class="mono" x="1571" y="2452">place=1</text>
+    <rect class="box-dark" x="1426" y="2472" width="64" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1435" y="2487">@assign</text>
+    <rect class="box-tint" x="1290" y="2921" width="108" height="72" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="2936">ElseOpt</text>
+    <text class="mono" x="1299" y="2951">N.nextlist=[4]</text>
+    <text class="mono" x="1299" y="2966">M.quad=5</text>
+    <text class="mono" x="1299" y="2981">nextlist=[]</text>
+    <rect class="box" x="1426" y="2507" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1435" y="2522">&#39;else&#39;</text>
+    <rect class="box-dark" x="1426" y="2542" width="108" height="57" rx="4" ry="4"/>
+    <text class="mono" x="1435" y="2557">@if_else</text>
+    <text class="mono" x="1435" y="2572">N.nextlist=[4]</text>
+    <text class="mono" x="1435" y="2587">M.quad=5</text>
+    <rect class="box-tint" x="1426" y="3374" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="3389">Statement</text>
+    <text class="mono" x="1435" y="3404">nextlist=[]</text>
+    <rect class="box-tint" x="1562" y="3374" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="3389">Body</text>
+    <text class="mono" x="1571" y="3404">nextlist=[]</text>
+    <rect class="box" x="1724" y="2607" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="2622">&#39;begin&#39;</text>
+    <rect class="box-tint" x="1724" y="3021" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="3036">Statement</text>
+    <text class="mono" x="1733" y="3051">nextlist=[]</text>
+    <rect class="box" x="1866" y="2642" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1875" y="2657">&#39;call&#39;</text>
+    <rect class="box" x="1866" y="2677" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1875" y="2692">&#39;fact&#39;</text>
+    <text class="mono" x="1875" y="2707">lexeme=fact</text>
+    <rect class="box-tint" x="1866" y="3054" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1875" y="3069">ActualOpt</text>
+    <rect class="box" x="2028" y="2727" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="2037" y="2742">&#39;(&#39;</text>
+    <rect class="box-tint" x="2028" y="3121" width="84" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="3136">ActualItem</text>
+    <text class="mono" x="2037" y="3151">place=t0</text>
+    <rect class="box-tint" x="2170" y="2939" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="2954">Exp</text>
+    <text class="mono" x="2179" y="2969">place=t0</text>
+    <rect class="box-dash" x="2294" y="2762" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="2303" y="2777">SignOpt (ε)</text>
+    <rect class="box-tint" x="2294" y="2853" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2303" y="2868">Term</text>
+    <text class="mono" x="2303" y="2883">place=s5</text>
+    <rect class="box-tint" x="2418" y="2818" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="2833">Factor</text>
+    <text class="mono" x="2427" y="2848">place=s5</text>
+    <rect class="box" x="2560" y="2797" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2569" y="2812">&#39;k&#39;</text>
+    <text class="mono" x="2569" y="2827">lexeme=k</text>
+    <rect class="box-dark" x="2560" y="2847" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2569" y="2862">@load_name</text>
+    <rect class="box-dash" x="2418" y="2882" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="2897">MulTail (ε)</text>
+    <text class="mono" x="2427" y="2912">inh=s5</text>
+    <text class="mono" x="2427" y="2927">place=s5</text>
+    <rect class="box-dark" x="2294" y="2947" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2303" y="2962">@apply_sign</text>
+    <text class="mono" x="2303" y="2977">place=s5</text>
+    <rect class="box-tint" x="2294" y="3118" width="70" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2303" y="3133">AddTail</text>
+    <text class="mono" x="2303" y="3148">inh=s5</text>
+    <text class="mono" x="2303" y="3163">place=t0</text>
+    <rect class="box-tint" x="2418" y="2997" width="56" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3012">AddOp</text>
+    <text class="mono" x="2427" y="3027">op=-</text>
+    <rect class="box" x="2560" y="2997" width="56" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2569" y="3012">&#39;-&#39;</text>
+    <text class="mono" x="2569" y="3027">op=-</text>
+    <rect class="box-tint" x="2418" y="3103" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3118">Term</text>
+    <text class="mono" x="2427" y="3133">place=1</text>
+    <rect class="box-tint" x="2560" y="3068" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2569" y="3083">Factor</text>
+    <text class="mono" x="2569" y="3098">place=1</text>
+    <rect class="box" x="2684" y="3047" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2693" y="3062">&#39;1&#39;</text>
+    <text class="mono" x="2693" y="3077">lexeme=1</text>
+    <rect class="box-dark" x="2684" y="3097" width="102" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2693" y="3112">@load_integer</text>
+    <rect class="box-dash" x="2560" y="3132" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2569" y="3147">MulTail (ε)</text>
+    <text class="mono" x="2569" y="3162">inh=1</text>
+    <text class="mono" x="2569" y="3177">place=1</text>
+    <rect class="box-dark" x="2418" y="3197" width="76" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2427" y="3212">@additive</text>
+    <text class="mono" x="2427" y="3227">place=t0</text>
+    <rect class="box-dash" x="2418" y="3247" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3262">AddTail (ε)</text>
+    <text class="mono" x="2427" y="3277">inh=t0</text>
+    <text class="mono" x="2427" y="3292">place=t0</text>
+    <rect class="box-dark" x="2170" y="3312" width="76" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2179" y="3327">@argument</text>
+    <rect class="box-dash" x="2028" y="3347" width="114" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="3362">ActualTail (ε)</text>
+    <rect class="box" x="2028" y="3382" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="2037" y="3397">&#39;)&#39;</text>
+    <rect class="box-dark" x="1866" y="3417" width="56" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="3432">@call</text>
+    <rect class="box-tint" x="1724" y="3772" width="102" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="3787">StatementTail</text>
+    <text class="mono" x="1733" y="3802">first=8</text>
+    <text class="mono" x="1733" y="3817">nextlist=[]</text>
+    <rect class="box" x="1866" y="3452" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1875" y="3467">&#39;;&#39;</text>
+    <text class="mono" x="1875" y="3482">M.quad=8</text>
+    <rect class="box-tint" x="1866" y="3783" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1875" y="3798">Statement</text>
+    <text class="mono" x="1875" y="3813">nextlist=[]</text>
+    <rect class="box" x="2028" y="3502" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2037" y="3517">&#39;r&#39;</text>
+    <text class="mono" x="2037" y="3532">lexeme=r</text>
+    <rect class="box" x="2028" y="3552" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="2037" y="3567">&#39;:=&#39;</text>
+    <rect class="box-tint" x="2028" y="3796" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="3811">Exp</text>
+    <text class="mono" x="2037" y="3826">place=t1</text>
+    <rect class="box-dash" x="2170" y="3587" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="3602">SignOpt (ε)</text>
+    <rect class="box-tint" x="2170" y="3723" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="3738">Term</text>
+    <text class="mono" x="2179" y="3753">place=t1</text>
+    <rect class="box-tint" x="2294" y="3643" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2303" y="3658">Factor</text>
+    <text class="mono" x="2303" y="3673">place=s3</text>
+    <rect class="box" x="2418" y="3622" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2427" y="3637">&#39;r&#39;</text>
+    <text class="mono" x="2427" y="3652">lexeme=r</text>
+    <rect class="box-dark" x="2418" y="3672" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2427" y="3687">@load_name</text>
+    <rect class="box-tint" x="2294" y="3796" width="70" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2303" y="3811">MulTail</text>
+    <text class="mono" x="2303" y="3826">inh=s3</text>
+    <text class="mono" x="2303" y="3841">place=t1</text>
+    <rect class="box-tint" x="2418" y="3707" width="56" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3722">MulOp</text>
+    <text class="mono" x="2427" y="3737">op=*</text>
+    <rect class="box" x="2560" y="3707" width="56" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2569" y="3722">&#39;*&#39;</text>
+    <text class="mono" x="2569" y="3737">op=*</text>
+    <rect class="box-tint" x="2418" y="3778" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3793">Factor</text>
+    <text class="mono" x="2427" y="3808">place=s5</text>
+    <rect class="box" x="2560" y="3757" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2569" y="3772">&#39;k&#39;</text>
+    <text class="mono" x="2569" y="3787">lexeme=k</text>
+    <rect class="box-dark" x="2560" y="3807" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2569" y="3822">@load_name</text>
+    <rect class="box-dark" x="2418" y="3842" width="114" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2427" y="3857">@multiplicative</text>
+    <text class="mono" x="2427" y="3872">place=t1</text>
+    <rect class="box-dash" x="2418" y="3892" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2427" y="3907">MulTail (ε)</text>
+    <text class="mono" x="2427" y="3922">inh=t1</text>
+    <text class="mono" x="2427" y="3937">place=t1</text>
+    <rect class="box-dark" x="2170" y="3957" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2179" y="3972">@apply_sign</text>
+    <text class="mono" x="2179" y="3987">place=t1</text>
+    <rect class="box-dash" x="2170" y="4007" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="4022">AddTail (ε)</text>
+    <text class="mono" x="2179" y="4037">inh=t1</text>
+    <text class="mono" x="2179" y="4052">place=t1</text>
+    <rect class="box-dark" x="2028" y="4072" width="64" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2037" y="4087">@assign</text>
+    <rect class="box-dash" x="1866" y="4107" width="134" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1875" y="4122">StatementTail (ε)</text>
+    <text class="mono" x="1875" y="4137">nextlist=[]</text>
+    <rect class="box" x="1724" y="4157" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="4172">&#39;end&#39;</text>
+    <rect class="box-dark" x="1290" y="4192" width="64" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1299" y="4207">@if_end</text>
+    <rect class="box-dash" x="1072" y="4227" width="134" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="4242">StatementTail (ε)</text>
+    <text class="mono" x="1081" y="4257">nextlist=[]</text>
+    <rect class="box" x="1072" y="4277" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="4292">&#39;end&#39;</text>
+    <rect class="box-dark" x="712" y="4312" width="76" height="27" rx="10" ry="10"/>
+    <text class="mono" x="721" y="4327">@proc_end</text>
+    <rect class="box-dash" x="494" y="4347" width="102" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="4362">ProcTail (ε)</text>
+    <rect class="box-dark" x="372" y="4382" width="94" height="27" rx="10" ry="10"/>
+    <text class="mono" x="381" y="4397">@block_ready</text>
+    <rect class="box-tint" x="372" y="5899" width="94" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="381" y="5914">Body</text>
+    <text class="mono" x="381" y="5929">nextlist=[5]</text>
+    <rect class="box" x="494" y="4417" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="503" y="4432">&#39;begin&#39;</text>
+    <rect class="box-tint" x="494" y="4539" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="4554">Statement</text>
+    <text class="mono" x="503" y="4569">nextlist=[]</text>
+    <rect class="box" x="712" y="4452" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="4467">&#39;read&#39;</text>
+    <rect class="box" x="712" y="4487" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="4502">&#39;(&#39;</text>
+    <rect class="box-tint" x="712" y="4551" width="70" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="4566">ReadItem</text>
+    <rect class="box" x="930" y="4522" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="939" y="4537">&#39;n&#39;</text>
+    <text class="mono" x="939" y="4552">lexeme=n</text>
+    <rect class="box-dark" x="930" y="4572" width="56" height="27" rx="10" ry="10"/>
+    <text class="mono" x="939" y="4587">@read</text>
+    <rect class="box-dash" x="712" y="4607" width="102" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="4622">ReadTail (ε)</text>
+    <rect class="box" x="712" y="4642" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="721" y="4657">&#39;)&#39;</text>
+    <rect class="box-tint" x="494" y="6005" width="102" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="503" y="6020">StatementTail</text>
+    <text class="mono" x="503" y="6035">first=2</text>
+    <text class="mono" x="503" y="6050">nextlist=[5]</text>
+    <rect class="box" x="712" y="4677" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="721" y="4692">&#39;;&#39;</text>
+    <text class="mono" x="721" y="4707">M.quad=2</text>
+    <rect class="box-dark" x="712" y="5996" width="190" height="72" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="6011">Statement</text>
+    <text class="mono" x="721" y="6026">patched.truelist=[2] -&gt; @4</text>
+    <text class="mono" x="721" y="6041">patched.falselist=[3] -&gt; @6</text>
+    <text class="mono" x="721" y="6056">nextlist=[5]</text>
+    <rect class="box" x="930" y="4727" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="939" y="4742">&#39;if&#39;</text>
+    <rect class="box-tint" x="930" y="5134" width="102" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="5149">Condition</text>
+    <text class="mono" x="939" y="5164">truelist=[2]</text>
+    <text class="mono" x="939" y="5179">falselist=[3]</text>
+    <rect class="box-tint" x="1072" y="4879" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="4894">Exp</text>
+    <text class="mono" x="1081" y="4909">place=s2</text>
+    <rect class="box-dash" x="1290" y="4762" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="4777">SignOpt (ε)</text>
+    <rect class="box-tint" x="1290" y="4853" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="4868">Term</text>
+    <text class="mono" x="1299" y="4883">place=s2</text>
+    <rect class="box-tint" x="1426" y="4818" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="4833">Factor</text>
+    <text class="mono" x="1435" y="4848">place=s2</text>
+    <rect class="box" x="1562" y="4797" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="4812">&#39;n&#39;</text>
+    <text class="mono" x="1571" y="4827">lexeme=n</text>
+    <rect class="box-dark" x="1562" y="4847" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1571" y="4862">@load_name</text>
+    <rect class="box-dash" x="1426" y="4882" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="4897">MulTail (ε)</text>
+    <text class="mono" x="1435" y="4912">inh=s2</text>
+    <text class="mono" x="1435" y="4927">place=s2</text>
+    <rect class="box-dark" x="1290" y="4947" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1299" y="4962">@apply_sign</text>
+    <text class="mono" x="1299" y="4977">place=s2</text>
+    <rect class="box-dash" x="1290" y="4997" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="5012">AddTail (ε)</text>
+    <text class="mono" x="1299" y="5027">inh=s2</text>
+    <text class="mono" x="1299" y="5042">place=s2</text>
+    <rect class="box-tint" x="1072" y="5062" width="56" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="5077">RelOp</text>
+    <text class="mono" x="1081" y="5092">op=&gt;</text>
+    <rect class="box" x="1290" y="5062" width="56" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1299" y="5077">&#39;&gt;&#39;</text>
+    <text class="mono" x="1299" y="5092">op=&gt;</text>
+    <rect class="box-tint" x="1072" y="5229" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="5244">Exp</text>
+    <text class="mono" x="1081" y="5259">place=10</text>
+    <rect class="box-dash" x="1290" y="5112" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="5127">SignOpt (ε)</text>
+    <rect class="box-tint" x="1290" y="5203" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="5218">Term</text>
+    <text class="mono" x="1299" y="5233">place=10</text>
+    <rect class="box-tint" x="1426" y="5168" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="5183">Factor</text>
+    <text class="mono" x="1435" y="5198">place=10</text>
+    <rect class="box" x="1562" y="5147" width="82" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="5162">&#39;max&#39;</text>
+    <text class="mono" x="1571" y="5177">lexeme=max</text>
+    <rect class="box-dark" x="1562" y="5197" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1571" y="5212">@load_name</text>
+    <rect class="box-dash" x="1426" y="5232" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="5247">MulTail (ε)</text>
+    <text class="mono" x="1435" y="5262">inh=10</text>
+    <text class="mono" x="1435" y="5277">place=10</text>
+    <rect class="box-dark" x="1290" y="5297" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1299" y="5312">@apply_sign</text>
+    <text class="mono" x="1299" y="5327">place=10</text>
+    <rect class="box-dash" x="1290" y="5347" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="5362">AddTail (ε)</text>
+    <text class="mono" x="1299" y="5377">inh=10</text>
+    <text class="mono" x="1299" y="5392">place=10</text>
+    <rect class="box-dark" x="1072" y="5412" width="70" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1081" y="5427">@compare</text>
+    <rect class="box" x="930" y="5447" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="939" y="5462">&#39;then&#39;</text>
+    <rect class="box-dark" x="930" y="5482" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="939" y="5497">@if_then</text>
+    <text class="mono" x="939" y="5512">M.quad=4</text>
+    <rect class="box-tint" x="930" y="5744" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="5759">Statement</text>
+    <text class="mono" x="939" y="5774">nextlist=[]</text>
+    <rect class="box" x="1072" y="5532" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="5547">&#39;write&#39;</text>
+    <rect class="box" x="1072" y="5567" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="5582">&#39;(&#39;</text>
+    <rect class="box-tint" x="1072" y="5814" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="5829">WriteItem</text>
+    <rect class="box-tint" x="1290" y="5719" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="5734">Exp</text>
+    <text class="mono" x="1299" y="5749">place=0</text>
+    <rect class="box-dash" x="1426" y="5602" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="5617">SignOpt (ε)</text>
+    <rect class="box-tint" x="1426" y="5693" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="5708">Term</text>
+    <text class="mono" x="1435" y="5723">place=0</text>
+    <rect class="box-tint" x="1562" y="5658" width="64" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="5673">Factor</text>
+    <text class="mono" x="1571" y="5688">place=0</text>
+    <rect class="box" x="1724" y="5637" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1733" y="5652">&#39;0&#39;</text>
+    <text class="mono" x="1733" y="5667">lexeme=0</text>
+    <rect class="box-dark" x="1724" y="5687" width="102" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1733" y="5702">@load_integer</text>
+    <rect class="box-dash" x="1562" y="5722" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="5737">MulTail (ε)</text>
+    <text class="mono" x="1571" y="5752">inh=0</text>
+    <text class="mono" x="1571" y="5767">place=0</text>
+    <rect class="box-dark" x="1426" y="5787" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1435" y="5802">@apply_sign</text>
+    <text class="mono" x="1435" y="5817">place=0</text>
+    <rect class="box-dash" x="1426" y="5837" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="5852">AddTail (ε)</text>
+    <text class="mono" x="1435" y="5867">inh=0</text>
+    <text class="mono" x="1435" y="5882">place=0</text>
+    <rect class="box-dark" x="1290" y="5902" width="56" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1299" y="5917">@write</text>
+    <rect class="box-dash" x="1072" y="5937" width="108" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="5952">WriteTail (ε)</text>
+    <rect class="box" x="1072" y="5972" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="5987">&#39;)&#39;</text>
+    <rect class="box-tint" x="930" y="6326" width="108" height="72" rx="4" ry="4"/>
+    <text class="label-b" x="939" y="6341">ElseOpt</text>
+    <text class="mono" x="939" y="6356">N.nextlist=[5]</text>
+    <text class="mono" x="939" y="6371">M.quad=6</text>
+    <text class="mono" x="939" y="6386">nextlist=[]</text>
+    <rect class="box" x="1072" y="6007" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1081" y="6022">&#39;else&#39;</text>
+    <rect class="box-dark" x="1072" y="6042" width="108" height="57" rx="4" ry="4"/>
+    <text class="mono" x="1081" y="6057">@if_else</text>
+    <text class="mono" x="1081" y="6072">N.nextlist=[5]</text>
+    <text class="mono" x="1081" y="6087">M.quad=6</text>
+    <rect class="box-tint" x="1072" y="6684" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1081" y="6699">Statement</text>
+    <text class="mono" x="1081" y="6714">nextlist=[]</text>
+    <rect class="box-tint" x="1290" y="6684" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1299" y="6699">Body</text>
+    <text class="mono" x="1299" y="6714">nextlist=[]</text>
+    <rect class="box" x="1426" y="6107" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1435" y="6122">&#39;begin&#39;</text>
+    <rect class="box-tint" x="1426" y="6396" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="6411">Statement</text>
+    <text class="mono" x="1435" y="6426">nextlist=[]</text>
+    <rect class="box" x="1562" y="6142" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1571" y="6157">&#39;call&#39;</text>
+    <rect class="box" x="1562" y="6177" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="6192">&#39;fact&#39;</text>
+    <text class="mono" x="1571" y="6207">lexeme=fact</text>
+    <rect class="box-tint" x="1562" y="6429" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="6444">ActualOpt</text>
+    <rect class="box" x="1724" y="6227" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="6242">&#39;(&#39;</text>
+    <rect class="box-tint" x="1724" y="6466" width="84" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="6481">ActualItem</text>
+    <text class="mono" x="1733" y="6496">place=s2</text>
+    <rect class="box-tint" x="1866" y="6379" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1875" y="6394">Exp</text>
+    <text class="mono" x="1875" y="6409">place=s2</text>
+    <rect class="box-dash" x="2028" y="6262" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="6277">SignOpt (ε)</text>
+    <rect class="box-tint" x="2028" y="6353" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="6368">Term</text>
+    <text class="mono" x="2037" y="6383">place=s2</text>
+    <rect class="box-tint" x="2170" y="6318" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="6333">Factor</text>
+    <text class="mono" x="2179" y="6348">place=s2</text>
+    <rect class="box" x="2294" y="6297" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2303" y="6312">&#39;n&#39;</text>
+    <text class="mono" x="2303" y="6327">lexeme=n</text>
+    <rect class="box-dark" x="2294" y="6347" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2303" y="6362">@load_name</text>
+    <rect class="box-dash" x="2170" y="6382" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="6397">MulTail (ε)</text>
+    <text class="mono" x="2179" y="6412">inh=s2</text>
+    <text class="mono" x="2179" y="6427">place=s2</text>
+    <rect class="box-dark" x="2028" y="6447" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2037" y="6462">@apply_sign</text>
+    <text class="mono" x="2037" y="6477">place=s2</text>
+    <rect class="box-dash" x="2028" y="6497" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="6512">AddTail (ε)</text>
+    <text class="mono" x="2037" y="6527">inh=s2</text>
+    <text class="mono" x="2037" y="6542">place=s2</text>
+    <rect class="box-dark" x="1866" y="6562" width="76" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="6577">@argument</text>
+    <rect class="box-dash" x="1724" y="6597" width="114" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="6612">ActualTail (ε)</text>
+    <rect class="box" x="1724" y="6632" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="6647">&#39;)&#39;</text>
+    <rect class="box-dark" x="1562" y="6667" width="56" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1571" y="6682">@call</text>
+    <rect class="box-tint" x="1426" y="6957" width="102" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="1435" y="6972">StatementTail</text>
+    <text class="mono" x="1435" y="6987">first=8</text>
+    <text class="mono" x="1435" y="7002">nextlist=[]</text>
+    <rect class="box" x="1562" y="6702" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="1571" y="6717">&#39;;&#39;</text>
+    <text class="mono" x="1571" y="6732">M.quad=8</text>
+    <rect class="box-tint" x="1562" y="6964" width="88" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="6979">Statement</text>
+    <text class="mono" x="1571" y="6994">nextlist=[]</text>
+    <rect class="box" x="1724" y="6752" width="64" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="6767">&#39;write&#39;</text>
+    <rect class="box" x="1724" y="6787" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="6802">&#39;(&#39;</text>
+    <rect class="box-tint" x="1724" y="7034" width="76" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="7049">WriteItem</text>
+    <rect class="box-tint" x="1866" y="6939" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1875" y="6954">Exp</text>
+    <text class="mono" x="1875" y="6969">place=s3</text>
+    <rect class="box-dash" x="2028" y="6822" width="96" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="6837">SignOpt (ε)</text>
+    <rect class="box-tint" x="2028" y="6913" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="6928">Term</text>
+    <text class="mono" x="2037" y="6943">place=s3</text>
+    <rect class="box-tint" x="2170" y="6878" width="70" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="6893">Factor</text>
+    <text class="mono" x="2179" y="6908">place=s3</text>
+    <rect class="box" x="2294" y="6857" width="70" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2303" y="6872">&#39;r&#39;</text>
+    <text class="mono" x="2303" y="6887">lexeme=r</text>
+    <rect class="box-dark" x="2294" y="6907" width="82" height="27" rx="10" ry="10"/>
+    <text class="mono" x="2303" y="6922">@load_name</text>
+    <rect class="box-dash" x="2170" y="6942" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2179" y="6957">MulTail (ε)</text>
+    <text class="mono" x="2179" y="6972">inh=s3</text>
+    <text class="mono" x="2179" y="6987">place=s3</text>
+    <rect class="box-dark" x="2028" y="7007" width="88" height="42" rx="4" ry="4"/>
+    <text class="mono" x="2037" y="7022">@apply_sign</text>
+    <text class="mono" x="2037" y="7037">place=s3</text>
+    <rect class="box-dash" x="2028" y="7057" width="96" height="57" rx="4" ry="4"/>
+    <text class="label-b" x="2037" y="7072">AddTail (ε)</text>
+    <text class="mono" x="2037" y="7087">inh=s3</text>
+    <text class="mono" x="2037" y="7102">place=s3</text>
+    <rect class="box-dark" x="1866" y="7122" width="56" height="27" rx="10" ry="10"/>
+    <text class="mono" x="1875" y="7137">@write</text>
+    <rect class="box-dash" x="1724" y="7157" width="108" height="27" rx="4" ry="4"/>
+    <text class="label-b" x="1733" y="7172">WriteTail (ε)</text>
+    <rect class="box" x="1724" y="7192" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1733" y="7207">&#39;)&#39;</text>
+    <rect class="box-dash" x="1562" y="7227" width="134" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="1571" y="7242">StatementTail (ε)</text>
+    <text class="mono" x="1571" y="7257">nextlist=[]</text>
+    <rect class="box" x="1426" y="7277" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="1435" y="7292">&#39;end&#39;</text>
+    <rect class="box-dark" x="930" y="7312" width="64" height="27" rx="10" ry="10"/>
+    <text class="mono" x="939" y="7327">@if_end</text>
+    <rect class="box-dash" x="712" y="7347" width="134" height="42" rx="4" ry="4"/>
+    <text class="label-b" x="721" y="7362">StatementTail (ε)</text>
+    <text class="mono" x="721" y="7377">nextlist=[]</text>
+    <rect class="box" x="494" y="7397" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="503" y="7412">&#39;end&#39;</text>
+    <rect class="box" x="236" y="7432" width="56" height="27" rx="12" ry="12"/>
+    <text class="mono" x="245" y="7447">&#39;EOF&#39;</text>
+    <rect class="box-dark" x="236" y="7467" width="94" height="27" rx="10" ry="10"/>
+    <text class="mono" x="245" y="7482">@program_end</text>
+  </g>
+</svg>

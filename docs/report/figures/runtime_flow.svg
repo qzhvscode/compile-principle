@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="#111111" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #ffffff; }
+    .fig-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .fig-sub { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #444444; }
+    .sec-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 14px; font-weight: 700; fill: #111111; }
+    .label { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #111111; }
+    .label-b { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; font-weight: 700; fill: #111111; }
+    .mono { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #111111; }
+    .mono-b { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; font-weight: 700; fill: #111111; }
+    .small { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 10px; fill: #333333; }
+    .edge-label { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 10px; font-weight: 700; fill: #111111; }
+    .box { fill: #ffffff; stroke: #111111; stroke-width: 1.5; }
+    .box-tint { fill: #f3f4f6; stroke: #111111; stroke-width: 1.5; }
+    .box-dark { fill: #e5e7eb; stroke: #111111; stroke-width: 1.8; }
+    .box-dash { fill: #ffffff; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 5,3; }
+    .edge { fill: none; stroke: #111111; stroke-width: 1.4; }
+    .edge-muted { fill: none; stroke: #555555; stroke-width: 1.2; }
+    .edge-bp { fill: none; stroke: #111111; stroke-width: 1.8; stroke-dasharray: 6,3; }
+    .divider { stroke: #9ca3af; stroke-width: 1; }
+
+  </style>
+  <rect class="bg" x="0" y="0" width="1120" height="760"/>
+  <text class="fig-title" x="28" y="32">PL/0 Lens 端到端编译与运行流程图</text>
+  <text class="fig-sub" x="28" y="52">展示 PL/0 与 C- 两条源语言管线的汇合点、basic / advanced 两档视图分流，以及 -O0/-O1/-O2 与多目标执行路径</text>
+  <line class="divider" x1="28" y1="62" x2="1092" y2="62"/>
+  <rect class="box-dark" x="410" y="78" width="300" height="44" rx="22" ry="22"/>
+  <text class="label-b" x="560" y="97" text-anchor="middle">源码输入（.pl0 / .cm）与 CLI 参数</text>
+  <text class="small" x="560" y="114" text-anchor="middle">pl0 run / build / dump / explain / quiz / check</text>
+  <polygon class="box-tint" points="560,140 678,174 560,208 442,174"/>
+  <text class="label-b" x="560" y="172" text-anchor="middle">源语言判定</text>
+  <text class="small" x="560" y="188" text-anchor="middle">扩展名或 --lang=pl0|cminus</text>
+  <path class="edge" d="M 560 122 L 560 138" marker-end="url(#arrow)"/>
+  <rect class="box-dash" x="34" y="228" width="510" height="196" rx="6" ry="6"/>
+  <text class="sec-title" x="48" y="250">PL/0 管线（compile_source）</text>
+  <rect class="box" x="54" y="264" width="224" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="166" y="283" text-anchor="middle">PL/0 手写 DFA + 四引擎解析</text>
+  <text class="small" x="166" y="300" text-anchor="middle">默认 rd，可选 ll1 / slr / opg / strict</text>
+  <rect class="box" x="300" y="264" width="226" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="413" y="283" text-anchor="middle">规范事件流与语义翻译</text>
+  <text class="small" x="413" y="300" text-anchor="middle">EventSink → 分层符号表/xref + 四元式 + 回填</text>
+  <rect class="box" x="54" y="344" width="224" height="62" rx="5" ry="5"/>
+  <text class="label-b" x="166" y="363" text-anchor="middle">basic 档位产物</text>
+  <text class="small" x="166" y="380" text-anchor="middle">events / symtab / xref / quad / prov</text>
+  <text class="small" x="166" y="395" text-anchor="middle">parse_tree / ast · 三种 IR · 8 基础题型</text>
+  <rect class="box-tint" x="300" y="344" width="226" height="62" rx="5" ry="5"/>
+  <text class="label-b" x="413" y="363" text-anchor="middle">advanced 档位附加</text>
+  <text class="small" x="413" y="380" text-anchor="middle">自底向上对拍 · reductions · annotated</text>
+  <text class="small" x="413" y="395" text-anchor="middle">attribute_graph · explain · 3 高级题型</text>
+  <rect class="box-dash" x="576" y="228" width="510" height="196" rx="6" ry="6"/>
+  <text class="sec-title" x="590" y="250">C- 管线（compile_cminus）</text>
+  <rect class="box" x="596" y="264" width="226" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="709" y="283" text-anchor="middle">C- 独立词法 + 递归下降</text>
+  <text class="small" x="709" y="300" text-anchor="middle">29 条改写 BNF + 跨行注释 + 错误恢复</text>
+  <rect class="box" x="844" y="264" width="226" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="957" y="283" text-anchor="middle">C- 语义检查与延迟取值翻译</text>
+  <text class="small" x="957" y="300" text-anchor="middle">E3001–E3012 + input()/output() + 扩展四元式</text>
+  <rect class="box-tint" x="596" y="344" width="474" height="62" rx="5" ry="5"/>
+  <text class="label-b" x="833" y="363" text-anchor="middle">C- 共享产物与讲解入口</text>
+  <text class="small" x="833" y="380" text-anchor="middle">复用统一 Module（RetVal / LoadIdx / StoreIdx / AddrOf / LoadInd / StoreInd）</text>
+  <text class="small" x="833" y="395" text-anchor="middle">支持 pl0 run / build / trace / dump / explain_cminus_at --at</text>
+  <path class="edge" d="M 442 174 L 166 174 L 166 262" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="260" y="168">PL/0（默认）</text>
+  <path class="edge" d="M 678 174 L 957 174 L 957 226 L 709 226 L 709 262" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="740" y="168">C-（.cm / --lang=cminus）</text>
+  <path class="edge" d="M 278 288 L 298 288" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 413 312 L 413 328 L 166 328 L 166 342" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="174" y="338">basic</text>
+  <path class="edge" d="M 413 312 L 413 342" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="422" y="332">advanced</text>
+  <path class="edge" d="M 822 288 L 842 288" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 957 312 L 957 328 L 833 328 L 833 342" marker-end="url(#arrow)"/>
+  <rect class="box-dark" x="330" y="452" width="460" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="560" y="471" text-anchor="middle">共享中间表示 Module + ProvRegistry 溯源表 + DiagSink 诊断集</text>
+  <text class="small" x="560" y="488" text-anchor="middle">PL/0 与 C- 在此完全合龙，进入统一门禁、优化与后端</text>
+  <path class="edge" d="M 288 424 L 288 476 L 328 476" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 832 424 L 832 476 L 792 476" marker-end="url(#arrow)"/>
+  <polygon class="box-tint" points="560,522 678,554 560,586 442,554"/>
+  <text class="label-b" x="560" y="552" text-anchor="middle">存在 Error / Fatal？</text>
+  <text class="small" x="560" y="568" text-anchor="middle">合规要求：有错不执行</text>
+  <path class="edge" d="M 560 500 L 560 520" marker-end="url(#arrow)"/>
+  <rect class="box" x="760" y="530" width="310" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="915" y="549" text-anchor="middle">停止代码生成与执行（executable = false）</text>
+  <text class="small" x="915" y="566" text-anchor="middle">输出结构化中文诊断、源码区间与修复建议（pl0 fix）</text>
+  <path class="edge" d="M 678 554 L 758 554" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="684" y="546">是（报错退出）</text>
+  <rect class="box-tint" x="160" y="530" width="224" height="48" rx="5" ry="5"/>
+  <text class="label-b" x="272" y="549" text-anchor="middle">四元式优化器（-O0 / -O1 / -O2）</text>
+  <text class="small" x="272" y="566" text-anchor="middle">PL/0 执行 5 趟优化；C-/扩展保守跳过记 Remark</text>
+  <path class="edge" d="M 442 554 L 386 554" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="392" y="546">否（无错放行）</text>
+  <rect class="box" x="34" y="628" width="240" height="60" rx="5" ry="5"/>
+  <text class="label-b" x="154" y="647" text-anchor="middle">P-code 生成与假想机（默认）</text>
+  <text class="small" x="154" y="664" text-anchor="middle">compile_module(..., ProvRegistry*)</text>
+  <text class="small" x="154" y="679" text-anchor="middle">VM 执行 / trace / 可逆调试</text>
+  <rect class="box" x="296" y="628" width="224" height="60" rx="5" ry="5"/>
+  <text class="label-b" x="408" y="647" text-anchor="middle">WebAssembly 目标（--target=wasm）</text>
+  <text class="small" x="408" y="664" text-anchor="middle">λ 提升支持嵌套过程</text>
+  <text class="small" x="408" y="679" text-anchor="middle">输出 .wasm 并由浏览器/Node 验证</text>
+  <rect class="box" x="542" y="628" width="224" height="60" rx="5" ry="5"/>
+  <text class="label-b" x="654" y="647" text-anchor="middle">LLVM IR 目标（--target=llvm）</text>
+  <text class="small" x="654" y="664" text-anchor="middle">生成可由 Clang 编译的 .ll 目标</text>
+  <text class="small" x="654" y="679" text-anchor="middle">支持多目标差分验证</text>
+  <rect class="box" x="788" y="628" width="298" height="60" rx="5" ry="5"/>
+  <text class="label-b" x="937" y="647" text-anchor="middle">讲解、自测、格式化与 LSP 交互</text>
+  <text class="small" x="937" y="664" text-anchor="middle">explain --at（含 PCode/Run 溯源）</text>
+  <text class="small" x="937" y="679" text-anchor="middle">quiz / check / fmt / lsp</text>
+  <path class="edge" d="M 272 578 L 272 602 L 154 602 L 154 626" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 272 578 L 272 602 L 408 602 L 408 626" marker-end="url(#arrow)"/>
+  <path class="edge" d="M 272 578 L 272 602 L 654 602 L 654 626" marker-end="url(#arrow)"/>
+  <path class="edge-bp" d="M 272 578 L 272 602 L 937 602 L 937 626" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="760" y="597">视图与溯源查询</text>
+  <line class="divider" x1="28" y1="706" x2="1092" y2="706"/>
+  <text class="small" x="28" y="726">注：pl0 fmt 与 pl0 lsp 直接复用 PL/0 词法与递归下降前端（LSP 同时缓存 advanced 档 CompileResult 与 ExplainIndex）；参考解释器 oracle/pl0ref 独立执行源程序用于三方差分验证。</text>
+</svg>

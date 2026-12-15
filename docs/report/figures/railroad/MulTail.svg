@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="156" viewBox="0 0 324 156">
+  <style>
+    .bg { fill: #ffffff; }
+    .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .subtitle { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #444444; }
+    .divider { stroke: #d1d5db; stroke-width: 1; }
+    .track { fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bypass { stroke: #333333; }
+    .arrow { fill: #111111; }
+    .endpoint { fill: #ffffff; stroke: #111111; stroke-width: 2; }
+    .endpoint-end { fill: #111111; stroke: #111111; stroke-width: 2; }
+    .term { fill: #ffffff; stroke: #111111; stroke-width: 1.8; }
+    .term-text { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 13px; font-weight: 700; fill: #111111; text-anchor: middle; }
+    .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
+    .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
+  </style>
+  <rect class="bg" x="0" y="0" width="324" height="156"/>
+  <g class="rule-panel" data-rule="MulTail">
+    <text class="title" x="24" y="20">MulTail</text>
+    <text class="subtitle" x="24" y="37">MulTail ::= { MulOp Factor }</text>
+    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
+    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <g data-ebnf="optional">
+    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
+    <line class="track" x1="262" y1="100" x2="282" y2="100"/>
+    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 262 72 A 10 10 0 0 1 272 82 L 272 90 A 10 10 0 0 0 282 100"/>
+    <polygon class="arrow" points="158,69 164,72 158,75"/>
+    <g data-ebnf="loop">
+    <line class="track" x1="62" y1="100" x2="82" y2="100"/>
+    <line class="track" x1="242" y1="100" x2="262" y2="100"/>
+    <path class="track" d="M 242 100 A 10 10 0 0 1 252 110 L 252 118 A 10 10 0 0 1 242 128"/>
+    <path class="track" d="M 82 128 A 10 10 0 0 1 72 118 L 72 110 A 10 10 0 0 1 82 100"/>
+    <polygon class="arrow" points="249,110 252,116 255,110"/>
+    <polygon class="arrow" points="69,118 72,112 75,118"/>
+    <line class="track" x1="82" y1="128" x2="242" y2="128"/>
+    <polygon class="arrow" points="166,125 160,128 166,131"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="82" y="86" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="116" y="105">MulOp</text>
+    </g>
+    <line class="track" x1="150" y1="100" x2="166" y2="100"/>
+    <polygon class="arrow" points="154,97 160,100 154,103"/>
+    <g class="node-nonterm">
+      <rect class="nonterm" x="166" y="86" width="76" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="204" y="105">Factor</text>
+    </g>
+    </g>
+    </g>
+    <line class="track" x1="282" y1="100" x2="296" y2="100"/>
+    <circle class="endpoint" cx="300" cy="100" r="5"/>
+    <circle class="endpoint-end" cx="300" cy="100" r="2.2"/>
+  </g>
+</svg>
