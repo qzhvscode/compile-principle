@@ -1,0 +1,70 @@
+FIRST(Prog) = {program}
+FIRST(Block) = {const, var, procedure, begin}
+FIRST(ConstOpt) = {const, ε}
+FIRST(ConstItem) = {IDENT}
+FIRST(ConstTail) = {',', ε}
+FIRST(VarOpt) = {var, ε}
+FIRST(VarItem) = {IDENT}
+FIRST(VarTail) = {',', ε}
+FIRST(ProcOpt) = {procedure, ε}
+FIRST(ProcItem) = {procedure}
+FIRST(ProcTail) = {;, ε}
+FIRST(FormalOpt) = {IDENT, ε}
+FIRST(FormalItem) = {IDENT}
+FIRST(FormalTail) = {',', ε}
+FIRST(Body) = {begin}
+FIRST(StatementTail) = {;, ε}
+FIRST(Statement) = {IDENT, begin, if, while, call, read, write}
+FIRST(ElseOpt) = {else, ε}
+FIRST(ActualOpt) = {(, ε}
+FIRST(ActualItem) = {IDENT, INTEGER, +, -, (}
+FIRST(ActualTail) = {',', ε}
+FIRST(ReadItem) = {IDENT}
+FIRST(ReadTail) = {',', ε}
+FIRST(WriteItem) = {IDENT, INTEGER, +, -, (}
+FIRST(WriteTail) = {',', ε}
+FIRST(Condition) = {IDENT, INTEGER, odd, +, -, (}
+FIRST(RelOp) = {=, <>, <, <=, >, >=}
+FIRST(Exp) = {IDENT, INTEGER, +, -, (}
+FIRST(SignOpt) = {+, -, ε}
+FIRST(AddTail) = {+, -, ε}
+FIRST(AddOp) = {+, -}
+FIRST(Term) = {IDENT, INTEGER, (}
+FIRST(MulTail) = {*, /, ε}
+FIRST(MulOp) = {*, /}
+FIRST(Factor) = {IDENT, INTEGER, (}
+FOLLOW(Prog) = {EOF}
+FOLLOW(Block) = {EOF, begin, ;}
+FOLLOW(ConstOpt) = {var, procedure, begin}
+FOLLOW(ConstItem) = {var, procedure, begin, ','}
+FOLLOW(ConstTail) = {var, procedure, begin}
+FOLLOW(VarOpt) = {procedure, begin}
+FOLLOW(VarItem) = {procedure, begin, ','}
+FOLLOW(VarTail) = {procedure, begin}
+FOLLOW(ProcOpt) = {begin}
+FOLLOW(ProcItem) = {begin, ;}
+FOLLOW(ProcTail) = {begin}
+FOLLOW(FormalOpt) = {)}
+FOLLOW(FormalItem) = {), ','}
+FOLLOW(FormalTail) = {)}
+FOLLOW(Body) = {EOF, begin, end, else, ;}
+FOLLOW(StatementTail) = {end}
+FOLLOW(Statement) = {end, else, ;}
+FOLLOW(ElseOpt) = {end, else, ;}
+FOLLOW(ActualOpt) = {end, else, ;}
+FOLLOW(ActualItem) = {), ','}
+FOLLOW(ActualTail) = {)}
+FOLLOW(ReadItem) = {), ','}
+FOLLOW(ReadTail) = {)}
+FOLLOW(WriteItem) = {), ','}
+FOLLOW(WriteTail) = {)}
+FOLLOW(Condition) = {then, do}
+FOLLOW(RelOp) = {IDENT, INTEGER, +, -, (}
+FOLLOW(Exp) = {end, then, else, do, =, <>, <, <=, >, >=, ), ',', ;}
+FOLLOW(SignOpt) = {IDENT, INTEGER, (}
+FOLLOW(AddTail) = {end, then, else, do, =, <>, <, <=, >, >=, ), ',', ;}
+FOLLOW(AddOp) = {IDENT, INTEGER, (}
+FOLLOW(Term) = {end, then, else, do, +, -, =, <>, <, <=, >, >=, ), ',', ;}
+FOLLOW(MulTail) = {end, then, else, do, +, -, =, <>, <, <=, >, >=, ), ',', ;}
+FOLLOW(MulOp) = {IDENT, INTEGER, (}
+FOLLOW(Factor) = {end, then, else, do, +, -, *, /, =, <>, <, <=, >, >=, ), ',', ;}

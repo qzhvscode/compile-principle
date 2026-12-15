@@ -1,0 +1,8 @@
+# 课堂部分答案示例：%only 指定非终结符，使用 # 表示 EOF、eps 表示 ε
+%only Prog, Block, ElseOpt
+FIRST(Prog) = {'program'}
+FOLLOW(Prog) = {#}
+FIRST(Block) = {'const', var, procedure, begin}
+FOLLOW(Block) = {#, begin, ';'}
+FIRST(ElseOpt) = {else, eps}
+FOLLOW(ElseOpt) = {end, else, ';'}
