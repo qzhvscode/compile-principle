@@ -64,7 +64,12 @@ def run(program):
         assert d.request("initialize", adapterID="pl0-lens")["supportsStepBack"]
         d.request("launch", program=str(program), source=str(SOURCE), pl0=str(BIN), input=[3])
         d.wait("initialized")
-        source = {"path":str(SOURCE)}
+        # Windows 上模拟编辑器把盘符和文件名转为另一种大小写。
+        path = str(SOURCE)
+        source = {"path":path.swapcase() if sys.platform == "win32" else path}
+        other = d.request("setBreakpoints", source={"path":path + ".other"},
+                          breakpoints=[{"line":line}])
+        assert not other["breakpoints"][0]["verified"]
         bps = d.request("setBreakpoints", source=source, breakpoints=[
             {"line":line,"condition":"k == 2"}, {"line":99999}, {"line":line,"condition":"foobar()"}])
         assert [b["verified"] for b in bps["breakpoints"]] == [True, False, False]

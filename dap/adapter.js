@@ -121,7 +121,8 @@ async function handle(req) {
       return event('initialized', {});
     }
     case 'setBreakpoints': {
-      const applies = a.source.path && path.resolve(a.source.path) === source;
+      // Windows 下 VS Code 与启动配置的盘符、目录大小写可能不同。
+      const applies = a.source?.path && path.relative(source, a.source.path) === '';
       breaks = applies ? [] : breaks;
       const validLines = new Set(state.code.map(i => i.line));
       const result = (a.breakpoints || []).map(bp => {

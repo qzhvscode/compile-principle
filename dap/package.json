@@ -2,7 +2,7 @@
   "name": "pl0-lens-backend",
   "displayName": "PL/0 Lens 后端调试",
   "description": "单步、活动记录与反向调试",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "pl0-course",
   "engines": {
     "vscode": "^1.75.0"
