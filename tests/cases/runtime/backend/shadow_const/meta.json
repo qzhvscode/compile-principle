@@ -1,0 +1,11 @@
+{
+  "title": "内层常量遮蔽全局变量，过程退出后原变量可见",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "12\n5"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "运行时对最小负数取反，并在回绕后判断符号",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "-2147483648", "output": "-2147483648"}
+  ]
+}

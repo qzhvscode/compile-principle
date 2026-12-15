@@ -1,0 +1,20 @@
+program relaycapture;
+var total
+procedure relay();
+  procedure forward();
+    procedure add();
+    begin
+      total := total + 4
+    end
+  begin
+    call add
+  end
+begin
+  call forward
+end
+begin
+  total := 1;
+  call relay;
+  call relay;
+  write(total)
+end

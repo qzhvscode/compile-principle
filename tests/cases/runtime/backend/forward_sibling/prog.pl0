@@ -1,0 +1,20 @@
+program forwardsibling;
+var g
+procedure bump(a);
+begin
+  g := g + a
+end;
+procedure outer(n);
+  procedure inner();
+  begin
+    call bump(n);
+    write(n)
+  end
+begin
+  call inner;
+  write(n + g)
+end
+begin
+  g := 10;
+  call outer(3)
+end

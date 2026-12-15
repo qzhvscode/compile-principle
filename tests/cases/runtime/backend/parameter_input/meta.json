@@ -1,0 +1,11 @@
+{
+  "title": "read 直接写形参在当前帧生效",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "99", "output": "99\n4"}
+  ]
+}

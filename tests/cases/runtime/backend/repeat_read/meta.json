@@ -1,0 +1,11 @@
+{
+  "title": "同一条 read 对同一变量写入三次，以最后一个为准",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "10 11 12", "output": "12"}
+  ]
+}

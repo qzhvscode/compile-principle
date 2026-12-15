@@ -1,0 +1,17 @@
+program treereturn;
+var r
+procedure count(n);
+  var left
+begin
+  if n = 0 then r := 1
+  else begin
+    call count(n - 1);
+    left := r;
+    call count(n - 1);
+    r := r + left
+  end
+end
+begin
+  call count(4);
+  write(r)
+end

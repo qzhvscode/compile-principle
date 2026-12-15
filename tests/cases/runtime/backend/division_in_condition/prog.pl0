@@ -1,0 +1,6 @@
+program divisionincondition;
+var n
+begin
+  read(n);
+  if 1 / n > 0 then write(1) else write(2)
+end

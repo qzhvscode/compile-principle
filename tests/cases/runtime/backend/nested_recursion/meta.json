@@ -1,0 +1,11 @@
+{
+  "title": "内层过程自递归，所有调用共享同一个外层局部量",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "10\n1"}
+  ]
+}

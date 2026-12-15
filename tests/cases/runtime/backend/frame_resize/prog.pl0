@@ -1,0 +1,20 @@
+program frameresize;
+procedure big(k);
+  var a, b, c, d
+begin
+  write(d);
+  a := k;
+  b := a + 1;
+  c := b + 1;
+  d := c + 1;
+  write(d)
+end;
+procedure tiny();
+begin
+  write(0)
+end
+begin
+  call big(5);
+  call tiny;
+  call big(7)
+end

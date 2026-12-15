@@ -1,0 +1,11 @@
+{
+  "title": "一帧两次递归，第二次调用后仍能读取第一份结果",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "16"}
+  ]
+}

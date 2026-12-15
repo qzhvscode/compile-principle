@@ -1,0 +1,11 @@
+{
+  "title": "哨兵结束输入，后面非法单词不能提前报错",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "1 -2 8 0 junk", "output": "7"}
+  ]
+}

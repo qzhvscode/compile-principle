@@ -1,0 +1,12 @@
+program shadowconst;
+var k
+procedure p();
+  const k := 11
+begin
+  write(k + 1)
+end
+begin
+  k := 5;
+  call p;
+  write(k)
+end

@@ -1,0 +1,17 @@
+program paramandglobal;
+var v
+procedure p(v);
+  procedure q(v);
+  begin
+    v := v * 2;
+    write(v)
+  end
+begin
+  call q(v + 1);
+  write(v)
+end
+begin
+  v := 7;
+  call p(v - 2);
+  write(v)
+end

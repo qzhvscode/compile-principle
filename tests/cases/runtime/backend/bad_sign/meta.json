@@ -1,0 +1,12 @@
+{
+  "title": "孤立正号不是整数，首个 read 即失败",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "+ 3", "outputBeforeError": "10", "inputsRead": 0, "fault": "input", "line": 5}
+  ],
+  "diags": [5000]
+}

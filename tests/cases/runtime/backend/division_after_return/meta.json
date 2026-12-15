@@ -1,0 +1,12 @@
+{
+  "title": "子过程改分母为零，出错位置应指向返回后的除法",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "", "outputBeforeError": "3\n0", "inputsRead": 0, "fault": "division", "line": 12}
+  ],
+  "diags": [5000]
+}

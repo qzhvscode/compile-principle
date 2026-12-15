@@ -1,0 +1,6 @@
+program repeatread;
+var a
+begin
+  read(a, a, a);
+  write(a)
+end

@@ -1,0 +1,6 @@
+program mindivisor;
+var d
+begin
+  read(d);
+  write(d / d, 1 / d, 2147483647 / d, d / 3)
+end

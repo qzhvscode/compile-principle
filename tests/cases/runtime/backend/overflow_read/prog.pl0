@@ -1,0 +1,6 @@
+program overflowread;
+var a, b, c
+begin
+  read(a, b, c);
+  write(a, b, c)
+end

@@ -1,0 +1,11 @@
+{
+  "title": "两端点直接比较，避免相减溢出改变大小关系",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "-2147483648 2147483647", "output": "1\n2\n3"}
+  ]
+}

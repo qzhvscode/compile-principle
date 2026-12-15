@@ -1,0 +1,9 @@
+program oddnegative;
+var n
+begin
+  n := -3;
+  while n <= 0 do begin
+    if odd n then write(n) else write(10);
+    n := n + 1
+  end
+end

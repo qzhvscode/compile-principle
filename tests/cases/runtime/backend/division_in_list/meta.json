@@ -1,0 +1,12 @@
+{
+  "title": "同一条 write 的第二项除零，只输出第一项",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "0", "outputBeforeError": "10", "inputsRead": 1, "fault": "division", "line": 5}
+  ],
+  "diags": [5000]
+}

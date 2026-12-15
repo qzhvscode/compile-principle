@@ -1,0 +1,12 @@
+{
+  "title": "被调过程读入耗尽时停止，不执行主调者的下一条语句",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "", "outputBeforeError": "31", "inputsRead": 0, "fault": "input", "line": 6}
+  ],
+  "diags": [5000]
+}

@@ -1,0 +1,16 @@
+program outerread;
+var x
+procedure p();
+  var y
+  procedure q();
+  begin
+    read(y, x)
+  end
+begin
+  call q;
+  write(y)
+end
+begin
+  call p;
+  write(x)
+end

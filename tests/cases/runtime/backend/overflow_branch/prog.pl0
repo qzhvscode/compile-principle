@@ -1,0 +1,7 @@
+program overflowbranch;
+var x
+begin
+  read(x);
+  x := x * x;
+  if x = 0 then write(17) else write(x)
+end

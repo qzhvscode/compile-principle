@@ -1,0 +1,11 @@
+{
+  "title": "被调者改全局变量，传入的表达式值保持不变",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "49\n0\n0"}
+  ]
+}

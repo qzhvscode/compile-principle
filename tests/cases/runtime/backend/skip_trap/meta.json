@@ -1,0 +1,11 @@
+{
+  "title": "负条件进入 else，跳过常量除零和输入操作",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "-8", "output": "8"}
+  ]
+}

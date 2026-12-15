@@ -1,0 +1,11 @@
+program readloopeof;
+var n, x, s
+begin
+  n := 3;
+  while n > 0 do begin
+    read(x);
+    s := s + x;
+    write(s);
+    n := n - 1
+  end
+end

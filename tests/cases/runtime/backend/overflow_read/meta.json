@@ -1,0 +1,12 @@
+{
+  "title": "多变量 read 的最后一项越界，前两次成功读入",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "3 5 2147483648", "outputBeforeError": "", "inputsRead": 2, "fault": "input", "line": 4}
+  ],
+  "diags": [5000]
+}

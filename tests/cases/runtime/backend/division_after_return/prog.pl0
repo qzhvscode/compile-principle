@@ -1,0 +1,13 @@
+program divisionafterreturn;
+var d
+procedure reset();
+begin
+  d := 0;
+  write(d)
+end
+begin
+  d := 3;
+  write(9 / d);
+  call reset;
+  write(9 / d)
+end

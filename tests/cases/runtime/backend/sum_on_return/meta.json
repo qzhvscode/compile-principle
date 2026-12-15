@@ -1,0 +1,11 @@
+{
+  "title": "递归读取整数，返回时按逆序写出并累加",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "8 -2 4", "output": "4\n-2\n8\n10"}
+  ]
+}

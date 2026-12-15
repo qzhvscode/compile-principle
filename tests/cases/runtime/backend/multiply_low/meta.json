@@ -1,0 +1,11 @@
+{
+  "title": "先乘后除，乘积按有符号 32 位回绕再截断",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "2147483647 2", "output": "-1\n2147483646\n2147483647"}
+  ]
+}

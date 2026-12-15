@@ -1,0 +1,12 @@
+{
+  "title": "循环第三次读入耗尽，保留前两轮部分和",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "4 7", "outputBeforeError": "4\n11", "inputsRead": 2, "fault": "input", "line": 6}
+  ],
+  "diags": [5000]
+}

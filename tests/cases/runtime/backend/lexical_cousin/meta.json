@@ -1,0 +1,11 @@
+{
+  "title": "两条过程分支各有同名子过程，按定义点分派",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "5\n-4"}
+  ]
+}

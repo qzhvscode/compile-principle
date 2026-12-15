@@ -1,0 +1,16 @@
+program sumonreturn;
+var total
+procedure readall(n);
+  var x
+begin
+  if n > 0 then begin
+    read(x);
+    call readall(n - 1);
+    total := total + x;
+    write(x)
+  end
+end
+begin
+  call readall(3);
+  write(total)
+end

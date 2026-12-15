@@ -1,0 +1,6 @@
+program divisioninlist;
+var d
+begin
+  read(d);
+  write(10, 1 / d, 90)
+end

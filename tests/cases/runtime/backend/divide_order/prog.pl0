@@ -1,0 +1,6 @@
+program divideorder;
+var x, y, z
+begin
+  read(x, y, z);
+  write(x / y / z, x / (y / z), x / (z + y))
+end

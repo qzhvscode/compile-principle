@@ -1,0 +1,11 @@
+{
+  "title": "循环条件先检查分母，退出时不再执行除法",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "3", "output": "4\n6\n12\n0"}
+  ]
+}

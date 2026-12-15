@@ -1,0 +1,11 @@
+{
+  "title": "同层兄弟过程使用同名局部量，调用后各读自己的帧",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "4\n6"}
+  ]
+}

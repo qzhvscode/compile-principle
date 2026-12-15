@@ -1,0 +1,11 @@
+program stacklastlocal;
+var g, guard
+procedure f(a, b, c, d);
+begin
+  g := a - b + c - d
+end
+begin
+  guard := 91;
+  call f(8, 4, 2, 1);
+  write(g, guard)
+end

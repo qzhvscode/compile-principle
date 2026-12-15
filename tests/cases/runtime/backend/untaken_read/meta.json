@@ -1,0 +1,11 @@
+{
+  "title": "跳过的 read 不消费输入，后续成功读一个整数",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "42 notused", "output": "1\n42"}
+  ]
+}

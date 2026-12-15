@@ -1,0 +1,13 @@
+program crossargs;
+procedure pack(a, b);
+begin
+  write(10 * a + b)
+end;
+procedure callboth(a, b);
+begin
+  call pack(b, a);
+  call pack(a, b)
+end
+begin
+  call callboth(2, 7)
+end

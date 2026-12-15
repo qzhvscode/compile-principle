@@ -1,0 +1,11 @@
+program divisioninarg;
+var x
+procedure f(a, b);
+begin
+  write(a, b)
+end
+begin
+  read(x);
+  write(7);
+  call f(4, 2 / (x - 3))
+end

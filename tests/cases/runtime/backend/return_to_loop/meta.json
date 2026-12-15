@@ -1,0 +1,11 @@
+{
+  "title": "过程调用紧接循环回边，条件重新读取被改写的变量",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "19\n9\n4\n2\n1\n0"}
+  ]
+}

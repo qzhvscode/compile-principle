@@ -1,0 +1,11 @@
+{
+  "title": "多参数尾递归向后轮换，传参时读旧帧",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "3\n1\n2"}
+  ]
+}

@@ -1,0 +1,11 @@
+program returntoloop;
+var n
+procedure halve();
+begin
+  n := n / 2
+end
+begin
+  n := 19;
+  while n > 0 do begin write(n); call halve end;
+  write(n)
+end

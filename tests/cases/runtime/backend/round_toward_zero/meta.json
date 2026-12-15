@@ -1,0 +1,11 @@
+{
+  "title": "负商截断后恢复被除数和余数",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "-12 5", "output": "-2\n-2\n-12"}
+  ]
+}

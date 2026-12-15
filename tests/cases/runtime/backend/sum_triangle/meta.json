@@ -1,0 +1,11 @@
+{
+  "title": "双重循环在内层跳过奇数，外层继续累加",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "0\n2\n4\n10"}
+  ]
+}

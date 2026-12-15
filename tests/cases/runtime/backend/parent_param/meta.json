@@ -1,0 +1,11 @@
+{
+  "title": "子过程修改父过程的值参，外部实参不变",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "11\n8"}
+  ]
+}
