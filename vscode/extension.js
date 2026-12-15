@@ -16,14 +16,13 @@ function activate(context) {
     documentSelector: [{ scheme: "file", language: "pl0" }],
   };
   client = new LanguageClient("pl0-lens", "PL/0 Language Server", serverOptions, clientOptions);
-  context.subscriptions.push(client.start());
+  client.start();
+  context.subscriptions.push({ dispose: () => client.stop() });
 }
 
 function deactivate() {
   if (!client) return undefined;
-  const stopping = client;
-  client = undefined;
-  return stopping.stop();
+  return client.stop();
 }
 
 module.exports = { activate, deactivate };

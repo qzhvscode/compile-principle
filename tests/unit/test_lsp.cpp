@@ -6,6 +6,7 @@
 // 以及畸形帧、非法 JSON、未知方法等异常路径。
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -688,11 +689,192 @@ TEST_CASE("LSP：嵌套过程 documentSymbol 层级大纲") {
   CHECK(std::ranges::find(kinds, std::pair<std::string, int>{"q", 12}) != kinds.end());
 }
 
+TEST_CASE("LSP：rename 防止跨作用域名字捕获并保留合法重命名") {
+  const std::string uri = "file:///capture.pl0";
+  const std::string source =
+      "program t;\n"
+      "var x, y\n"
+      "procedure p(k);\n"
+      "  var z\n"
+      "  begin z := x + k; x := z + 1 end\n"
+      "begin\n"
+      "  x := 1; call p(2); write(x); y := x; write(y)\n"
+      "end\n";
+  std::string input;
+  append_message(input, make_message(1, "initialize", lsp::Json::object()));
+  {
+    lsp::Json params = lsp::Json::object();
+    lsp::Json document = lsp::Json::object();
+    document.set("uri", lsp::Json::string(uri));
+    document.set("languageId", lsp::Json::string("pl0"));
+    document.set("version", lsp::Json::integer(1));
+    document.set("text", lsp::Json::string(source));
+    params.set("textDocument", std::move(document));
+    append_message(input, make_message(std::nullopt, "textDocument/didOpen", std::move(params)));
+  }
+  const auto rename_params = [&](int line, int character, std::string_view new_name) {
+    lsp::Json params = position_params(uri, line, character);
+    params.set("newName", lsp::Json::string(std::string(new_name)));
+    return params;
+  };
+  // 全局 x → z、局部 z → x、形参 k → x 都会造成跨作用域名字捕获，必须拒绝。
+  append_message(input, make_message(2, "textDocument/rename", rename_params(1, 4, "z")));
+  append_message(input, make_message(3, "textDocument/rename", rename_params(3, 6, "x")));
+  append_message(input, make_message(4, "textDocument/rename", rename_params(2, 12, "x")));
+  // 不冲突的合法重命名仍然通过。
+  append_message(input, make_message(5, "textDocument/rename", rename_params(1, 4, "limit")));
+  append_message(input, make_message(6, "shutdown", lsp::Json::object()));
+  append_message(input, make_message(std::nullopt, "exit", lsp::Json::object()));
+
+  std::istringstream stream(input);
+  std::ostringstream output;
+  lsp::LspServer server(stream, output);
+  CHECK_EQ(server.run(), 0);
+  const std::vector<lsp::Json> messages = parse_output(output.str());
+  for (const int request_id : {2, 3, 4}) {
+    const lsp::Json* response = find_response(messages, request_id);
+    CHECK(response != nullptr);
+    if (response == nullptr) continue;
+    CHECK_EQ(error_code(*response), -32602);
+    const lsp::Json* error = response->find("error");
+    const std::string message = error != nullptr ? error->string_field("message").value_or("") : "";
+    CHECK(message.find("重命名会改变名字绑定") != std::string::npos);
+  }
+  const lsp::Json* legal = find_response(messages, 5);
+  CHECK(legal != nullptr);
+  if (legal != nullptr) {
+    const lsp::Json* result = legal->find("result");
+    const lsp::Json* changes = result != nullptr ? result->find("changes") : nullptr;
+    const lsp::Json* edits = changes != nullptr ? changes->find(uri) : nullptr;
+    CHECK(edits != nullptr && edits->is_array());
+    if (edits != nullptr) {
+      CHECK_EQ(edits->items().size(), std::size_t{6});
+      for (const lsp::Json& edit : edits->items()) {
+        CHECK_EQ(edit.string_field("newText").value_or(""), std::string("limit"));
+      }
+    }
+  }
+  const lsp::Json* shutdown = find_response(messages, 6);
+  CHECK(shutdown != nullptr);
+  if (shutdown != nullptr) {
+    const lsp::Json* result = shutdown->find("result");
+    CHECK(result != nullptr && result->is_null());
+  }
+}
+
+TEST_CASE("LSP：超大 Content-Length 返回 ParseError 且服务继续存活") {
+  const std::array<std::string_view, 2> lengths = {"99999999999999999", "18446744073709551615"};
+  for (const std::string_view length : lengths) {
+    std::string input = "Content-Length: " + std::string(length) + "\r\n\r\n";
+    append_message(input, make_message(1, "initialize", lsp::Json::object()));
+    append_message(input, make_message(2, "shutdown", lsp::Json::object()));
+    append_message(input, make_message(std::nullopt, "exit", lsp::Json::object()));
+    std::istringstream stream(input);
+    std::ostringstream output;
+    lsp::LspServer server(stream, output);
+    CHECK_EQ(server.run(), 0);
+    const std::vector<lsp::Json> messages = parse_output(output.str());
+    CHECK(!messages.empty());
+    if (!messages.empty()) {
+      const lsp::Json* error = messages.front().find("error");
+      CHECK(error != nullptr);
+      if (error != nullptr) CHECK_EQ(error->int_field("code", 0), std::int64_t{-32700});
+      const lsp::Json* id = messages.front().find("id");
+      CHECK(id != nullptr && id->is_null());
+    }
+    const lsp::Json* initialize = find_response(messages, 1);
+    CHECK(initialize != nullptr);
+    if (initialize != nullptr) CHECK(initialize->find("result") != nullptr);
+    const lsp::Json* shutdown = find_response(messages, 2);
+    CHECK(shutdown != nullptr);
+    if (shutdown != nullptr) {
+      const lsp::Json* result = shutdown->find("result");
+      CHECK(result != nullptr && result->is_null());
+    }
+  }
+}
+
+TEST_CASE("LSP：生命周期校验与非法 method 回传 id") {
+  const std::string uri = "file:///life.pl0";
+  std::string input;
+  // initialize 之前：shutdown 与 hover 请求均返回 -32002。
+  append_message(input, make_message(0, "shutdown", lsp::Json::object()));
+  append_message(input, make_message(1, "textDocument/hover", position_params(uri, 0, 0)));
+  append_message(input, make_message(2, "initialize", lsp::Json::object()));
+  // N1：method 不是字符串，但 id 为整数 18 / 字符串 "req-x"，错误响应必须原样回传 id。
+  {
+    lsp::Json bad = lsp::Json::object();
+    bad.set("jsonrpc", lsp::Json::string("2.0"));
+    bad.set("id", lsp::Json::integer(18));
+    bad.set("method", lsp::Json::integer(123));
+    bad.set("params", lsp::Json::object());
+    append_message(input, bad);
+  }
+  {
+    lsp::Json bad = lsp::Json::object();
+    bad.set("jsonrpc", lsp::Json::string("2.0"));
+    bad.set("id", lsp::Json::string("req-x"));
+    bad.set("method", lsp::Json::boolean(true));
+    bad.set("params", lsp::Json::object());
+    append_message(input, bad);
+  }
+  append_message(input, make_message(3, "shutdown", lsp::Json::object()));
+  // shutdown 之后：非 exit 请求返回 -32600。
+  append_message(input, make_message(4, "textDocument/hover", position_params(uri, 0, 0)));
+  append_message(input, make_message(std::nullopt, "exit", lsp::Json::object()));
+
+  std::istringstream stream(input);
+  std::ostringstream output;
+  lsp::LspServer server(stream, output);
+  CHECK_EQ(server.run(), 0);
+  const std::vector<lsp::Json> messages = parse_output(output.str());
+
+  const lsp::Json* before_shutdown = find_response(messages, 0);
+  const lsp::Json* before_hover = find_response(messages, 1);
+  CHECK(before_shutdown != nullptr && before_hover != nullptr);
+  if (before_shutdown != nullptr) CHECK_EQ(error_code(*before_shutdown), -32002);
+  if (before_hover != nullptr) CHECK_EQ(error_code(*before_hover), -32002);
+
+  const lsp::Json* initialize = find_response(messages, 2);
+  CHECK(initialize != nullptr);
+  if (initialize != nullptr) CHECK(initialize->find("result") != nullptr);
+
+  const lsp::Json* integer_id_response = find_response(messages, 18);
+  CHECK(integer_id_response != nullptr);
+  if (integer_id_response != nullptr) {
+    CHECK_EQ(error_code(*integer_id_response), -32600);
+    const lsp::Json* id = integer_id_response->find("id");
+    CHECK(id != nullptr && id->is_number() && id->as_int(-1) == 18);
+  }
+  const lsp::Json* string_id_response = nullptr;
+  for (const lsp::Json& message : messages) {
+    if (message.find("method") != nullptr) continue;
+    const lsp::Json* id = message.find("id");
+    if (id != nullptr && id->is_string() && id->as_string() == "req-x") {
+      string_id_response = &message;
+      break;
+    }
+  }
+  CHECK(string_id_response != nullptr);
+  if (string_id_response != nullptr) CHECK_EQ(error_code(*string_id_response), -32600);
+
+  const lsp::Json* shutdown = find_response(messages, 3);
+  CHECK(shutdown != nullptr);
+  if (shutdown != nullptr) {
+    const lsp::Json* result = shutdown->find("result");
+    CHECK(result != nullptr && result->is_null());
+  }
+  const lsp::Json* after_shutdown = find_response(messages, 4);
+  CHECK(after_shutdown != nullptr);
+  if (after_shutdown != nullptr) CHECK_EQ(error_code(*after_shutdown), -32600);
+}
+
 TEST_CASE("LSP：畸形帧与非法 JSON 优雅报错不崩溃") {
   {
     const std::string body = "{not json";
     std::string input = "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
-    append_message(input, make_message(1, "shutdown", lsp::Json::object()));
+    append_message(input, make_message(1, "initialize", lsp::Json::object()));
+    append_message(input, make_message(2, "shutdown", lsp::Json::object()));
     append_message(input, make_message(std::nullopt, "exit", lsp::Json::object()));
     std::istringstream stream(input);
     std::ostringstream output;
@@ -707,7 +889,7 @@ TEST_CASE("LSP：畸形帧与非法 JSON 优雅报错不崩溃") {
       if (error != nullptr) CHECK_EQ(error->int_field("code", 0), std::int64_t{-32700});
       CHECK(messages.front().find("id") != nullptr && messages.front().find("id")->is_null());
     }
-    const lsp::Json* shutdown = find_response(messages, 1);
+    const lsp::Json* shutdown = find_response(messages, 2);
     CHECK(shutdown != nullptr);
     if (shutdown != nullptr) {
       const lsp::Json* result = shutdown->find("result");
@@ -728,6 +910,26 @@ TEST_CASE("LSP：畸形帧与非法 JSON 优雅报错不崩溃") {
       const lsp::Json* error = messages.front().find("error");
       CHECK(error != nullptr);
       if (error != nullptr) CHECK_EQ(error->int_field("code", 0), std::int64_t{-32700});
+    }
+  }
+  {
+    // N4：非法 Content-Length 帧头后先读到空行，不残留空行污染下一帧。
+    std::string input = "Content-Length: abc\r\nX-Extra: 1\r\n\r\n";
+    append_message(input, make_message(1, "initialize", lsp::Json::object()));
+    append_message(input, make_message(2, "shutdown", lsp::Json::object()));
+    append_message(input, make_message(std::nullopt, "exit", lsp::Json::object()));
+    std::istringstream stream(input);
+    std::ostringstream output;
+    lsp::LspServer server(stream, output);
+    CHECK_EQ(server.run(), 0);
+    const std::vector<lsp::Json> messages = parse_output(output.str());
+    CHECK_EQ(messages.size(), std::size_t{3});
+    if (messages.size() == 3) {
+      const lsp::Json* error = messages.front().find("error");
+      CHECK(error != nullptr);
+      if (error != nullptr) CHECK_EQ(error->int_field("code", 0), std::int64_t{-32700});
+      CHECK(find_response(messages, 1) != nullptr);
+      CHECK(find_response(messages, 2) != nullptr);
     }
   }
   {

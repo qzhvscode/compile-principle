@@ -50,6 +50,8 @@ constexpr int kParseError = -32700;
 constexpr int kInvalidRequest = -32600;
 constexpr int kMethodNotFound = -32601;
 constexpr int kInvalidParams = -32602;
+constexpr int kInternalError = -32603;
+constexpr int kServerNotInitialized = -32002;
 
 Json position_json(Position position) {
   Json out = Json::object();
@@ -188,6 +190,85 @@ const explain::AstNode* child_with_kind(const explain::Ast& ast, const explain::
   return nullptr;
 }
 
+// ---------------------------------------------------------------------------
+// 重命名捕获防护：在源码副本上套用编辑并重新编译，逐一比对名字绑定
+// ---------------------------------------------------------------------------
+
+struct RenameOffsetEdit {
+  std::uint32_t begin = 0;
+  std::uint32_t end = 0;
+  std::string replacement;
+  std::uint32_t new_begin = 0;
+};
+
+bool apply_rename_edits(std::string_view source, std::vector<RenameOffsetEdit>& edits,
+                        std::string& out) {
+  std::sort(edits.begin(), edits.end(), [](const RenameOffsetEdit& left,
+                                           const RenameOffsetEdit& right) {
+    if (left.begin != right.begin) return left.begin < right.begin;
+    return left.end < right.end;
+  });
+  out.clear();
+  out.reserve(source.size());
+  std::size_t cursor = 0;
+  for (RenameOffsetEdit& edit : edits) {
+    if (edit.begin > edit.end || edit.end > source.size() || edit.begin < cursor) return false;
+    out.append(source.substr(cursor, edit.begin - cursor));
+    edit.new_begin = static_cast<std::uint32_t>(out.size());
+    out += edit.replacement;
+    cursor = edit.end;
+  }
+  out.append(source.substr(cursor));
+  return true;
+}
+
+std::uint32_t shifted_offset(std::uint32_t offset, const std::vector<RenameOffsetEdit>& edits) {
+  std::int64_t shifted = static_cast<std::int64_t>(offset);
+  for (const RenameOffsetEdit& edit : edits) {
+    if (edit.end > offset) break;
+    shifted += static_cast<std::int64_t>(edit.replacement.size()) -
+               static_cast<std::int64_t>(edit.end - edit.begin);
+  }
+  return static_cast<std::uint32_t>(shifted);
+}
+
+std::pair<std::uint32_t, std::uint32_t> mapped_range(const SourceRange& range,
+                                                     const std::vector<RenameOffsetEdit>& edits) {
+  for (const RenameOffsetEdit& edit : edits) {
+    if (edit.begin == range.begin.offset && edit.end == range.end.offset) {
+      return {edit.new_begin, edit.new_begin + static_cast<std::uint32_t>(edit.replacement.size())};
+    }
+  }
+  return {shifted_offset(range.begin.offset, edits), shifted_offset(range.end.offset, edits)};
+}
+
+using SiteKey = std::pair<std::uint32_t, std::uint32_t>;
+
+std::map<SiteKey, SymId> binding_sites(const pipeline::CompileResult& result) {
+  std::map<SiteKey, SymId> sites;
+  for (const Symbol& symbol : result.symbols) {
+    if (symbol.decl.end.offset > symbol.decl.begin.offset) {
+      sites.try_emplace({symbol.decl.begin.offset, symbol.decl.end.offset}, symbol.id);
+    }
+  }
+  for (const XrefEntry& entry : result.xref) {
+    for (const Reference& reference : entry.references) {
+      if (reference.range.end.offset > reference.range.begin.offset) {
+        sites.try_emplace({reference.range.begin.offset, reference.range.end.offset}, entry.symbol);
+      }
+    }
+  }
+  return sites;
+}
+
+std::size_t error_diag_count(const std::vector<Diag>& diags) {
+  std::size_t count = 0;
+  for (const Diag& diag : diags) {
+    if (diag.severity == Severity::Error || diag.severity == Severity::Fatal) ++count;
+  }
+  return count;
+}
+
 }  // namespace
 
 struct LspServer::Impl {
@@ -214,7 +295,16 @@ struct LspServer::Impl {
         send_error(Json::null(), kParseError, "Parse error: " + error);
         continue;
       }
-      handle_message(*message);
+      const Json* id_value = message->is_object() ? message->find("id") : nullptr;
+      const bool has_id = id_value != nullptr;
+      const Json response_id = has_id ? *id_value : Json::null();
+      try {
+        handle_message(*message);
+      } catch (const std::exception& failure) {
+        if (has_id) send_error(response_id, kInternalError, std::string("Internal error: ") + failure.what());
+      } catch (...) {
+        if (has_id) send_error(response_id, kInternalError, "Internal error");
+      }
     }
     return exit_code_;
   }
@@ -562,6 +652,57 @@ struct LspServer::Impl {
     send_response(id, std::move(result));
   }
 
+  bool rename_preserves_bindings(const Document& document, std::string_view renamed_source,
+                                 const std::vector<RenameOffsetEdit>& edits) const {
+    pipeline::CompileResult recompiled;
+    try {
+      parse::RecursiveDescentParser parser;
+      pipeline::CompileOptions options;
+      options.profile = Profile::Advanced;
+      options.file = 0;
+      recompiled = pipeline::compile_source(renamed_source, parser, options);
+    } catch (const std::exception&) {
+      return false;
+    }
+    if (error_diag_count(recompiled.diags) > error_diag_count(document.result.diags)) {
+      return false;
+    }
+    const std::map<SiteKey, SymId> old_sites = binding_sites(document.result);
+    const std::map<SiteKey, SymId> new_sites = binding_sites(recompiled);
+    std::map<SiteKey, SymId> new_decl_sites;
+    for (const Symbol& symbol : recompiled.symbols) {
+      if (symbol.decl.end.offset > symbol.decl.begin.offset) {
+        new_decl_sites.try_emplace({symbol.decl.begin.offset, symbol.decl.end.offset}, symbol.id);
+      }
+    }
+    std::map<SymId, SymId> symbol_map;
+    for (const Symbol& symbol : document.result.symbols) {
+      if (symbol.decl.end.offset <= symbol.decl.begin.offset) continue;
+      const auto mapped = mapped_range(symbol.decl, edits);
+      const auto found = new_decl_sites.find({mapped.first, mapped.second});
+      if (found == new_decl_sites.end()) return false;
+      symbol_map.emplace(symbol.id, found->second);
+    }
+    for (const Token& token : document.result.tokens) {
+      if (token.kind != TokenKind::Ident) continue;
+      const SiteKey old_key{token.range.begin.offset, token.range.end.offset};
+      const auto old_found = old_sites.find(old_key);
+      const auto mapped = mapped_range(token.range, edits);
+      const auto new_found = new_sites.find({mapped.first, mapped.second});
+      const bool had_binding = old_found != old_sites.end();
+      const bool has_binding = new_found != new_sites.end();
+      if (!had_binding) {
+        if (has_binding) return false;
+        continue;
+      }
+      if (!has_binding) return false;
+      const auto expected = symbol_map.find(old_found->second);
+      if (expected == symbol_map.end()) return false;
+      if (new_found->second != expected->second) return false;
+    }
+    return true;
+  }
+
   void handle_rename(const Json& id, const Json& params) {
     std::string uri;
     Position position;
@@ -609,20 +750,35 @@ struct LspServer::Impl {
         return;
       }
     }
-    Json edits = Json::array();
-    // WorkspaceEdit 的 TextEdit 只需要 range/newText：声明一次，引用各一次。
-    Json first_edit = Json::object();
-    first_edit.set("range", range_json(source_range_to_lsp(document->text, target->decl)));
-    first_edit.set("newText", Json::string(*new_name));
-    edits.push(std::move(first_edit));
+    std::vector<RenameOffsetEdit> offset_edits;
+    const auto add_edit = [&](const SourceRange& range) {
+      if (range.end.offset <= range.begin.offset) return;
+      for (const RenameOffsetEdit& existing : offset_edits) {
+        if (existing.begin == range.begin.offset && existing.end == range.end.offset) return;
+      }
+      RenameOffsetEdit edit;
+      edit.begin = range.begin.offset;
+      edit.end = range.end.offset;
+      edit.replacement = *new_name;
+      offset_edits.push_back(std::move(edit));
+    };
+    add_edit(target->decl);
     for (const XrefEntry& entry : document->result.xref) {
       if (entry.symbol != target->id) continue;
-      for (const Reference& reference : entry.references) {
-        Json edit = Json::object();
-        edit.set("range", range_json(source_range_to_lsp(document->text, reference.range)));
-        edit.set("newText", Json::string(*new_name));
-        edits.push(std::move(edit));
-      }
+      for (const Reference& reference : entry.references) add_edit(reference.range);
+    }
+    std::string renamed_source;
+    if (!apply_rename_edits(document->text, offset_edits, renamed_source)) {
+      send_error(id, kInvalidParams, "重命名范围无效或互相重叠，已拒绝");
+      return;
+    }
+    if (!rename_preserves_bindings(*document, renamed_source, offset_edits)) {
+      send_error(id, kInvalidParams, "重命名会改变名字绑定，已拒绝");
+      return;
+    }
+    Json edits = Json::array();
+    for (const RenameOffsetEdit& edit : offset_edits) {
+      edits.push(text_edit_offsets(*document, edit.begin, edit.end, edit.replacement));
     }
     Json changes = Json::object();
     changes.set(uri, std::move(edits));
@@ -884,26 +1040,29 @@ struct LspServer::Impl {
       send_error(Json::null(), kInvalidRequest, "Invalid Request");
       return;
     }
-    const Json* method_value = message.find("method");
-    if (method_value == nullptr) return;  // 客户端对服务端请求的响应：当前未发请求，忽略
-    if (!method_value->is_string()) {
-      send_error(Json::null(), kInvalidRequest, "Invalid Request");
-      return;
-    }
-    const std::string method = method_value->as_string();
+    // N1：method 非法时也尽量原样回传可读出的 id（整数/字符串均可）。
     const Json* id_value = message.find("id");
     const bool has_id = id_value != nullptr;
     const Json id = has_id ? *id_value : Json::null();
+    const Json* method_value = message.find("method");
+    if (method_value == nullptr) return;  // 客户端对服务端请求的响应：当前未发请求，忽略
+    if (!method_value->is_string()) {
+      send_error(id, kInvalidRequest, "Invalid Request: method must be a string");
+      return;
+    }
+    const std::string method = method_value->as_string();
     const Json* params_value = message.find("params");
     const Json params = params_value != nullptr ? *params_value : Json::object();
 
-    if (method == "$/cancelRequest" || method == "initialized") return;
     if (method == "exit") {
       exit_requested_ = true;
       exit_code_ = shutdown_received_ ? 0 : 1;
       return;
     }
     if (!has_id) {
+      // 生命周期外的通知静默忽略（exit 已在上面处理）。
+      if (!initialized_ || shutdown_received_) return;
+      if (method == "$/cancelRequest" || method == "initialized") return;
       if (method == "textDocument/didOpen") handle_did_open(params);
       else if (method == "textDocument/didChange") handle_did_change(params);
       else if (method == "textDocument/didClose") handle_did_close(params);
@@ -922,10 +1081,24 @@ struct LspServer::Impl {
       }
       return;
     }
+    if (shutdown_received_) {
+      send_error(id, kInvalidRequest, "Invalid Request: server is shutting down");
+      return;
+    }
     if (method == "initialize") {
+      if (initialized_) {
+        send_error(id, kInvalidRequest, "Invalid Request: already initialized");
+        return;
+      }
+      initialized_ = true;
       handle_initialize(id);
       return;
     }
+    if (!initialized_) {
+      send_error(id, kServerNotInitialized, "Server not initialized");
+      return;
+    }
+    if (method == "$/cancelRequest" || method == "initialized") return;
     if (method == "shutdown") {
       shutdown_received_ = true;
       send_response(id, Json::null());
@@ -957,6 +1130,7 @@ struct LspServer::Impl {
   std::istream& input_;
   std::ostream& output_;
   std::map<std::string, std::unique_ptr<Document>, std::less<>> documents_;
+  bool initialized_ = false;
   bool shutdown_received_ = false;
   bool exit_requested_ = false;
   int exit_code_ = 0;
