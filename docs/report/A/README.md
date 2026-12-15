@@ -12,6 +12,7 @@
 | `06-cminus.md` | C− 词法、文法改写、规范事件与覆盖 | 初稿 |
 | `07-formatter.md` | PL/0 无损源码格式化器：规则、事件树实现与实测 | 初稿 |
 | `08-lsp.md` | PL/0 语言服务器与 VS Code 扩展：协议、UTF-16 换算与实测 | 初稿 |
+| `09-incremental.md` | 增量词法/语句级语法分析（Q7）与 Flex/Bison 对照前端（Q2） | 初稿 |
 
 > 两章的规模数字均可重跑核对：`pl0 dfa`、`pl0 grammar`、`pl0 coverage`、
 > `pl0 fix`、`pl0_unit`。报告图表仍按分工原则由程序生成，不放手工截图。
