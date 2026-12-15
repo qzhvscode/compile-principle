@@ -35,6 +35,8 @@ def require(ok, message):
 
 
 def fault(message, line):
+    if "数组下标越界" in message or "array index out of bounds" in message:
+        return ("bounds", line)
     if "除数为零" in message or "division by zero" in message:
         return ("division", line)
     if any(s in message for s in ("输入耗尽", "32 位有符号整数", "expected int32 input")):
@@ -77,24 +79,41 @@ def target_result(p):
     return [int(s) for s in p.stdout.splitlines()], stats["inputsRead"], error
 
 
+def is_cminus(meta):
+    return meta.get("lang") == "cminus" or meta.get("source", "").endswith(".cm")
+
+
 def check_case(opts, folder, meta, work):
     src = folder / meta.get("source", "prog.pl0")
     args = [a for a in meta.get("args", []) if a not in ("-O0", "-O1", "-O2")]
-    ok, comments = supported(args)
-    require(ok, f"参考解释器暂不支持 {args}")
-    program, diags = compile_source(src.read_text(encoding="utf-8"), comments)
+    cm = is_cminus(meta)
+    if cm:
+        if src.suffix != ".cm" and "--lang=cminus" not in args:
+            args.append("--lang=cminus")
+    else:
+        ok, comments = supported(args)
+        require(ok, f"参考解释器暂不支持 {args}")
+        program, diags = compile_source(src.read_text(encoding="utf-8"), comments)
     expected = meta.get("expect", "run")
     if expected == "compile-error":
         codes = set(meta.get("diags", []))
-        require(program is None and codes <= {d.code for d in diags}, "参考解释器编译诊断不符")
+        if not cm:
+            require(program is None and codes <= {d.code for d in diags}, "参考解释器编译诊断不符")
         dest = work / "invalid.wasm"
         p = run(opts.pl0, "build", src, *args, "-O2", "--target=wasm", "-o", dest)
         require(p.returncode == 1 and not dest.exists() and " error E" in p.stderr
                 and all(f"E{c}" in p.stderr for c in codes), p.stderr)
         return 0
-    require(program is not None, diags)
+    # C− 没有 Python 参考解释器，先按用例期望检查 -O0，再比较其他后端。
+    levels = ("-O0", "-O1", "-O2")
+    if cm:
+        for level in levels:
+            p = run(opts.pl0, "build", src, *args, level, "-o", work / (level + ".pcode"))
+            require(p.returncode == 0, p.stderr)
+    else:
+        require(program is not None, diags)
     targets = {}
-    for mode in ("chain", "lambda"):
+    for mode in (("chain",) if cm else ("chain", "lambda")):
         for kind in (("wasm", "llvm") if opts.llvm else ("wasm",)):
             dest = work / f"{mode}.{kind}"
             p = run(opts.pl0, "build", src, *args, "-O2", "--target=" + kind, "--nonlocal=" + mode, "-o", dest)
@@ -109,21 +128,26 @@ def check_case(opts, folder, meta, work):
                 cmd = [native]
             targets[kind + "/" + mode] = cmd
 
+    def execute(level, mode, data):
+        cmd = ["exec", work / (level + ".pcode")] if cm else ["run", src, *args, level]
+        return vm_result(run(opts.pl0, *cmd, "--nonlocal=" + mode, "--json", data=data))
+
     runs = meta.get("runs") or [{}]
     for row in runs:
         data = row.get("input", "")
-        want = reference(program, data)
-        require((want[2] is not None) == (expected == "runtime-error"), f"参考解释器运行状态异常 {want}")
+        want = execute("-O0", "chain", data) if cm else reference(program, data)
+        require((want[2] is not None) == (expected == "runtime-error"), f"基准运行状态异常 {want}")
         if expected == "run":
             require(want[0] == [int(s) for s in row.get("output", "").splitlines()], f"用例期望不符 {want}")
         elif "outputBeforeError" in row:
             partial = [int(s) for s in row["outputBeforeError"].splitlines()]
             require(want == (partial, row["inputsRead"], (row["fault"], row["line"])),
                     f"出错前的输入输出或错误位置不符 {want}")
-        for level in ("-O0", "-O1", "-O2"):
+        for level in levels:
             for mode in ("chain", "display"):
-                p = run(opts.pl0, "run", src, *args, level, "--nonlocal=" + mode, "--json", data=data)
-                got = vm_result(p)
+                if cm and level == "-O0" and mode == "chain":
+                    continue
+                got = execute(level, mode, data)
                 require(got == want, f"{level}/{mode} 输入 {data!r}，实际 {got}，参考 {want}")
         for name, cmd in targets.items():
             got = target_result(run(*cmd, data=data))
@@ -140,6 +164,7 @@ def main():
     opts.pl0 = opts.pl0.resolve()
     sys.setrecursionlimit(30000)  # 覆盖 runtime/deep_recursion 的千层递归。
     cases, runs = Counter(), Counter()
+    cm_cases = 0
     failures = 0
     for path in sorted(CASES.rglob("meta.json")):
         name = path.parent.relative_to(CASES).as_posix()
@@ -155,12 +180,16 @@ def main():
             continue
         kind = meta.get("expect", "run")
         cases[kind] += 1
+        cm_cases += is_cminus(meta)
         runs[kind] += count
         print(f"PASS {name} {kind} {count}", flush=True)
     if not cases:
         parser.error("没有成功核对任何 active 用例")
-    print("参考解释器 / VM -O0,-O1,-O2 × chain,display / Wasm -O2 × chain,lambda"
-          + (" / LLVM -O2 × chain,lambda" if opts.llvm else ""))
+    if sum(cases.values()) > cm_cases:
+        print("PL/0 参考解释器 / VM -O0,-O1,-O2 × chain,display / Wasm -O2 × chain,lambda"
+              + (" / LLVM -O2 × chain,lambda" if opts.llvm else ""))
+    if cm_cases:
+        print(f"其中 C− {cm_cases} 个，按用例期望和 P-code 核对，真实目标仅用 chain，无 PL/0 参考解释器。")
     print(f"通过 {sum(cases.values())} 个用例，失败 {failures} 个。编译拒绝 {cases['compile-error']} 个，"
           f"正常运行 {runs['run']} 组，运行时错误 {runs['runtime-error']} 组。")
     return int(failures != 0)
