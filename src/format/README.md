@@ -44,8 +44,8 @@
 
 - `tests/unit/test_fmt.cpp`：
   - 3 组手写基准 `tests/cases/fmt/{basic_sections,control_flow,expressions_calls}.{in,out}.txt` 逐字节一致且幂等（输入为压扁单行，期望为人工书写）。
-  - 遍历 `tests/cases` 全部 143 个 `.pl0`：112 个合法程序全部幂等；格式化前后 `compile_source` 的 `quad`/`symtab`/`backpatch` 去 `prov` 后 100% 一致，可执行程序交 VM 实跑输出与步数一致；31 个词法/语法错误负例返回 `std::nullopt` 且诊断与递归下降逐项一致。
+  - 遍历 `tests/cases` 全部 198 个 `.pl0`：167 个合法程序全部幂等；格式化前后 `compile_source` 的 `quad`/`symtab`/`backpatch` 去 `prov` 后 100% 一致，可执行程序交 VM 实跑输出与步数一致；31 个词法/语法错误负例返回 `std::nullopt` 且诊断与递归下降逐项一致。
   - 500 个随机程序（250 普通 + 250 `--shadow`）同样通过幂等、语义与 VM 执行等价。
   - 空行最多保留 1 个、CRLF 归一为 LF、`pl0 fmt --check/--write`/默认 stdout/参数检查均有单测。
-- `pl0 fmt --check` 全量统计（143 个用例）：23 个已是规范格式（退出 0），89 个合法程序需要调整（退出 1），31 个词法/语法错误负例报错（退出 1）；`--check` 非 0 共 120 个。
-- 回归：`pl0_unit` 205 用例 0 失败；`run_cases` 145/0；`oracle` 145/0；`cross_engine_check` 143/0。
+- `pl0 fmt --check` 全量统计（198 个用例）：35 个已是规范格式（退出 0），132 个合法程序需要调整（退出 1），31 个词法/语法错误负例报错（退出 1）；`--check` 非 0 共 163 个。
+- 回归：`pl0_unit` 237 用例 0 失败；`run_cases` 207/0/0；`oracle` 核对 200 个（跳过 7 个 C−），不一致 0；`cross_engine_check` 198 程序（167 五视图全一致、31 首错一致）不一致 0。
