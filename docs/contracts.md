@@ -132,8 +132,13 @@ C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001
   - `RetVal`（24）：`(retval, v, -, -)`，将返回值写入当前帧返回槽（§8 的 `B-1`），主程序禁用；
   - `LoadIdx`（25）：`(loadidx, arr, idx, res)`、`StoreIdx`（26）：`(storeidx, arr, idx, v)`，面向 `SymKind::Array` 符号按 0 起下标读写一维数组，由后端插入 `BND` 运行时越界检查；
   - `AddrOf`（27）：`(addr, sym, -, res)`，取数组或变量符号的运行栈基址，供按地址传参（形参复用 `SymKind::RefParam`）；
-  - `LoadInd`（28）：`(loadind, ptr, -, res)`、`StoreInd`（29）：`(storeind, ptr, v, -)`，按运行栈地址间接读写（如被调函数经 `RefParam` 基址加偏移访问数组形参）；
+  - `LoadInd`（28）：`(loadind, ptr, -, res)`、`StoreInd`（29）：`(storeind, ptr, v, -)`，按运行栈地址间接读写；对 `SymKind::RefParam` 数组形参做下标访问时，必须先按 `Add(ptr, idx, addr)` 计算目标单元运行栈地址，再发射 `LoadInd`/`StoreInd`，不得直接对 `RefParam` 发射 `LoadIdx`/`StoreIdx`；
   - 放宽 `Call` 的 `res` 语义：PL/0 过程调用保持 `res = None`；扩展/C− 带返回值函数调用允许将 `res` 设为接收返回值的 `Temp`（或可写符号），对应后端 `call proc argc %res`（按 §8 的 `INT 0,4` 预留返回槽并在返回后弹栈写入 `res`）。
+- **C− 存储模型与翻译契约**：
+  - 合成主程序函数（`proc 0`，`level 0`，合成符号 `SymId = 0`）持有全部全局变量与全局数组（`scope = 0, level = 0`），四元式固定为 `Enter`、`Call main 0`、`Ret`；
+  - 每个 C− 函数声明在第 0 层（`int` 函数为 `SymKind::Func`，`void` 函数为 `SymKind::Proc`，`scope = 0, level = 0`），函数体为第 1 层（`level = 1`）；
+  - 函数形参（`SymKind::Param` / `SymKind::RefParam`）自偏移 3 起依次分配，函数内所有局部变量与局部数组（含嵌套复合语句块内声明）均分配在当前函数帧内并紧接形参递增（块作用域仅约束名字查找，不复用帧槽）；全局与局部数组均携带 `ArrayInfo{dimensions=[{0, N-1}], element_size=1}`；
+  - 全局作用域预置内置函数 `int input(void)` 与 `void output(int x)`（不占 `Module.symbols` 的 `Proc`/`Func` 项）：`input()` 直接翻译为 `(Read, -, -, %t)`（经核实 `compile_module`/`backend` 直接为临时量目标分配槽位并发射 `RED`），`output(e)` 翻译为 `(Write, e, -, -)`。
 - Pass 输入输出均为 `Module`。若重排或删除四元式，必须重映射全部跳转下标并保持入口与出口语义。保持可观察副作用及陷阱顺序，尤其是 `Call`、`Read`、`Write` 与可能除零的 `Div`/`Mod`。对 `Call` 保守地视所有非局部变量失效。当函数包含任意扩展操作（24–29）或带结果 `Call` 时，优化器对该函数保守跳过优化并记录 `RemarkKind::Missed`，不改变既有 PL/0 的 `-O1/-O2` 行为。三元式/间接三元式/逆波兰式多形态导出当前仅支持 PL/0 基础四元式，遇到扩展操作或带结果 `Call` 时明确报错；`quad_json` 支持导出全部操作。具体 pass 签名与 remark 格式由 C 带到契约会。
 - 三个共享手写样例见 [算术](../tests/cases/m0/arithmetic/expected-quads.md)、[分支循环](../tests/cases/m0/branch_loop/expected-quads.md)、[嵌套调用](../tests/cases/m0/nested_call/expected-quads.md)。
 

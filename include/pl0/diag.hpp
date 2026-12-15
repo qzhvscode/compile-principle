@@ -45,6 +45,9 @@ inline constexpr DiagCode kArgumentMismatch = 3006;
 inline constexpr DiagCode kKnownZeroDivisor = 3007;
 inline constexpr DiagCode kUnusedDeclaration = 3008;
 inline constexpr DiagCode kShadowedDeclaration = 3009;
+inline constexpr DiagCode kInvalidArrayOrType = 3010;
+inline constexpr DiagCode kInvalidReturn = 3011;
+inline constexpr DiagCode kInvalidMainEntry = 3012;
 }  // namespace diag_code
 
 /// 修复建议（⑩ 代价最小错误修复使用）：把 range 替换为 replacement。
