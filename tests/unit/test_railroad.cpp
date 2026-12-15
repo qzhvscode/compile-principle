@@ -10,6 +10,12 @@
 #include <string_view>
 #include <vector>
 
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
+
 #include "../../src/grammar/command.hpp"
 #include "../../src/grammar/grammar.hpp"
 #include "../../src/grammar/railroad.hpp"
@@ -231,6 +237,9 @@ TEST_CASE("铁路图：全部 SVG 满足 XML 合法性与特殊字符转义") {
   CHECK(check_basic_svg_xml(collection.overview_svg));
   for (const RailroadDiagram& diag : collection.diagrams) {
     CHECK(check_basic_svg_xml(diag.svg));
+    // A4 正文宽 160mm（约 453.54pt）等比缩放后，13px 正文等效字号必须 >= 6.0pt。
+    const double equiv_pt = 13.0 * (453.54 / static_cast<double>(diag.width));
+    CHECK(equiv_pt >= 6.0);
     if (diag.name == "RelOp") {
       CHECK(diag.svg.find("&lt;&gt;") != std::string::npos);
       CHECK(diag.svg.find("&lt;=") != std::string::npos);
@@ -243,8 +252,13 @@ TEST_CASE("铁路图：全部 SVG 满足 XML 合法性与特殊字符转义") {
 
 TEST_CASE("铁路图：仓库外临时目录可直接执行生成且写出结果逐字节一致") {
   std::error_code ec;
-  const std::filesystem::path tmp_root =
-      std::filesystem::temp_directory_path(ec) / "pl0_railroad_test_outside";
+#ifdef _WIN32
+  const long pid = static_cast<long>(_getpid());
+#else
+  const long pid = static_cast<long>(getpid());
+#endif
+  const std::filesystem::path tmp_root = std::filesystem::temp_directory_path(ec) /
+                                         ("pl0_railroad_test_outside_" + std::to_string(pid));
   CHECK(!ec);
   std::filesystem::remove_all(tmp_root, ec);
   std::filesystem::create_directories(tmp_root, ec);

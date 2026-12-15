@@ -27,12 +27,14 @@ constexpr int kHGap = 16;
 constexpr int kVGap = 14;
 constexpr int kPadX = 24;
 constexpr int kPadY = 20;
-constexpr int kHeaderHeight = 46;
 constexpr int kStartStub = 18;
 constexpr int kEndStub = 18;
 constexpr int kMinTermWidth = 44;
 constexpr int kMinNontermWidth = 58;
 constexpr int kEmptyWidth = 20;
+constexpr int kMaxTrackWidth = 640;
+constexpr int kMinCanvasWidth = 360;
+constexpr int kSubtitleLineH = 15;
 
 constexpr std::string_view kSansFont =
     "'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif";
@@ -803,50 +805,229 @@ void write_svg_styles(std::ostringstream& out) {
       << "  </style>\n";
 }
 
+/// 估算 11px 等宽副标题文本宽度（用于按画布宽度安全折行，不撑宽画布）。
+int estimate_subtitle_width(std::string_view text) {
+  int px = 0;
+  std::size_t i = 0;
+  while (i < text.size()) {
+    const auto byte = static_cast<unsigned char>(text[i]);
+    if (byte < 0x80U) {
+      px += 7;
+      ++i;
+    } else if ((byte & 0xE0U) == 0xC0U) {
+      px += 10;
+      i += 2;
+    } else if ((byte & 0xF0U) == 0xE0U) {
+      px += 12;
+      i += 3;
+    } else {
+      px += 13;
+      i += 4;
+    }
+  }
+  return px;
+}
+
+/// 将长 EBNF 副标题按最大像素宽度折成多行（按空格优先断点，保持 UTF-8 字符完整）。
+std::vector<std::string> wrap_subtitle(const std::string& text, int max_px) {
+  if (max_px < 120 || estimate_subtitle_width(text) <= max_px) return {text};
+  std::vector<std::string> lines;
+  std::size_t start = 0;
+  while (start < text.size()) {
+    while (start < text.size() && text[start] == ' ') ++start;
+    if (start >= text.size()) break;
+    std::size_t i = start;
+    std::size_t last_space = std::string::npos;
+    int cur_px = 0;
+    while (i < text.size()) {
+      const auto byte = static_cast<unsigned char>(text[i]);
+      std::size_t step = 1;
+      int ch_px = 7;
+      if (byte < 0x80U) {
+        step = 1;
+        ch_px = 7;
+      } else if ((byte & 0xE0U) == 0xC0U) {
+        step = 2;
+        ch_px = 10;
+      } else if ((byte & 0xF0U) == 0xE0U) {
+        step = 3;
+        ch_px = 12;
+      } else {
+        step = 4;
+        ch_px = 13;
+      }
+      if (i + step > text.size()) step = text.size() - i;
+      if (cur_px + ch_px > max_px && i > start) break;
+      if (text[i] == ' ') last_space = i;
+      cur_px += ch_px;
+      i += step;
+    }
+    if (i < text.size() && last_space != std::string::npos && last_space > start) {
+      lines.push_back(text.substr(start, last_space - start));
+      start = last_space + 1;
+    } else {
+      lines.push_back(text.substr(start, i - start));
+      start = i;
+    }
+  }
+  if (lines.empty()) lines.push_back(text);
+  return lines;
+}
+
+struct WrappedLayout {
+  bool wrapped = false;
+  std::vector<Expr> rows;
+  std::vector<Metrics> row_metrics;
+  int inner_max_w = 0;
+  int total_w = 0;
+  int total_h = 0;  // 从最上边缘到最下边缘
+  int first_y_off = 0;
+  int last_y_off = 0;
+  std::vector<int> row_y_off;  // 每行主轨相对图形顶部的 y 偏移
+};
+
+WrappedLayout layout_top_expr(const Expr& expr) {
+  WrappedLayout out;
+  const Metrics single = measure_expr(expr);
+  if (expr.kind != Expr::Kind::Sequence || expr.items.size() < 2 ||
+      single.width <= kMaxTrackWidth) {
+    out.wrapped = false;
+    out.rows.push_back(expr);
+    out.row_metrics.push_back(single);
+    out.inner_max_w = single.width;
+    out.total_w = single.width;
+    out.total_h = single.up + single.down;
+    out.first_y_off = single.up;
+    out.last_y_off = single.up;
+    out.row_y_off.push_back(single.up);
+    return out;
+  }
+
+  // 贪心拆分为多行，使每行宽度尽量不超过 kMaxTrackWidth
+  std::vector<Expr> cur_items;
+  int cur_w = 0;
+  for (const Expr& item : expr.items) {
+    const int iw = measure_expr(item).width;
+    const int add_w = cur_items.empty() ? iw : (kHGap + iw);
+    if (!cur_items.empty() && cur_w + add_w > kMaxTrackWidth) {
+      out.rows.push_back(Expr::make_sequence(std::move(cur_items)));
+      cur_items.clear();
+      cur_w = 0;
+    }
+    cur_items.push_back(item);
+    cur_w += cur_items.size() == 1 ? iw : (kHGap + iw);
+  }
+  if (!cur_items.empty()) {
+    out.rows.push_back(Expr::make_sequence(std::move(cur_items)));
+  }
+
+  if (out.rows.size() <= 1) {
+    out.wrapped = false;
+    out.row_metrics.push_back(single);
+    out.inner_max_w = single.width;
+    out.total_w = single.width;
+    out.total_h = single.up + single.down;
+    out.first_y_off = single.up;
+    out.last_y_off = single.up;
+    out.row_y_off.push_back(single.up);
+    return out;
+  }
+
+  out.wrapped = true;
+  out.row_metrics.reserve(out.rows.size());
+  for (const Expr& r_expr : out.rows) {
+    const Metrics rm = measure_expr(r_expr);
+    out.inner_max_w = std::max(out.inner_max_w, rm.width);
+    out.row_metrics.push_back(rm);
+  }
+  out.total_w = out.inner_max_w + 4 * kArcR;
+
+  int y_off = out.row_metrics[0].up;
+  out.row_y_off.push_back(y_off);
+  for (std::size_t i = 1; i < out.rows.size(); ++i) {
+    const int gap_down = std::max(out.row_metrics[i - 1].down + kVGap, 2 * kArcR);
+    const int gap_up = std::max(kVGap + out.row_metrics[i].up, 2 * kArcR);
+    y_off += gap_down + gap_up;
+    out.row_y_off.push_back(y_off);
+  }
+  out.first_y_off = out.row_y_off.front();
+  out.last_y_off = out.row_y_off.back();
+  out.total_h = out.last_y_off + out.row_metrics.back().down;
+  return out;
+}
+
 /// 在给定偏移处绘制单张规则图的主体内容（复用于独立 SVG 和总览 SVG）。
 void render_diagram_panel(std::ostringstream& out,
                           const std::string& name,
-                          const std::string& ebnf_text,
-                          const std::vector<std::string>& collapsed,
-                          const Expr& expr,
-                          const Metrics& m,
+                          const std::vector<std::string>& subtitle_lines,
+                          const WrappedLayout& layout,
                           int offset_y) {
   const int title_y = offset_y + 20;
-  const int sub_y = offset_y + 37;
-  const int track_y = offset_y + kHeaderHeight + kPadY + m.up;
+  const int sub_start_y = offset_y + 37;
+  const int header_h = 28 + static_cast<int>(subtitle_lines.size()) * kSubtitleLineH + 6;
+  const int graph_top = offset_y + header_h + kPadY;
   const int start_x = kPadX;
   const int expr_x = start_x + kStartStub;
-  const int end_x = expr_x + m.width + kEndStub;
-
-  std::string subtitle = name + " ::= " + ebnf_text;
-  if (!collapsed.empty()) {
-    subtitle += "  [还原自: ";
-    for (std::size_t i = 0; i < collapsed.size(); ++i) {
-      if (i > 0) subtitle += ", ";
-      subtitle += collapsed[i];
-    }
-    subtitle += "]";
-  }
+  const int end_x = expr_x + layout.total_w + kEndStub;
 
   out << "  <g class=\"rule-panel\" data-rule=\"" << xml_escape(name) << "\">\n";
   out << "    <text class=\"title\" x=\"" << kPadX << "\" y=\"" << title_y << "\">"
       << xml_escape(name) << "</text>\n";
-  out << "    <text class=\"subtitle\" x=\"" << kPadX << "\" y=\"" << sub_y << "\">"
-      << xml_escape(subtitle) << "</text>\n";
+  for (std::size_t li = 0; li < subtitle_lines.size(); ++li) {
+    const int sy = sub_start_y + static_cast<int>(li) * kSubtitleLineH;
+    out << "    <text class=\"subtitle\" x=\"" << kPadX << "\" y=\"" << sy << "\">"
+        << xml_escape(subtitle_lines[li]) << "</text>\n";
+  }
 
-  // 起点圆圈与入口短线
-  emit_line(out, start_x + 4, track_y, expr_x, track_y);
-  out << "    <circle class=\"endpoint\" cx=\"" << start_x << "\" cy=\"" << track_y
-      << "\" r=\"4\"/>\n";
+  const int first_y = graph_top + layout.first_y_off;
+  const int last_y = graph_top + layout.last_y_off;
 
-  // 主体表达式铁路图
-  render_expr(out, expr, expr_x, track_y);
+  if (!layout.wrapped) {
+    emit_line(out, start_x + 4, first_y, expr_x, first_y);
+    out << "    <circle class=\"endpoint\" cx=\"" << start_x << "\" cy=\"" << first_y
+        << "\" r=\"4\"/>\n";
+    render_expr(out, layout.rows[0], expr_x, first_y);
+    emit_line(out, expr_x + layout.total_w, last_y, end_x - 4, last_y);
+  } else {
+    const int r = kArcR;
+    const int row_x = expr_x + 2 * r;
+    const int turn_x = row_x + layout.inner_max_w;
 
-  // 出口短线与双环终点
-  emit_line(out, expr_x + m.width, track_y, end_x - 4, track_y);
-  out << "    <circle class=\"endpoint\" cx=\"" << end_x << "\" cy=\"" << track_y
+    // 起点圆圈到第 0 行左端
+    emit_line(out, start_x + 4, first_y, row_x, first_y);
+    out << "    <circle class=\"endpoint\" cx=\"" << start_x << "\" cy=\"" << first_y
+        << "\" r=\"4\"/>\n";
+
+    for (std::size_t i = 0; i < layout.rows.size(); ++i) {
+      const int ry = graph_top + layout.row_y_off[i];
+      const Metrics& rm = layout.row_metrics[i];
+      render_expr(out, layout.rows[i], row_x, ry);
+
+      if (i + 1 < layout.rows.size()) {
+        const int next_y = graph_top + layout.row_y_off[i + 1];
+        const int gap_down = std::max(rm.down + kVGap, 2 * r);
+        const int mid_y = ry + gap_down;
+
+        // 行尾延伸到 turn_x，再经规范 S 形续行轨道折返至下一行起点 row_x
+        emit_line(out, row_x + rm.width, ry, turn_x, ry);
+        out << "    <path class=\"track\" d=\"M " << turn_x << " " << ry << " A " << r << " " << r
+            << " 0 0 1 " << (turn_x + r) << " " << (ry + r) << " L " << (turn_x + r) << " "
+            << (mid_y - r) << " A " << r << " " << r << " 0 0 1 " << turn_x << " " << mid_y
+            << " L " << row_x << " " << mid_y << " A " << r << " " << r << " 0 0 0 " << (row_x - r)
+            << " " << (mid_y + r) << " L " << (row_x - r) << " " << (next_y - r) << " A " << r
+            << " " << r << " 0 0 0 " << row_x << " " << next_y << "\"/>\n";
+        emit_arrow_left(out, (row_x + turn_x) / 2, mid_y);
+      } else {
+        // 最后一行右端直接延伸到终点
+        emit_line(out, row_x + rm.width, ry, end_x - 4, ry);
+      }
+    }
+  }
+
+  // 双环终点
+  out << "    <circle class=\"endpoint\" cx=\"" << end_x << "\" cy=\"" << last_y
       << "\" r=\"5\"/>\n";
-  out << "    <circle class=\"endpoint-end\" cx=\"" << end_x << "\" cy=\"" << track_y
+  out << "    <circle class=\"endpoint-end\" cx=\"" << end_x << "\" cy=\"" << last_y
       << "\" r=\"2.2\"/>\n";
   out << "  </g>\n";
 }
@@ -878,11 +1059,11 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
   RailroadCollection collection;
   collection.diagrams.reserve(grammar.nonterminals().size());
 
-  // 缓存展开后的表达式与尺寸，用于后续拼装总览图
-  std::vector<Expr> expanded_exprs;
-  std::vector<Metrics> diagram_metrics;
-  expanded_exprs.reserve(grammar.nonterminals().size());
-  diagram_metrics.reserve(grammar.nonterminals().size());
+  // 缓存折行布局与副标题行，用于独立图与总览图复用
+  std::vector<WrappedLayout> layouts;
+  std::vector<std::string> raw_subtitles;
+  layouts.reserve(grammar.nonterminals().size());
+  raw_subtitles.reserve(grammar.nonterminals().size());
 
   for (std::size_t i = 0; i < grammar.nonterminals().size(); ++i) {
     const std::string& name = grammar.nonterminals()[i];
@@ -894,10 +1075,9 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
     Expr expanded = expand_helpers(info.raw_ebnf, name, rules, visiting, collapsed);
     expanded = fold_separated_loops(std::move(expanded));
 
-    const Metrics m = measure_expr(expanded);
+    const WrappedLayout layout = layout_top_expr(expanded);
     const std::string ebnf_text = format_ebnf(expanded, false);
 
-    // 计算标题与副标题所需最小宽度，保证文本不超出画布右侧
     std::string subtitle = name + " ::= " + ebnf_text;
     if (!collapsed.empty()) {
       subtitle += "  [还原自: ";
@@ -907,10 +1087,13 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
       }
       subtitle += "]";
     }
-    const int graph_w = kPadX * 2 + kStartStub + m.width + kEndStub;
-    const int text_w = kPadX * 2 + estimate_text_width(subtitle, true);
-    const int svg_w = std::max(graph_w, text_w);
-    const int svg_h = kHeaderHeight + kPadY * 2 + m.up + m.down;
+
+    // 画布宽度由铁路图主体决定，不再被长 EBNF 副标题撑宽
+    const int graph_w = kPadX * 2 + kStartStub + layout.total_w + kEndStub;
+    const int svg_w = std::max(graph_w, kMinCanvasWidth);
+    const std::vector<std::string> sub_lines = wrap_subtitle(subtitle, svg_w - 2 * kPadX);
+    const int header_h = 28 + static_cast<int>(sub_lines.size()) * kSubtitleLineH + 6;
+    const int svg_h = header_h + kPadY * 2 + layout.total_h;
 
     std::ostringstream svg;
     svg << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
@@ -919,7 +1102,7 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
     write_svg_styles(svg);
     svg << "  <rect class=\"bg\" x=\"0\" y=\"0\" width=\"" << svg_w << "\" height=\"" << svg_h
         << "\"/>\n";
-    render_diagram_panel(svg, name, ebnf_text, collapsed, expanded, m, 0);
+    render_diagram_panel(svg, name, sub_lines, layout, 0);
     svg << "</svg>\n";
 
     RailroadDiagram diag;
@@ -935,8 +1118,8 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
                   diag.has_optional);
 
     collection.diagrams.push_back(std::move(diag));
-    expanded_exprs.push_back(std::move(expanded));
-    diagram_metrics.push_back(m);
+    layouts.push_back(layout);
+    raw_subtitles.push_back(std::move(subtitle));
   }
 
   // 生成大纲核心主构型总览 SVG（若自定义小文法不含默认核心名，则收全全部非终结符）
@@ -948,11 +1131,19 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
     for (std::size_t i = 0; i < collection.diagrams.size(); ++i) overview_indices.push_back(i);
   }
 
-  int overview_w = 400;
-  int overview_h = 56;  // 顶部总标题
+  int overview_w = 560;
   for (const std::size_t idx : overview_indices) {
     overview_w = std::max(overview_w, collection.diagrams[idx].width);
-    overview_h += collection.diagrams[idx].height + 12;
+  }
+  std::vector<std::vector<std::string>> ov_sub_lines(overview_indices.size());
+  std::vector<int> ov_heights(overview_indices.size(), 0);
+  int overview_h = 56;  // 顶部总标题
+  for (std::size_t pos = 0; pos < overview_indices.size(); ++pos) {
+    const std::size_t idx = overview_indices[pos];
+    ov_sub_lines[pos] = wrap_subtitle(raw_subtitles[idx], overview_w - 2 * kPadX);
+    const int hh = 28 + static_cast<int>(ov_sub_lines[pos].size()) * kSubtitleLineH + 6;
+    ov_heights[pos] = hh + kPadY * 2 + layouts[idx].total_h;
+    overview_h += ov_heights[pos] + 12;
   }
   overview_h += 12;
 
@@ -971,9 +1162,8 @@ RailroadCollection build_railroad_collection(const Grammar& grammar) {
   for (std::size_t pos = 0; pos < overview_indices.size(); ++pos) {
     const std::size_t idx = overview_indices[pos];
     const RailroadDiagram& diag = collection.diagrams[idx];
-    render_diagram_panel(ov, diag.name, diag.ebnf_text, diag.collapsed_rules, expanded_exprs[idx],
-                         diagram_metrics[idx], cur_y);
-    cur_y += diag.height + 6;
+    render_diagram_panel(ov, diag.name, ov_sub_lines[pos], layouts[idx], cur_y);
+    cur_y += ov_heights[pos] + 6;
     if (pos + 1 < overview_indices.size()) {
       ov << "  <line class=\"divider\" x1=\"" << kPadX << "\" y1=\"" << cur_y << "\" x2=\""
          << (overview_w - kPadX) << "\" y2=\"" << cur_y << "\"/>\n";
