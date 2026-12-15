@@ -1,0 +1,61 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "PL/0",
+  "scopeName": "source.pl0",
+  "patterns": [
+    { "include": "#keywords" },
+    { "include": "#operators" },
+    { "include": "#numbers" },
+    { "include": "#identifiers" }
+  ],
+  "repository": {
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.pl0",
+          "match": "\\b(program|procedure|begin|end|if|then|else|while|do|call|read|write)\\b"
+        },
+        {
+          "name": "keyword.other.pl0",
+          "match": "\\b(const|var|odd)\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.assignment.pl0",
+          "match": ":="
+        },
+        {
+          "name": "keyword.operator.comparison.pl0",
+          "match": "<=|>=|<>|<|>|="
+        },
+        {
+          "name": "keyword.operator.arithmetic.pl0",
+          "match": "[+*/-]"
+        },
+        {
+          "name": "punctuation.separator.pl0",
+          "match": "[(),;]"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.integer.pl0",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "identifiers": {
+      "patterns": [
+        {
+          "name": "variable.other.pl0",
+          "match": "\\b[A-Za-z][A-Za-z0-9]*\\b"
+        }
+      ]
+    }
+  }
+}

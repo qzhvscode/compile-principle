@@ -1,0 +1,16 @@
+{
+  "wordPattern": "[A-Za-z][A-Za-z0-9]*",
+  "brackets": [
+    ["(", ")"]
+  ],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" }
+  ],
+  "surroundingPairs": [
+    ["(", ")"]
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "(^|[^A-Za-z0-9_])(begin|then|else|do)\\s*$",
+    "decreaseIndentPattern": "^\\s*(end|else)\\b"
+  }
+}
