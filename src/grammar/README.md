@@ -25,17 +25,20 @@
 | LR(0) 项目集与 SLR(1) ACTION/GOTO | `slr_parser.cpp`（解析模块内） | ✅ 已交付 |
 | FIRSTVT / LASTVT 与算符优先表 | `opg.cpp` | ✅ 已交付（表达式子文法） |
 | 扩展文法 `ref/bool/repeat/for/func/array` | — | ⬜ 待做 |
-| 铁路图 | — | ⬜ 待做 |
+| 铁路图（EBNF 还原 + 纯 SVG） | `railroad.cpp` | ✅ 已交付 |
 
 ### 用法
 
 ```sh
-pl0 grammar                       # 摘要：非终结符数、产生式数、动作数、冲突数
-pl0 grammar --first               # FIRST 集
-pl0 grammar --follow              # FOLLOW 集
-pl0 grammar --select              # 每个产生式的 SELECT 集
-pl0 grammar --ll1                 # LL(1) 预测分析表 + 冲突报告
-pl0 grammar --grammar=<路径>      # 换一个文法文件
+pl0 grammar                             # 摘要：非终结符数、产生式数、动作数、冲突数
+pl0 grammar --first                     # FIRST 集
+pl0 grammar --follow                    # FOLLOW 集
+pl0 grammar --select                    # 每个产生式的 SELECT 集
+pl0 grammar --ll1                       # LL(1) 预测分析表 + 冲突报告
+pl0 grammar --railroad                  # 向标准输出写出核心构型 EBNF 铁路图总览 SVG
+pl0 grammar --railroad -o <目录>        # 为全部 35 个非终结符输出 <名>.svg、overview.svg 与 index.md
+pl0 grammar --grammar=<路径>            # 换一个文法文件（默认使用内嵌严格 PL/0 文法）
+pl0 grammar --help                      # 显示选项说明
 ```
 
 实现放在本目录，`src/driver` 只做参数解析与调度。
