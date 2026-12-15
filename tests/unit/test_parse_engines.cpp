@@ -291,3 +291,19 @@ TEST_CASE("三种表驱动引擎脱离仓库仍复现算术基准") {
     CHECK(machine.output == std::vector<int>{7});
   }
 }
+
+TEST_CASE("engines.baseline 四引擎逐字节复现四份 M0 事件基准") {
+  Pair engines;
+  const std::array<ParserEngine*, 4> parsers{&engines.recursive, &engines.ll1, &engines.slr, &engines.opg};
+  for (auto name : kCases) {
+    const auto source = read(name, "prog.pl0");
+    const auto expected = read(name, "expected-events.txt");
+    CHECK(!source.empty() && !expected.empty());
+    for (auto* parser : parsers) {
+      // compile_source 用 EventRecorder 生成与命令管线相同的规范文本。
+      const auto result = compile_source(source, *parser, {.record_events = true, .validate_events = true});
+      CHECK(result.executable && result.diags.empty() && result.violations.empty());
+      CHECK_EQ(result.events_text, expected);
+    }
+  }
+}

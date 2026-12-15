@@ -1,6 +1,6 @@
 {
   "title": "E3007 常量零除数给出警告并保留运行时除零",
-  "status": "todo",
+  "status": "active",
   "owner": "B",
   "milestone": "M2",
   "compliance": [

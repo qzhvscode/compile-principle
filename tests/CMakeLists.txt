@@ -4,6 +4,8 @@ file(GLOB PL0_UNIT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/unit/*
 add_executable(pl0_unit ${PL0_UNIT_SOURCES})
 target_link_libraries(pl0_unit PRIVATE pl0core)
 add_test(NAME unit COMMAND pl0_unit)
+add_test(NAME engines.baseline COMMAND pl0_unit engines.baseline)
+set_tests_properties(engines.baseline PROPERTIES LABELS engines TIMEOUT 120)
 
 # ---------- A 前端：随机程序对拍与变异抽样 ----------
 # 大规模跑（1 万程序对拍、10 万变体）由 `pl0 fuzz check/mutate` 手动或定时任务执行，
@@ -21,6 +23,10 @@ set_tests_properties(fuzz.random fuzz.mutate PROPERTIES TIMEOUT 120 LABELS fuzz)
 # 由 tests/run_cases.py 驱动：编译并运行 tests/cases/**/meta.json 描述的每个用例。
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+  add_test(NAME engines.cases
+           COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/cross_engine_check.py"
+                   --pl0 $<TARGET_FILE:pl0>)
+  set_tests_properties(engines.cases PROPERTIES LABELS engines TIMEOUT 600 ENVIRONMENT "PYTHONUTF8=1")
   add_test(NAME cases
            COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/run_cases.py"
                    --pl0 $<TARGET_FILE:pl0>)

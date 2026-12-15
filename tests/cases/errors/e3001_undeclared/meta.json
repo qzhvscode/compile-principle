@@ -2,7 +2,7 @@
   "title": "E3001 使用未声明名字",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C08"
   ],

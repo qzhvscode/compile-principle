@@ -2,7 +2,7 @@
   "title": "连续非法字符合并且继续扫描",
   "owner": "A",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C03",
     "C08",
