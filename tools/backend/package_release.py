@@ -91,6 +91,32 @@ def add_self_check(archive):
         archive.writestr(info, "\n".join(lines) + "\n")
 
 
+def verify_archive(path):
+    # 用成品压缩包自检，避免只在构建目录里能跑，或漏打脚本与样例。
+    with TemporaryDirectory(prefix="PL0 验收 ") as temp, ZipFile(path) as archive:
+        bad = archive.testzip()
+        if bad:
+            raise ValueError(f"压缩包校验失败 {bad}")
+        if args.windows_exe and sys.platform != "win32":
+            print("交叉打包仅校验 ZIP，Windows 自检需在目标系统运行")
+            return
+        archive.extractall(temp)
+        if windows:
+            command = ["cmd.exe", "/d", "/c", "self-check.cmd", "--quiet"]
+        else:
+            # Python 解压时不会还原 ZIP 中的执行权限，先核对，再按记录恢复。
+            for name in ("bin/pl0", "self-check.command"):
+                mode = archive.getinfo(name).external_attr >> 16
+                if not mode & 0o100:
+                    raise ValueError(f"{name} 缺少执行权限")
+                (Path(temp) / name).chmod(mode & 0o777)
+            command = ["./self-check.command"]
+        check = subprocess.run(command, cwd=temp, stdout=subprocess.PIPE, timeout=60)
+        if check.returncode or b"3/3 PASS" not in check.stdout.splitlines():
+            raise ValueError(f"解压自检失败 {check.stdout!r}")
+        print("解压自检 3/3 PASS")
+
+
 demo = build_demo()
 
 dap = root / "dap"
@@ -130,6 +156,12 @@ with ZipFile(args.output, "w", ZIP_DEFLATED) as archive:
         "核对循环优化：run examples/licm_header.pl0 --input=3 -O2 --remarks --json\n"
         "查看递归地址：explain examples/fact.pl0 --at 6:8 --input=3\n\n"
         "在 VS Code 的扩展菜单选「从 VSIX 安装」，选择 dap 下的 .vsix。\n"
-        "用 VS Code 打开解压目录，按 F5 单步看阶乘。\n"
-        "用浏览器打开 dap/panel/index.html 可以离线回放同一个样例。\n")
+        "用 VS Code 打开解压目录，打开 examples/fact.pl0，第 6 行加条件断点 k == 1。\n"
+        "F5 首次停在入口，再按 F5 命中断点，可看到 B=13、9、5 的三层 fact。\n"
+        "加练（在 bin/pl0 或 bin\\pl0.exe 后加下列参数）\n"
+        "run examples/backend/outer_access.pl0 --json   输出 42，静态链跳 4 次。\n"
+        "run examples/backend/stack_limit.pl0 --max-stack=32   预期第 4 行栈溢出。\n"
+        "run examples/backend/partial_output.cm --input=2 --json   预期输出 7 后数组越界。\n"
+        "用浏览器打开 dap/panel/index.html 可以离线回放阶乘样例。\n")
+verify_archive(args.output)
 print(args.output)

@@ -42,12 +42,10 @@ if attribute_case.is_file():
 with TemporaryDirectory() as temp:
     directory = Path(temp)
     # 工作台直接执行 .cm。数组越界前已执行的输入、输出不能随错误一起丢失。
-    sample = directory / "partial.cm"
-    sample.write_text("void main(void) {\n  int a[2]; int i;\n  i = input();\n"
-                      "  output(7);\n  a[i] = 10;\n  output(a[i]);\n}\n", encoding="utf-8")
+    sample = root / "examples/backend/partial_output.cm"
     bad = invoke("run", sample, "--input=2", "--json", status=1)
     error = json.loads(bad.stderr)
-    assert not bad.stdout and "E5000" in error["error"] and "line=5 " in error["error"]
+    assert not bad.stdout and "E5000" in error["error"] and "line=6 " in error["error"]
     assert error.get("output") == [7] and error.get("inputsRead") == 1, error
     good = invoke("trace", sample, "--input=1", "--json")
     result = json.loads(good.stdout)

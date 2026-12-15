@@ -1,0 +1,11 @@
+program nested;
+var x
+procedure outer();
+  procedure inner();
+  begin x := x + 1 end
+begin call inner end
+begin
+  x := 41;
+  call outer;
+  write(x)
+end
