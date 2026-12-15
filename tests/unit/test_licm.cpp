@@ -517,34 +517,6 @@ TEST_CASE("代码外提：循环里的 call 可能改写变量——既不算不
 
 // ---------- 随机结构化程序：三档输出（含运行时错误）必须一致 ----------
 
-/// 一次运行的结果：输出，以及是否以运行时错误结束。
-struct Outcome {
-  std::vector<int> output;
-  bool trapped = false;
-  bool timeout = false;
-  bool operator==(const Outcome&) const = default;
-};
-
-Outcome execute(const Module& m) {
-  const auto program = backend::compile_module(m);
-  std::istringstream in;
-  backend::VM machine(program, in);
-  Outcome o;
-  try {
-    for (int steps = 0; !machine.halted(); ++steps) {
-      if (steps > 2'000'000) {
-        o.timeout = true;
-        break;
-      }
-      machine.step();
-    }
-  } catch (const std::runtime_error&) {
-    o.trapped = true;
-  }
-  o.output = machine.output;
-  return o;
-}
-
 // 像 B 的翻译器那样逐条生成四元式（跳转先占位再回填）。循环都是计数循环，保证终止；
 // 计数器不在随机赋值的目标里，被调过程也改不到它。
 class RandomProgram {

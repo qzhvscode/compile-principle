@@ -1,8 +1,9 @@
 // 优化单元测试共用的小工具：手写符号表、交给 D 的后端和 VM 实际运行、列出四元式、查备注。
-// test_opt.cpp（局部优化）和 test_licm.cpp（循环优化）共用。负责人 C。
+// test_opt.cpp（局部优化）、test_licm.cpp（代码外提）、test_iv.cpp（强度削弱、删除归纳变量）共用。负责人 C。
 #pragma once
 
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -81,6 +82,34 @@ inline void check_all_levels(const Module& m, const std::string& input,
       ::check::fail(__FILE__, __LINE__, what.str());
     }
   }
+}
+
+/// 一次运行的结果：输出，以及是否以运行时错误结束、是否超过步数上限。
+struct Outcome {
+  std::vector<int> output;
+  bool trapped = false;
+  bool timeout = false;
+  bool operator==(const Outcome&) const = default;
+};
+
+inline Outcome execute(const Module& m, const std::string& input = {}) {
+  const auto program = backend::compile_module(m);
+  std::istringstream in(input);
+  backend::VM machine(program, in);
+  Outcome o;
+  try {
+    for (int steps = 0; !machine.halted(); ++steps) {
+      if (steps > 2'000'000) {
+        o.timeout = true;
+        break;
+      }
+      machine.step();
+    }
+  } catch (const std::runtime_error&) {
+    o.trapped = true;
+  }
+  o.output = machine.output;
+  return o;
 }
 
 }  // namespace opt_fixture
