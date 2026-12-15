@@ -20,6 +20,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<0:>")
 option(PL0_WERROR      "把警告当错误（CI 打开）"            OFF)
 option(PL0_SANITIZE    "启用 AddressSanitizer + UBSan（GCC/Clang）" OFF)
 option(PL0_BUILD_TESTS "构建单元测试与用例测试"              ON)
+option(PL0_FLEX_BISON  "构建 Flex/Bison 对照前端（Linux CI）" OFF)
 
 # ---------- 公共编译选项 ----------
 add_library(pl0_options INTERFACE)
@@ -62,4 +63,8 @@ endif()
 if(PL0_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+if(PL0_FLEX_BISON)
+  add_subdirectory(tools/flexbison)
 endif()

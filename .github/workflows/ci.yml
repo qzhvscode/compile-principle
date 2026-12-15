@@ -71,3 +71,25 @@ jobs:
           name: pl0-backend-${{ runner.os }}-x64
           path: build/pl0-backend.zip
           if-no-files-found: error
+
+  flexbison:
+    name: Linux · Flex + Bison
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 flex bison
+        run: sudo apt-get update && sudo apt-get install -y flex bison
+
+      - name: 配置
+        run: cmake -S . -B build-flexbison -DCMAKE_BUILD_TYPE=Debug -DPL0_FLEX_BISON=ON
+
+      - name: 构建 pl0 与 pl0_flexbison
+        run: cmake --build build-flexbison --parallel --target pl0 pl0_flexbison
+
+      - name: 运行 Flex/Bison 对照测试
+        run: ctest --test-dir build-flexbison -L flexbison --output-on-failure
