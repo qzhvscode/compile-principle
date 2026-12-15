@@ -8,6 +8,10 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+# Windows 重定向日志时可能使用 cp1252，打印中文会让已通过的自检报错。
+if not sys.stdout.isatty():
+    sys.stdout.reconfigure(encoding="utf-8")
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("binary", type=Path, help="本机可运行的 pl0 或 pl0.exe")
 parser.add_argument("output", type=Path, help="输出 ZIP")
