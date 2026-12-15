@@ -1,6 +1,6 @@
 // src/quiz/checkers/grammar_checkers.cpp —— 文法核对插件实现。
 //
-// 只读 grammar/pl0.grammar 解析出的 Grammar 与 LL1Table，按行解析学生答案：
+// 只读内嵌严格文法 grammar::strict_grammar() 解析出的 Grammar 与 LL1Table，按行解析学生答案：
 //   FIRST(X) = { a, b, ε } / FOLLOW(X) = { a, $ }（支持 %only 过滤）
 //   SELECT(#12) = { ... } / SELECT(A -> α) = { ... }（支持 %only #k）
 //   M[X, a] = #k | #m（支持 %rows、%conflicts）
@@ -10,18 +10,16 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdlib>
-#include <filesystem>
 #include <limits>
 #include <map>
-#include <mutex>
 #include <optional>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include "../../grammar/syntax_error.hpp"
 
 namespace pl0::quiz {
 namespace {
@@ -1342,76 +1340,21 @@ std::string render_ll1_table(const grammar::Grammar& grammar) {
 }
 
 // ---------------------------------------------------------------------------
-// 课程文法加载与插件注册
+// 插件注册（直接使用内嵌严格文法，仓库外任意目录可用）
 // ---------------------------------------------------------------------------
-
-bool load_course_grammar(grammar::Grammar& out, std::string& error) {
-  // A2 合入后把此函数体改为 Grammar::load_text(embedded_pl0_grammar(), ...) 即可，其余代码不变。
-  // 查找顺序：环境变量 PL0_GRAMMAR，否则从当前目录逐级向上最多 8 层找 grammar/pl0.grammar。
-  std::string path;
-  if (const char* env = std::getenv("PL0_GRAMMAR"); env != nullptr && *env != '\0') {
-    path = env;
-  } else {
-    std::error_code ec;
-    auto directory = std::filesystem::current_path(ec);
-    for (int depth = 0; depth < 8 && !ec; ++depth) {
-      const auto candidate = directory / "grammar" / "pl0.grammar";
-      if (std::filesystem::exists(candidate, ec)) {
-        path = candidate.string();
-        break;
-      }
-      if (!directory.has_parent_path()) break;
-      directory = directory.parent_path();
-    }
-  }
-  if (path.empty()) {
-    error = "找不到文法文件 grammar/pl0.grammar：请在仓库内运行或设置 PL0_GRAMMAR。";
-    return false;
-  }
-  static std::mutex mutex;
-  static std::map<std::string, grammar::Grammar> cache;
-  {
-    std::lock_guard<std::mutex> lock(mutex);
-    if (const auto found = cache.find(path); found != cache.end()) {
-      out = found->second;
-      return true;
-    }
-  }
-  grammar::Grammar loaded;
-  std::string load_error;
-  if (!grammar::Grammar::load(path, loaded, load_error)) {
-    error = load_error + "（请在仓库内运行或设置 PL0_GRAMMAR）";
-    return false;
-  }
-  {
-    std::lock_guard<std::mutex> lock(mutex);
-    cache.emplace(path, loaded);
-  }
-  out = std::move(loaded);
-  return true;
-}
 
 void register_grammar_checkers(CheckerRegistry& registry) {
   registry.register_checker(
       {"first_follow", [](std::string_view answer, const pipeline::CompileResult&) {
-         grammar::Grammar grammar;
-         std::string error;
-         if (!load_course_grammar(grammar, error)) throw std::runtime_error(error);
-         return check_first_follow(answer, grammar);
+         return check_first_follow(answer, grammar::strict_grammar());
        }});
   registry.register_checker(
       {"select", [](std::string_view answer, const pipeline::CompileResult&) {
-         grammar::Grammar grammar;
-         std::string error;
-         if (!load_course_grammar(grammar, error)) throw std::runtime_error(error);
-         return check_select(answer, grammar);
+         return check_select(answer, grammar::strict_grammar());
        }});
   registry.register_checker(
       {"ll1_table", [](std::string_view answer, const pipeline::CompileResult&) {
-         grammar::Grammar grammar;
-         std::string error;
-         if (!load_course_grammar(grammar, error)) throw std::runtime_error(error);
-         return check_ll1_table(answer, grammar);
+         return check_ll1_table(answer, grammar::strict_grammar());
        }});
 }
 

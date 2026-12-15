@@ -8,7 +8,7 @@
 - `quiz.hpp` / `quiz.cpp`：11 种题型的候选生成、去重、确定性抽样与五种题型判题器。
 - `quiz_json.cpp`：`quiz_json`、`grade_json` 与经典 locale 的 `quiz_text` 导出。
 - `handcheck.hpp` / `handcheck.cpp`：手算核对引擎、宽容匹配规则、插件注册表（`CheckerRegistry`）及 `handcheck_json` / `handcheck_text` 导出；构造函数末尾显式调用 `register_grammar_checkers(*this)`（`pl0core` 是静态库，禁止依赖全局静态对象自注册）。
-- `checkers/grammar_checkers.hpp` / `grammar_checkers.cpp`：文法核对插件 `first_follow`、`select`、`ll1_table`，规范答案渲染函数 `render_first_follow` / `render_select` / `render_ll1_table`，以及课程文法加载函数 `load_course_grammar`。只允许本目录 include `../../grammar/grammar.hpp` 与 `../../grammar/ll1.hpp`，`src/grammar/` 不反向依赖 `quiz`。
+- `checkers/grammar_checkers.hpp` / `grammar_checkers.cpp`：文法核对插件 `first_follow`、`select`、`ll1_table`，规范答案渲染函数 `render_first_follow` / `render_select` / `render_ll1_table`，以及内嵌课程文法来源 `grammar::strict_grammar()`（定义在 `src/grammar/syntax_error.hpp`，任意目录可用）。本目录只 include `../../grammar/grammar.hpp`、`../../grammar/ll1.hpp` 与 `../../grammar/syntax_error.hpp`，`src/grammar/` 不反向依赖 `quiz`。
 
 ## 题型与档位
 
@@ -68,11 +68,11 @@
 
 三项文法核对均归 `basic` 档位，按行解析并去掉行尾 `\r`（兼容 CRLF）；忽略空行和以 `#`、`//` 开头的注释行；同一集合内重复元素去重不判错，只在 `explanation` 中提示“重复写了 x”。`item` 形如 `FIRST(Block)`、`FOLLOW(Block)`、`SELECT(#12)`、`M[ElseOpt, else]`、`冲突数`；`expected` 为按种别码升序、`ε` 放最后的规范写法（如 `{const, var, procedure, begin}`）。`evidence` 的视图固定为 `"grammar"`，键分别为 `first:X`、`follow:X`、`select:#k`、`ll1:X,a`、`ll1:conflicts`。
 
-- **终结符写法**：可带或不带单引号；关键字与运算符按原文（`program`、`:=`、`<=` 等）；`IDENT` 接受 `id`/`ident`/`identifier`，`INTEGER` 接受 `num`/`number`/`integer`（均大小写不敏感）；`EOF` 接受 `EOF`/`$`/`#`；`ε` 接受 `ε`/`eps`/`epsilon`/`@` 与空串 `''`。非终结符名区分大小写，必须与 `grammar/pl0.grammar` 一致。规范渲染中终结符逗号写作 `','`，以免与集合分隔符混淆。
+- **终结符写法**：可带或不带单引号；关键字与运算符按原文（`program`、`:=`、`<=` 等）；`IDENT` 接受 `id`/`ident`/`identifier`，`INTEGER` 接受 `num`/`number`/`integer`（均大小写不敏感）；`EOF` 接受 `EOF`/`$`/`#`；`ε` 接受 `ε`/`eps`/`epsilon`/`@` 与空串 `''`。非终结符名区分大小写，必须与内嵌严格文法 `grammar::strict_grammar()` 一致。规范渲染中终结符逗号写作 `','`，以免与集合分隔符混淆。
 - **`first_follow`**：`FIRST(X) = {a, b, ε}` 或 `FOLLOW(X) = {a, $}`，花括号可省、逗号或空白分隔，也接受 `FIRST X: a b` 简写。规范答案为 35 个非终结符各一条 `FIRST` 与一条 `FOLLOW`（共 70 项）：`FIRST(X) = first(X)`，`nullable(X)` 时加 `ε`；`FOLLOW(X) = follow(X)` 且含 `EOF`，写 `ε` 判 `mismatch` 并说明“FOLLOW 集不含 ε”。`%only FIRST`、`%only FOLLOW` 或 `%only Block, Exp` 限定核对范围，未列出的项不算 `missing`，也不核对额外作答。
 - **`select`**：`SELECT(#12) = {...}` 或 `SELECT(VarTail -> ',' VarItem VarTail) = {...}`。**产生式编号从 1 起**，即 `grammar.productions()` 下标 + 1（`#1` 是 `Prog` 的唯一产生式，共 69 条；`pl0 grammar --select` 按 `productions()` 顺序逐条输出，`LL1Table::entry()` 返回的 0 起下标在作答与展示时统一加 1）。按右部匹配时忽略 `@动作`，规范化 `ε` 与空白后须唯一匹配，0 条或多条判 `extra`。`SELECT` 不含 `ε`（写了判 `mismatch`）；右部可空而漏并 `FOLLOW(左部)` 时解释“右部可空，应并入 FOLLOW(左部)”。`%only #3, #12` 限定编号。
 - **`ll1_table`**：`M[X, a] = #k` 或 `M[X, a] = X -> α`，冲突格写 `M[ElseOpt, else] = #k | #m`（顺序不限，允许尾随 `（冲突）` 或 `conflict` 注释）。规范答案为全部非空格子（`LL1Table::entry() >= 0`）并把 `conflicts()` 的第二候选补进同一格；本文法仅 `M[ElseOpt, else]` 一处悬空 else 移进-归约冲突，只写一条判 `mismatch` 并解释“悬空 else 冲突：两条候选都在这一格，教材按‘else 与最近的 then 配对’优先选带 else 的候选”。填写空格子判 `extra`，漏写非空格子判 `missing`。`%rows Statement, ElseOpt` 仅核对指定行；末尾附加 `item = "冲突数"`（期望 `"1"`），学生用 `%conflicts 1` 作答，未写判 `missing`。
 
-### 课程文法加载（`load_course_grammar`）
+### 内嵌严格文法
 
-核对插件不直接写死文法路径：优先读取环境变量 `PL0_GRAMMAR`，否则从当前工作目录逐级向上最多 8 层查找 `grammar/pl0.grammar`（覆盖仓库根目录、`build/`、`build/bin/` 等），找不到时在错误中提示“请在仓库内运行或设置 PL0_GRAMMAR”。函数内以 `mutex` 保护按路径缓存已加载的 `Grammar`，异常安全。`A2` 合入后只需把该函数体改为内嵌文法加载（`Grammar::load_text(embedded_pl0_grammar(), ...)`），核对逻辑与单测均不变。
+核对插件不读取磁盘文件或环境变量：`first_follow` / `select` / `ll1_table` 直接使用 `grammar::strict_grammar()`（定义于 `src/grammar/syntax_error.hpp`，返回带缓存的常量 `Grammar&`）。核心核对函数仍接收 `const grammar::Grammar&`，与文法来源解耦；因此无论当前工作目录在哪里、是否在仓库内，`handcheck(...)` 与 `pl0 check` 都可直接运行。
