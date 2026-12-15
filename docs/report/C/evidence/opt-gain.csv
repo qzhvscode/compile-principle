@@ -112,6 +112,8 @@ classic/zeller,1,2026 12 14,33,82,74,10,14,32,82,74,9,15,32,82,74,9,15,dce:1 loc
 classic/zeller,2,2000 1 1,33,82,82,10,14,32,82,82,9,15,32,82,82,9,15,dce:1 local:2,dce:1 local:2
 classic/zeller,3,2024 2 29,33,82,82,10,14,32,82,82,9,15,32,82,82,9,15,dce:1 local:2,dce:1 local:2
 classic/zeller,4,1949 10 1,33,82,74,10,14,32,82,74,9,15,32,82,74,9,15,dce:1 local:2,dce:1 local:2
+errors/e3008_unused,1,,4,7,7,0,5,3,5,5,0,5,3,5,5,0,5,dce:1,dce:1
+errors/e3009_shadowing,1,,9,18,18,0,9,8,16,16,0,9,8,16,16,0,9,dce:1 local:1,dce:1 local:1
 grammar/coverage_full,1,,27,49,45,0,11,26,47,43,0,11,26,47,43,0,11,local:1,local:1
 m0/arithmetic,1,,6,13,13,1,7,3,5,5,0,5,3,5,5,0,5,dce:3 local:5,dce:3 local:5
 m0/branch_loop,1,,14,26,61,0,6,14,25,60,0,6,13,25,60,0,6,,branch:1
@@ -121,10 +123,12 @@ m0/fact_recursive,3,1,21,36,23,0,11,21,36,23,0,11,21,36,23,0,11,,
 m0/fact_recursive,4,11,21,36,11,0,7,21,36,11,0,7,21,36,11,0,7,,
 m0/nested_call,1,,15,27,27,0,15,15,27,27,0,15,15,27,27,0,15,,
 m1/write_expr,1,,5,11,11,1,6,3,5,5,0,4,3,5,5,0,4,dce:2 local:4,dce:2 local:4
+m3/call_args,1,,20,40,44,1,13,18,33,37,0,11,18,33,37,0,11,dce:2 local:4,dce:2 licm:2 local:4
 m3/nested_control,1,,43,77,126,0,27,43,76,124,0,27,42,76,124,0,27,,branch:1
 m3/textbook_s23,1,2 3 8 4 12,15,34,34,2,14,14,30,30,2,14,14,30,30,2,14,dce:1 local:2,dce:1 local:2
 m4/explain_fact,1,3,21,36,55,2,19,21,36,55,2,19,21,36,55,2,19,,
 m4/quiz_fact,1,3,21,36,55,2,19,21,36,55,2,19,21,36,55,2,19,,
+m6/textbook_attr,1,,6,11,11,1,8,3,5,5,0,7,3,5,5,0,7,dce:3 local:5,dce:3 local:5
 opt/call_kills_caller_local,1,,17,35,35,1,13,16,33,33,1,13,16,33,33,1,13,dce:1 local:3,dce:1 local:3
 opt/constant_branch,1,,14,25,19,0,6,14,25,19,0,6,4,7,7,0,5,,branch:4 dce:4 local:4
 opt/constant_folding,1,,15,33,33,4,8,7,13,13,0,5,7,13,13,0,5,dce:8 local:19,dce:8 local:19
@@ -183,6 +187,52 @@ opt/sr_multiply,1,,16,34,263,20,10,16,34,263,20,10,15,32,225,0,10,,dce:1 iv:3 lo
 opt/sr_nested,1,,21,45,373,24,11,21,45,373,24,11,18,39,285,0,11,,dce:2 iv:5 licm:2 local:6
 opt/textbook_p284,1,5 3,24,45,45,5,16,15,27,27,2,16,15,27,27,2,16,dce:9 local:12,dce:9 local:12
 opt/textbook_p284,2,-7 2,24,45,45,5,16,15,27,27,2,16,15,27,27,2,16,dce:9 local:12,dce:9 local:12
+runtime/backend/alternating_io,1,3 5 4 1 4,17,30,71,0,8,17,29,69,0,8,16,29,69,0,8,,branch:1
+runtime/backend/arg_expression,1,3 7,20,47,47,3,17,20,47,47,3,17,20,47,47,3,17,,
+runtime/backend/conditional_call,1,,23,43,36,0,9,23,43,36,0,9,19,35,31,0,9,local:1,branch:3 dce:2 local:1
+runtime/backend/copy_down,1,,13,23,77,0,25,13,23,77,0,25,13,23,77,0,25,,
+runtime/backend/cross_args,1,,18,28,36,2,15,18,28,36,2,15,18,28,36,2,15,,
+runtime/backend/divide_order,1,63 7 2,14,28,28,5,9,14,28,28,5,9,14,28,28,5,9,,
+runtime/backend/duplicate_args,1,,17,29,29,0,12,17,29,29,0,12,17,29,29,0,12,local:3,local:3
+runtime/backend/empty_path,1,,11,20,13,0,6,11,20,13,0,6,8,14,9,0,6,local:1,branch:2 dce:1 local:1
+runtime/backend/eval_stack,1,2 3 5 1,19,51,51,4,13,19,51,51,4,13,19,51,51,4,13,,
+runtime/backend/forward_sibling,1,,19,32,32,0,17,19,32,32,0,17,19,32,32,0,17,,
+runtime/backend/frame_resize,1,,21,46,74,0,13,21,46,74,0,13,21,46,74,0,13,,
+runtime/backend/guard_division,1,3,11,19,49,3,6,11,19,49,3,6,11,19,49,3,6,,
+runtime/backend/lexical_cousin,1,,20,32,32,0,15,20,32,32,0,15,20,32,32,0,15,,
+runtime/backend/min_divisor,1,-2147483648,11,20,20,4,6,11,20,20,4,6,11,20,20,4,6,,
+runtime/backend/multiply_low,1,2147483647 2,13,25,25,6,8,13,25,25,6,8,13,25,25,6,8,,
+runtime/backend/neg_min,1,-2147483648,10,16,14,0,6,10,16,14,0,6,10,16,14,0,6,,
+runtime/backend/nested_recursion,1,,20,37,131,0,30,20,37,131,0,30,20,37,131,0,30,,
+runtime/backend/odd_negative,1,,15,27,80,0,6,14,25,77,0,6,13,25,77,0,6,dce:1 local:2,branch:1 dce:1 local:2
+runtime/backend/outer_read,1,4 9,12,21,21,0,11,12,21,21,0,11,12,21,21,0,11,,
+runtime/backend/overflow_branch,1,65536,10,17,15,1,6,10,17,15,1,6,10,17,15,1,6,,
+runtime/backend/param_and_global,1,,18,31,31,1,14,17,29,29,1,14,17,29,29,1,14,dce:1 local:3,dce:1 local:3
+runtime/backend/parameter_input,1,99,10,16,16,0,9,10,16,16,0,9,10,16,16,0,9,local:1,local:1
+runtime/backend/parent_param,1,,14,24,24,0,13,14,24,24,0,13,14,24,24,0,13,local:1,local:1
+runtime/backend/recursive_shadow,1,,16,29,79,0,19,16,29,79,0,19,16,29,79,0,19,,
+runtime/backend/relay_capture,1,,16,29,45,0,15,16,29,45,0,15,16,29,45,0,15,,
+runtime/backend/repeat_leaf,1,,15,27,9013,0,10,15,27,9013,0,10,15,27,9013,0,10,,
+runtime/backend/repeat_read,1,10 11 12,6,8,8,0,5,6,8,8,0,5,6,8,8,0,5,,
+runtime/backend/return_to_loop,1,,13,23,91,5,9,13,23,91,5,9,13,23,91,5,9,,
+runtime/backend/reverse_digits,1,,16,33,105,11,29,16,33,105,11,29,16,33,105,11,29,,
+runtime/backend/rotate_args,1,,21,32,98,0,47,21,32,98,0,47,21,32,98,0,47,,
+runtime/backend/round_toward_zero,1,-12 5,14,27,27,3,10,13,25,25,2,10,13,25,25,2,10,dce:1 local:2,dce:1 local:2
+runtime/backend/sentinel,1,1 -2 8 0 junk,10,16,40,0,7,10,16,40,0,7,10,16,40,0,7,,
+runtime/backend/shadow_const,1,,9,16,16,0,9,8,14,14,0,8,8,14,14,0,8,dce:1 local:2,dce:1 local:2
+runtime/backend/shadow_read,1,-2,12,22,22,0,11,12,22,22,0,11,12,22,22,0,11,,
+runtime/backend/sibling_local,1,,12,25,25,0,12,11,23,23,0,12,11,23,23,0,12,dce:1 local:1,dce:1 local:1
+runtime/backend/signed_bounds,1,-2147483648 2147483647,17,29,24,0,7,17,29,24,0,7,17,29,24,0,7,,
+runtime/backend/skip_trap,1,-8,11,17,11,0,6,11,17,11,0,6,11,17,11,0,6,,
+runtime/backend/stack_last_local,1,,16,26,26,0,14,16,26,26,0,14,16,26,26,0,14,,
+runtime/backend/subtract_order,1,15 5 3,14,26,26,0,9,14,26,26,0,9,14,26,26,0,9,,
+runtime/backend/sum_on_return,1,8 -2 4,16,30,80,0,26,16,30,80,0,26,16,30,80,0,26,,
+runtime/backend/sum_triangle,1,,23,43,273,0,8,21,37,237,0,8,20,36,233,0,8,dce:1 local:3,branch:1 dce:1 local:3
+runtime/backend/tree_return,1,,20,38,575,0,31,20,38,575,0,31,20,38,575,0,31,,
+runtime/backend/two_chains,1,,16,31,99,0,20,16,31,99,0,20,16,31,99,0,20,,
+runtime/backend/two_owners,1,,15,29,29,1,13,15,29,29,1,13,15,29,29,1,13,,
+runtime/backend/untaken_read,1,42 notused,9,15,14,0,7,9,15,14,0,7,5,8,8,0,6,local:1,branch:2 dce:2 local:2
+runtime/backend/value_snapshot,1,,12,21,21,1,9,11,19,19,0,9,11,19,19,0,9,dce:1 local:5,dce:1 local:5
 runtime/constants,1,,13,28,28,3,8,6,11,11,0,5,6,11,11,0,5,dce:7 local:13,dce:7 local:13
 runtime/dangling_else,1,1 1,12,20,18,0,7,12,20,18,0,7,12,20,18,0,7,,
 runtime/dangling_else,2,1 0,12,20,17,0,7,12,20,17,0,7,12,20,17,0,7,,
