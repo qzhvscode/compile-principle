@@ -59,6 +59,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -84,6 +85,16 @@ class Analyzer {
   void run(TokenStream& stream) {
     stream_ = &stream;
     prog();
+  }
+
+  void run_rule(TokenStream& stream, NontermId rule) {
+    stream_ = &stream;
+    switch (rule) {
+      case N::Statement: statement(); break;
+      case N::Body: body(); break;
+      case N::Block: block(); break;
+      default: break;
+    }
   }
 
  private:
@@ -637,6 +648,15 @@ class Analyzer {
 void RecursiveDescentParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
   Analyzer analyzer(sink, diags, scanned_);
   analyzer.run(stream);
+}
+
+void RecursiveDescentParser::parse_rule(NontermId rule, TokenStream& stream, EventSink& sink,
+                                        DiagSink& diags) {
+  if (rule != NontermId::Statement && rule != NontermId::Body && rule != NontermId::Block) {
+    throw std::invalid_argument("parse_rule 只支持 Statement、Body、Block");
+  }
+  Analyzer analyzer(sink, diags, scanned_);
+  analyzer.run_rule(stream, rule);
 }
 
 }  // namespace pl0::parse
