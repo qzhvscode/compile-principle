@@ -15,30 +15,38 @@
 //   Token   区间就是单词自己的区间。
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "../grammar/syntax_error.hpp"
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
 
 namespace pl0::parse {
 
-/// 语法树节点。终结符、非终结符、动作各是一种。
+struct SyntaxRecovery {
+  Token actual;
+  grammar::SyntaxExpectation expected;
+};
+
+/// LR 恢复用错误节点记录超前词，锚点则保留被丢弃的语句起点。
 struct TreeNode {
-  enum class Kind : std::uint8_t { Terminal, Nonterminal, Action };
+  enum class Kind : std::uint8_t { Terminal, Nonterminal, Action, Error };
 
   Kind kind = Kind::Terminal;
   Token token;            ///< Terminal：单词本身
   std::uint16_t nonterm = 0;  ///< Nonterminal：NontermId
   std::string action;         ///< Action：动作名（不含 @）
   std::vector<TreeNode> children;
+  std::shared_ptr<const SyntaxRecovery> recovery;
 };
 
 /// 把语法树重放成规范事件序列。
 class EventReplayer {
  public:
-  explicit EventReplayer(EventSink& sink) : sink_(sink) {}
+  EventReplayer(EventSink& sink, grammar::SyntaxErrors& errors) : sink_(sink), errors_(errors) {}
 
   /// 重放整棵树。root 必须是 Prog。
   void replay(const TreeNode& root);
@@ -50,11 +58,12 @@ class EventReplayer {
 
  private:
   void collect_tokens(const TreeNode& node);
-  void replay_node(const TreeNode& node);
+  bool replay_node(const TreeNode& node);
   /// 超前词起点：下一个要发出的 Token 事件的起点。
   SourceRange lookahead_anchor() const;
 
   EventSink& sink_;
+  grammar::SyntaxErrors& errors_;
   std::vector<Token> tokens_;   ///< 先序收集到的全部单词
   std::size_t token_index_ = 0;
   SourceRange last_{};          ///< 上一真实单词的终点（零宽）

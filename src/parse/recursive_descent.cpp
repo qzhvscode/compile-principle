@@ -52,8 +52,8 @@
 //   不需要额外的标记栈。
 //
 // 【出错后怎么收场】
-//   一旦报错就停止展开新规则，把已经进入的规则按进入的逆序退出。
-//   这样事件流里 Error 之后只剩 Exit，不会出现「补匹配」造成的错位。
+//   当前语句失败时按逆序退出受影响的规则。Body 或 StatementTail
+//   跳过噪声至同步集，再展开后续可匹配语句。
 
 #include "recursive_descent.hpp"
 
@@ -63,6 +63,7 @@
 #include <string_view>
 #include <vector>
 
+#include "../grammar/syntax_error.hpp"
 #include "pl0/diag.hpp"
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
@@ -74,29 +75,11 @@ using K = TokenKind;
 using N = NontermId;
 using A = ActionId;
 
-/// 期待某个终结符时该报哪个错误编号（与主线严格解析器一致）。
-DiagCode expected_token_code(K kind) {
-  using namespace diag_code;
-  switch (kind) {
-    case K::Ident: return kExpectedIdentifier;
-    case K::Integer: return kExpectedInteger;
-    case K::Semicolon: return kExpectedSemicolon;
-    case K::RParen: return kExpectedRParen;
-    case K::LParen: return kExpectedLParen;
-    case K::KwThen: return kExpectedThen;
-    case K::KwDo: return kExpectedDo;
-    case K::KwEnd: return kExpectedEnd;
-    case K::Assign: return kExpectedAssign;
-    case K::Eof: return kTrailingToken;
-    default: return kUnexpectedToken;
-  }
-}
-
 /// 一次分析的全部可变状态。每个非终结符对应一个成员函数。
 class Analyzer {
  public:
   Analyzer(EventSink& sink, DiagSink& diags, std::vector<Token>* scanned)
-      : sink_(sink), diags_(diags), scanned_(scanned) {}
+      : sink_(sink), errors_(sink, diags), scanned_(scanned), grammar_(grammar::strict_grammar()) {}
 
   void run(TokenStream& stream) {
     stream_ = &stream;
@@ -150,22 +133,24 @@ class Analyzer {
   }
 
   /// 报一条语法诊断，并发出 Error 事件（契约 §4：诊断在上、恢复动作在下）。
-  void fail(DiagCode code, std::string_view expected) {
-    const Token& token = look();
-    Diag diag;
-    diag.code = code;
-    diag.range = token.range;
-    diag.message = "期待 " + std::string(expected) + "，读到 " + std::string(token_kind_name(token.kind));
-    diags_.report(std::move(diag));
-    sink_.on_event({EventKind::Error, code, nullptr, token.range});
+  void fail(const grammar::SyntaxExpectation& expected) {
+    if (!alive_) return;
+    errors_.report(expected, look());
     alive_ = false;
   }
 
-  /// 期待一个终结符。成功返回 true。
+  void fail(N role) { fail(grammar::expect_rule(grammar_, role)); }
+
+  void recover_statement() {
+    if (alive_) return;
+    while (!grammar::statement_sync(grammar_, look().kind)) next_.reset();
+    alive_ = true;
+  }
+
   bool expect(K kind) {
     if (!alive_) return false;
     if (look().kind != kind) {
-      fail(expected_token_code(kind), token_kind_name(kind));
+      fail(grammar::expect_terminal(kind));
       return false;
     }
     take();
@@ -331,19 +316,26 @@ class Analyzer {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::Body);
     expect(K::KwBegin);
-    if (alive_) statement();
-    if (alive_) statementTail();
-    if (alive_) expect(K::KwEnd);
+    if (alive_) {
+      statement();
+      const bool recovering = !alive_;
+      recover_statement();
+      statementTail(recovering);
+      if (!(recovering && look().kind == K::KwElse)) expect(K::KwEnd);
+    }
     leave(N::Body, before, entry);
   }
 
-  void statementTail() {
+  void statementTail(bool recovering) {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::StatementTail);
-    if (alive_ && look().kind == K::Semicolon) {
-      expect(K::Semicolon);
-      if (alive_) statement();
-      if (alive_) statementTail();
+    if (look().kind == K::Semicolon ||
+        (recovering && grammar::starts_statement(grammar_, look().kind))) {
+      if (!expect(K::Semicolon)) alive_ = true;
+      statement();
+      const bool damaged = !alive_;
+      recover_statement();
+      statementTail(damaged);
     }
     leave(N::StatementTail, before, entry);
   }
@@ -360,9 +352,7 @@ class Analyzer {
         break;
       case K::KwIf:
         expect(K::KwIf);
-        if (alive_) condition();
-        if (alive_) expect(K::KwThen);
-        if (alive_) action(A::IfThen);
+        condition_keyword(K::KwThen, A::IfThen);
         if (alive_) statement();
         if (alive_) elseOpt();
         if (alive_) action(A::IfEnd);
@@ -370,9 +360,7 @@ class Analyzer {
       case K::KwWhile:
         expect(K::KwWhile);
         if (alive_) action(A::WhileHead);
-        if (alive_) condition();
-        if (alive_) expect(K::KwDo);
-        if (alive_) action(A::WhileDo);
+        condition_keyword(K::KwDo, A::WhileDo);
         if (alive_) statement();
         if (alive_) action(A::WhileEnd);
         break;
@@ -400,7 +388,7 @@ class Analyzer {
         if (alive_) expect(K::RParen);
         break;
       default:
-        fail(diag_code::kExpectedStatement, "语句");
+        fail(N::Statement);
         break;
     }
     leave(N::Statement, before, entry);
@@ -486,6 +474,17 @@ class Analyzer {
     leave(N::WriteTail, before, entry);
   }
 
+  void condition_keyword(K keyword, A marker) {
+    condition();
+    const bool valid_condition = alive_;
+    if (!alive_ && look().kind == keyword) alive_ = true;
+    const bool matched = alive_ && expect(keyword);
+    if (matched && valid_condition) action(marker);
+    if (!matched && valid_condition && grammar::starts_statement(grammar_, look().kind)) {
+      alive_ = true;
+    }
+  }
+
   void condition() {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::Condition);
@@ -515,7 +514,7 @@ class Analyzer {
         take();
         break;
       default:
-        fail(diag_code::kExpectedRelation, "关系运算符");
+        fail(N::RelOp);
         break;
     }
     leave(N::RelOp, before, entry);
@@ -602,7 +601,7 @@ class Analyzer {
         if (alive_) expect(K::RParen);
         break;
       default:
-        fail(diag_code::kExpectedExpression, "表达式");
+        fail(N::Factor);
         break;
     }
     leave(N::Factor, before, entry);
@@ -614,8 +613,9 @@ class Analyzer {
 
   TokenStream* stream_ = nullptr;
   EventSink& sink_;
-  DiagSink& diags_;
+  grammar::SyntaxErrors errors_;
   std::vector<Token>* scanned_;
+  const grammar::Grammar& grammar_;
 
   std::optional<Token> next_;
   SourceRange last_{};          ///< 最后一个已消费单词的终点（零宽）

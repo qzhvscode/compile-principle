@@ -20,17 +20,13 @@
 //   重放成事件流（tree.hpp 的 EventReplayer）。动作在产生式右部里的位置、
 //   锚点规则都只有 tree.hpp 一套实现，四个引擎因此逐条相同。
 //
-// 【错误处理】
-//   报错即停，不再消费输入、不再归约。首条诊断的编号与位置与引擎①②一致
-//   （错误编号映射共用 src/grammar 的 expected_token_code / expected_nonterm_code）。
-//   出错后继续分析（合规 C09）由「代价最小错误修复」模块（a/repair）接上。
-
 #include "slr_parser.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -38,6 +34,7 @@
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
 #include "tree.hpp"
+#include "ll1_parser.hpp"
 
 namespace pl0::parse {
 namespace {
@@ -82,7 +79,7 @@ class SLRTable {
   int goton(int state, std::uint16_t nonterm) const {
     return goto_[state][nonterm];
   }
-  int state_count() const { return static_cast<int>(action_.size()); }
+  grammar::SyntaxExpectation expectation(int state, const grammar::Grammar& grammar) const;
 
  private:
   std::vector<LR0Item> closure(const std::vector<LR0Item>& seed) const;
@@ -91,6 +88,7 @@ class SLRTable {
 
   std::vector<Production> productions_;
   std::vector<std::vector<Cell>> action_;  ///< [state][TokenKind]
+  std::vector<std::vector<LR0Item>> items_;
   std::vector<std::vector<int>> goto_;     ///< [state][NontermId]
 };
 
@@ -251,13 +249,63 @@ bool SLRTable::build(const grammar::Grammar& g, SLRTable& out) {
   // 收缩到实际状态数。
   out.action_.resize(states.size());
   out.goto_.resize(states.size());
+  out.items_ = std::move(states);
   return true;
 }
+
+grammar::SyntaxExpectation SLRTable::expectation(int state, const grammar::Grammar& grammar) const {
+  const grammar::Symbol* common = nullptr;
+  bool uniform = true;
+  for (const auto& item : items_[state]) {
+    if (item.dot == 0 && item.production != 0) continue;  // 闭包项不是核心项。
+    const auto& rhs = productions_[static_cast<std::size_t>(item.production)].rhs;
+    if (static_cast<std::size_t>(item.dot) == rhs.size()) {
+      uniform = false;
+      break;
+    }
+    const auto& symbol = rhs[static_cast<std::size_t>(item.dot)];
+    if (common && (symbol.kind != common->kind || symbol.id != common->id)) {
+      uniform = false;
+      break;
+    }
+    common = &symbol;
+  }
+  if (uniform && common) {
+    if (common->kind == grammar::Symbol::Kind::Terminal) {
+      return grammar::expect_terminal(static_cast<K>(common->id));
+    }
+    return grammar::expect_rule(grammar, static_cast<NontermId>(common->id));
+  }
+
+  grammar::SyntaxExpectation accepted;
+  for (K kind : grammar.terminals()) {
+    if (action(state, kind).kind != Action::Error) accepted.terminals.insert(kind);
+  }
+  return accepted;
+}
+
+class PrefixStream final : public TokenStream {
+ public:
+  PrefixStream(const std::vector<Token>& prefix, TokenStream& source, std::vector<Token>* scanned)
+      : prefix_(prefix), source_(source), scanned_(scanned) {}
+
+  Token next() override {
+    if (cursor_ < prefix_.size()) return prefix_[cursor_++];
+    auto token = source_.next();
+    if (scanned_) scanned_->push_back(token);
+    return token;
+  }
+
+ private:
+  const std::vector<Token>& prefix_;
+  TokenStream& source_;
+  std::vector<Token>* scanned_;
+  std::size_t cursor_ = 0;
+};
 
 /// 把文法符号转成 TreeNode（终结符用 token，非终结符用 nonterm，动作用 action）。
 struct StackEntry {
   bool terminal = false;
-  Token token;              ///< 终结符：单词本身
   std::uint16_t nonterm = 0;  ///< 非终结符：NontermId
   TreeNode node;            ///< 归约后的子树（终结符时 node 是终结符节点）
 };
@@ -266,6 +314,7 @@ struct StackEntry {
 
 struct SLRParser::Impl {
   SLRTable table;
+  grammar::LL1Table predictive;
 };
 
 SLRParser::SLRParser(std::vector<Token>* scanned, std::string grammarPath)
@@ -283,6 +332,7 @@ SLRParser::SLRParser(std::vector<Token>* scanned, std::string grammarPath)
     error_ = "SLR 表构建失败";
     return;
   }
+  grammar::LL1Table::build(grammar_, impl->predictive);
   impl_ = std::move(impl);
   ready_ = true;
 }
@@ -299,24 +349,21 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
   }
 
   std::optional<Token> lookahead;
+  std::vector<Token> prefix;
   auto look = [&]() -> const Token& {
     if (!lookahead) {
       lookahead = stream.next();
       if (scanned_) scanned_->push_back(*lookahead);
+      prefix.push_back(*lookahead);
     }
     return *lookahead;
   };
 
-  bool failed = false;
-  auto fail = [&](DiagCode code, std::string_view expected) {
-    const Token& token = look();
-    Diag diag;
-    diag.code = code;
-    diag.range = token.range;
-    diag.message = "期待 " + std::string(expected) + "，读到 " + std::string(token_kind_name(token.kind));
-    diags.report(std::move(diag));
-    sink.on_event({EventKind::Error, code, nullptr, token.range});
-    failed = true;
+  std::optional<grammar::SyntaxExpectation> first_problem;
+  auto replay_partial = [&] {
+    PrefixStream recovery(prefix, stream, scanned_);
+    analyze_predictive(recovery, sink, diags, grammar_, impl_->predictive, nullptr,
+                       first_problem ? &*first_problem : nullptr);
   };
 
   std::vector<int> states{0};
@@ -324,7 +371,7 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
   TreeNode root;
   bool have_root = false;
 
-  while (!failed) {
+  for (;;) {
     const int s = states.back();
     const Token& token = look();
     const auto& cell = impl_->table.action(s, token.kind);
@@ -332,7 +379,6 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
     if (cell.kind == SLRTable::Action::Shift) {
       StackEntry entry;
       entry.terminal = true;
-      entry.token = token;
       TreeNode tn;
       tn.kind = TreeNode::Kind::Terminal;
       tn.token = token;
@@ -348,8 +394,7 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
       const int k = static_cast<int>(prod.rhs.size());  // 已剥离动作符号，k = 符号栈长度
       if (static_cast<int>(symbols.size()) < k) {
         // 栈里符号不够（不该发生），报内部错误。
-        fail(diag_code::kUnexpectedToken, "内部错误：归约栈不足");
-        break;
+        throw std::logic_error("SLR 归约栈不足");
       }
       // 弹出 k 个符号，攒成子树（保持 rhs 顺序）。
       std::vector<TreeNode> children;
@@ -367,6 +412,7 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
       TreeNode node;
       node.kind = TreeNode::Kind::Nonterminal;
       node.nonterm = prod.lhs;
+      node.token = children.empty() ? token : children.front().token;
       std::size_t child_idx = 0;
       for (const grammar::Symbol& sym : orig.rhs) {
         if (sym.kind == grammar::Symbol::Kind::Action) {
@@ -382,8 +428,7 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
       // 归约后 GOTO。
       const int g = impl_->table.goton(states.back(), prod.lhs);
       if (g < 0) {
-        fail(diag_code::kUnexpectedToken, "内部错误：GOTO 缺失");
-        break;
+        throw std::logic_error("SLR GOTO 缺失");
       }
       states.push_back(g);
       StackEntry entry;
@@ -403,14 +448,60 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
       break;
     }
 
-    // 出错：表里没有这一项。
-    fail(grammar::expected_token_code(token.kind), token_kind_name(token.kind));
-    break;
+    if (first_problem) {
+      replay_partial();
+      return;
+    }
+    auto kernel = impl_->table.expectation(s, grammar_);
+    // FOLLOW 可能阻止当前归约，导致同一 ACTION 行同时包含多个后续位置。
+    // 用已移进前缀区分这些位置，保留当前语句、条件或表达式的角色。
+    auto context = predictive_expectation(grammar_, impl_->predictive, prefix);
+    first_problem = context ? std::move(*context) : std::move(kernel);
+
+    // 最近的 Statement GOTO 是语句层的恢复点。找不到时，前缀还不能
+    // 构造完整的 LR 树，交给文法驱动的部分事件重放。
+    constexpr auto statement = static_cast<std::uint16_t>(NontermId::Statement);
+    std::size_t depth = states.size();
+    while (depth > 0 && impl_->table.goton(states[depth - 1], statement) < 0) --depth;
+    if (depth == 0) {
+      replay_partial();
+      return;
+    }
+    const auto actual = token;
+    const auto discarded = symbols.size() >= depth
+        ? symbols[depth - 1].node.token
+        : actual;
+
+    while (!grammar::statement_sync(grammar_, look().kind)) lookahead.reset();
+    const int target = impl_->table.goton(states[depth - 1], statement);
+    if (impl_->table.action(target, look().kind).kind == SLRTable::Action::Error) {
+      replay_partial();
+      return;
+    }
+
+    // 用一个带错误的 Statement 占位。已移进但被弹出的词不重放。
+    // 锚点取该语句的首词，诊断位置仍取原先触发 ACTION 错误的超前词。
+    TreeNode missing;
+    missing.kind = TreeNode::Kind::Nonterminal;
+    missing.nonterm = statement;
+    TreeNode marker;
+    marker.kind = TreeNode::Kind::Error;
+    marker.token = discarded;
+    marker.recovery = std::make_shared<SyntaxRecovery>(SyntaxRecovery{actual, *first_problem});
+    missing.children.push_back(std::move(marker));
+    symbols.resize(depth - 1);
+    states.resize(depth);
+    StackEntry entry;
+    entry.nonterm = statement;
+    entry.node = std::move(missing);
+    symbols.push_back(std::move(entry));
+    states.push_back(target);
   }
 
   // 树完整才重放。
   if (have_root) {
-    EventReplayer replayer(sink);
+    grammar::SyntaxErrors errors(sink, diags);
+    EventReplayer replayer(sink, errors);
     replayer.replay(root);
   }
 }

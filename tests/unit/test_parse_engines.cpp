@@ -14,15 +14,18 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <sstream>
 #include <string>
 #include <string_view>
 
+#include "../../src/backend/module.hpp"
 #include "../../src/backend/strict_parser.hpp"
 #include "../../src/parse/ll1_parser.hpp"
 #include "../../src/parse/opg_parser.hpp"
 #include "../../src/parse/recursive_descent.hpp"
 #include "../../src/parse/slr_parser.hpp"
 #include "../../src/pipeline/pipeline.hpp"
+#include "../../src/vm/vm.hpp"
 #include "check.hpp"
 
 namespace {
@@ -89,7 +92,7 @@ void assert_same_events(const CompileResult& a, const CompileResult& b) {
 
 /// 断言两份结果的首条诊断（编号+位置）逐条一致。
 /// 对拍契约（docs/contracts.md §5.9）：合法程序事件流逐条相同；
-/// 错误程序只要求「同一位置报同一条诊断」，此后各自的恢复路径允许不同。
+/// 错误程序的首条语法诊断须同编号、同位置；恢复路径允许不同。
 void assert_same_diag(const CompileResult& a, const CompileResult& b) {
   CHECK_EQ(a.diags.size(), b.diags.size());
   if (a.diags.empty() || b.diags.empty()) return;
@@ -176,8 +179,7 @@ TEST_CASE("引擎②：文法加载失败时报错且不崩") {
 // 范围和词法内容），忽略指针与溯源编号（prov）。自底向上引擎先建树、再按规范
 // 先序重放，事件流的种类/编号/范围/词法内容应与引擎①（递归下降）逐条一致。
 //
-// 注意：错误输入的逐事件对拍需「同一恢复策略」，M0 不提供分析引擎实现，故这里
-// 只对合法程序做逐条对拍；错误诊断一致性由代价最小修复模块（a/repair）另行负责。
+// 这里验证合法程序的规范事件，语法负例和恢复验证见 test_syntax_errors.cpp。
 // ---------------------------------------------------------------------------
 
 TEST_CASE("引擎③：四份 M0 基准与引擎①事件流逐条一致（对拍第三对）") {
@@ -261,6 +263,7 @@ TEST_CASE("引擎④：文法加载失败时报错且不崩") {
 
 TEST_CASE("三种表驱动引擎脱离仓库仍复现算术基准") {
   const std::string source = read("arithmetic", "prog.pl0");
+  const auto expected = read("arithmetic", "expected-events.txt");
   struct RestoreDirectory {
     std::filesystem::path original = std::filesystem::current_path();
     ~RestoreDirectory() { std::filesystem::current_path(original); }
@@ -278,6 +281,13 @@ TEST_CASE("三种表驱动引擎脱离仓库仍复现算术基准") {
   for (ParserEngine* engine : std::array<ParserEngine*, 3>{&ll1, &slr, &opg}) {
     const auto result = compile_source(source, *engine, {.record_events = true});
     CHECK_EQ(result.events_text, baseline.events_text);
-    CHECK(result.executable);
+    CHECK_EQ(result.events_text, expected);
+    CHECK(result.executable && result.module.has_value());
+    if (!result.module) continue;
+    const auto code = backend::compile_module(*result.module);
+    std::istringstream input;
+    backend::VM machine(code, input);
+    while (!machine.halted()) machine.step();
+    CHECK(machine.output == std::vector<int>{7});
   }
 }
