@@ -16,6 +16,9 @@
 var VM_MAX_STEPS = 1000000; // 和 D 的默认限额相同
 var VM_MAX_STACK = 65536;
 var VM_MAX_INPUTS = 100000;
+// 快照里最多存这么多个单元（栈单元，加上每个活动记录按 4 个算）。每步都复制整个栈，
+// 死递归时 2 万步能存到 2 亿个单元、4 GB 内存，所以除了步数再限制一下总量
+var VM_MAX_RECORD_CELLS = 4000000;
 
 // 把输入框里的文字切成一个个整数串，空格、逗号、换行都算分隔
 function splitInput(text) {
@@ -266,6 +269,13 @@ function snapshotOf(m, withStack) {
   return snap;
 }
 
+// 一份快照占多少个单元，用来限制快照总量
+function snapshotSize(snap) {
+  var size = snap.frames.length * 4 + snap.writes.length;
+  if (snap.stack) size += snap.stack.length;
+  return size;
+}
+
 /*
  * 从头运行一个程序。
  * 输入：code 是 pl0 dump 给的 P-code 数组（每条有 op、l、a、line、quad）；
@@ -273,14 +283,18 @@ function snapshotOf(m, withStack) {
  *       withStack 为 true 时快照里带整个运行栈。
  * 输出：{ snapshots, output, steps, error, halted, truncated, peak, calls }。
  *       snapshots[k] 是执行完 k 步以后（也就是第 k+1 步执行前）的样子；
- *       超过 recordLimit 步以后不再记快照，但会接着运行到结束，好拿到输出和总步数。
+ *       超过 recordLimit 步、或者快照总量超过 VM_MAX_RECORD_CELLS 以后不再记快照（truncated 为 true），
+ *       但会接着运行到结束，好拿到输出和总步数。
  */
 function runProgram(code, inputText, recordLimit, withStack) {
   var m = newMachine(code, inputText);
+  var first = snapshotOf(m, withStack);
   var result = {
-    snapshots: [snapshotOf(m, withStack)], output: m.output, steps: 0, error: "",
+    snapshots: [first], output: m.output, steps: 0, error: "",
     halted: false, truncated: false, peak: 0, calls: 0
   };
+  var recorded = snapshotSize(first); // 已经存了多少个单元
+  var recording = true;
   while (m.p !== -1) {
     try {
       step(m);
@@ -288,8 +302,14 @@ function runProgram(code, inputText, recordLimit, withStack) {
       result.error = e.message; // 出错的那一步不记快照，页面停在出错前
       break;
     }
-    if (result.snapshots.length <= recordLimit) result.snapshots.push(snapshotOf(m, withStack));
-    else result.truncated = true;
+    if (recording && result.snapshots.length > recordLimit) recording = false;
+    if (recording) {
+      var snap = snapshotOf(m, withStack);
+      recorded += snapshotSize(snap);
+      if (recorded > VM_MAX_RECORD_CELLS) recording = false; // 这一份不要了，后面也不再记
+      else result.snapshots.push(snap);
+    }
+    if (!recording) result.truncated = true;
   }
   result.steps = m.steps;
   result.halted = m.p === -1;
@@ -337,5 +357,8 @@ function compareWithTrace(result, trace) {
 
 // 在 Node 里（核对脚本）也能用
 if (typeof module !== "undefined") {
-  module.exports = { runProgram: runProgram, compareWithTrace: compareWithTrace, splitInput: splitInput };
+  module.exports = {
+    runProgram: runProgram, compareWithTrace: compareWithTrace, splitInput: splitInput,
+    snapshotSize: snapshotSize, MAX_RECORD_CELLS: VM_MAX_RECORD_CELLS
+  };
 }

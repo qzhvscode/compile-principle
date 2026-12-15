@@ -58,6 +58,7 @@ var app = {
   current: 0, // 正在看第几步
   timer: null, // 自动播放的定时器
   dirty: false, // 源程序改过、还没重新编译
+  compiling: false, // 编译请求发出去了、结果还没回来
   links: null, // 当前标亮的相关行
   execLine: 0, // 正在执行的源码行
   errorLines: {}, // 有编译错误的行
@@ -146,14 +147,22 @@ function compileAndRun() {
   app.request++;
   var mine = app.request;
   setStatus("编译中……");
+  app.compiling = true;
   postJson("/api/compile", body).then(function (res) {
     if (mine !== app.request) return; // 又点了一次编译，这个结果作废
-    if (res.error) {
+    app.compiling = false;
+    if (res.error) { // 请求本身不对（比如源程序太长）：上一次的结果也清掉，免得看着像是这次的
+      app.model = null;
+      app.run = null;
+      showDiagnostics([], [], "");
+      clearPanels();
+      renderBackdrop();
       setStatus(res.error, true);
       return;
     }
-    showDiagnostics(res.diagnostics || [], res.ok ? [] : res.messages || []);
-    app.dirty = false;
+    showDiagnostics(res.diagnostics || [], res.ok ? [] : res.messages || [], body.source);
+    // 编译途中又改了源程序的话，结果对应的是发请求时的源程序，还算“改过、没编译”
+    app.dirty = byId("source").value !== body.source;
     app.links = null;
     if (!res.ok) {
       app.model = null;
@@ -166,7 +175,10 @@ function compileAndRun() {
     app.model = buildModel(res);
     renderCode();
     startRun(body, mine);
+    if (app.dirty) setStatus("已修改，Ctrl+Enter 重新编译");
   }).catch(function (e) {
+    if (mine !== app.request) return;
+    app.compiling = false;
     setStatus("连不上本地服务：" + e.message, true);
   });
 }
@@ -174,12 +186,13 @@ function compileAndRun() {
 // 用 vm.js 从头运行，再请服务用 D 的虚拟机核对
 function startRun(body, mine) {
   var model = app.model;
+  app.run = null; // 先放掉上一次的快照，再跑新的
   app.run = runProgram(model.pcode, body.input, RECORD_LIMIT, true);
   var slider = byId("slider");
   slider.max = String(app.run.snapshots.length - 1);
   showStep(0);
   var text = "编译成功";
-  if (app.run.truncated) text += "，只回放前 " + RECORD_LIMIT + " 步";
+  if (app.run.truncated) text += "，只回放前 " + (app.run.snapshots.length - 1) + " 步"; // 步数多或者栈很深时只记前面一段
   setStatus(text, false);
 
   var check = byId("check");
@@ -210,13 +223,18 @@ function startRun(body, mine) {
 
 // 只改了输入：不用重新编译，重新运行一遍
 function rerun() {
+  if (app.compiling) { // 编译结果还没回来，旧的模型不能用：带着新输入重新编译
+    compileAndRun();
+    return;
+  }
   if (!app.model || app.dirty) return;
   stopPlay();
   app.request++;
   startRun(currentRequest(), app.request);
 }
 
-function showDiagnostics(list, messages) {
+// source 是这次编译的源程序，pl0 给的位置按 UTF-8 字节算，要换算成 JS 下标（见 text.js）
+function showDiagnostics(list, messages, source) {
   var box = byId("diagnostics");
   box.innerHTML = "";
   app.errorLines = {};
@@ -232,15 +250,19 @@ function showDiagnostics(list, messages) {
   for (var k = 0; k < list.length; k++) {
     var d = list[k];
     var begin = d.range ? d.range.begin : { line: 0, col: 0, offset: 0 };
+    var end = d.range ? d.range.end : begin;
+    var from = byteOffsetToIndex(source, begin.offset);
+    var to = byteOffsetToIndex(source, end.offset);
+    if (to <= from) to = from + 1;
     var div = document.createElement("div");
     div.className = d.severity === "error" ? "error" : "warning";
-    div.textContent = "第 " + begin.line + " 行第 " + begin.col + " 列　E" + d.code + "　" + d.message;
-    div.setAttribute("data-offset", String(begin.offset));
+    div.textContent = "第 " + begin.line + " 行第 " + columnOf(source, from) + " 列　E" + d.code + "　" + d.message;
+    div.setAttribute("data-from", String(from));
+    div.setAttribute("data-to", String(to));
     div.onclick = function () {
       var src = byId("source");
-      var offset = Number(this.getAttribute("data-offset"));
       src.focus();
-      src.setSelectionRange(offset, offset + 1);
+      src.setSelectionRange(Number(this.getAttribute("data-from")), Number(this.getAttribute("data-to")));
     };
     box.appendChild(div);
     if (d.severity === "error" && begin.line > 0) app.errorLines[begin.line] = true;

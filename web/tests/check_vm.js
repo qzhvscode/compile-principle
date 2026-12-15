@@ -7,6 +7,8 @@
  *       2. pl0 trace --max-steps=N 取 D 的虚拟机前 N 步的 PC、B、T；
  *       3. pl0 run --json 取 D 的最终输出、总步数和出错信息；
  *       逐步比较 PC、B、T，再比较输出、出错信息和总步数。
+ *       另外检查两处单独的问题：死递归时快照总量有上限、不会把内存吃光；
+ *       text.js 把 pl0 给的 UTF-8 字节位置换算成 JS 下标（源程序里有中文时）。
  * 对应课件：无（验证工具）
  * 用法：node web/tests/check_vm.js <pl0 可执行文件> [--levels=0,1,2] [--limit=20000]
  * 输出：每个不一致的用例一行，最后一行汇总；有不一致时退出码为 1
@@ -14,9 +16,11 @@
  */
 
 var fs = require("fs");
+var os = require("os");
 var path = require("path");
 var childProcess = require("child_process");
 var vm = require("../js/vm.js");
+var text = require("../js/text.js");
 
 var ROOT = path.resolve(__dirname, "..", "..");
 var CASES = path.join(ROOT, "tests", "cases");
@@ -123,6 +127,54 @@ function checkOne(pl0, item, level, inputText, limit) {
   return check.ok ? "" : check.message;
 }
 
+// 只有 call f 的死递归：一直到栈溢出才停，栈越来越深，每步都复制整个栈的话内存会暴涨
+var DEAD_SOURCE = "program dead;\nprocedure f();\nbegin\n  call f\nend\nbegin\n  call f\nend\n";
+
+function checkDeadRecursion(pl0, limit) {
+  var file = path.join(os.tmpdir(), "pl0_dead_" + process.pid + ".pl0");
+  fs.writeFileSync(file, DEAD_SOURCE);
+  var problems = [];
+  var dumped = runPl0(pl0, ["dump", file, "--what=pcode", "--json"]);
+  if (dumped.code !== 0) {
+    fs.unlinkSync(file);
+    return ["pl0 dump 失败：" + dumped.err.trim().slice(0, 200)];
+  }
+  var result = vm.runProgram(JSON.parse(dumped.out).pcode, "", limit, true); // 和页面一样带整个栈
+  var cells = 0;
+  for (var k = 0; k < result.snapshots.length; k++) cells += vm.snapshotSize(result.snapshots[k]);
+  if (cells > vm.MAX_RECORD_CELLS) problems.push("快照存了 " + cells + " 个单元，超过上限 " + vm.MAX_RECORD_CELLS);
+  if (!result.truncated) problems.push("没有标记 truncated");
+  if (result.error.indexOf("栈溢出") < 0) problems.push("应该报栈溢出，实际是“" + result.error + "”");
+  // 记下来的那几步也要和 D 的虚拟机一致
+  var traced = runPl0(pl0, ["trace", file, "--max-steps=" + limit]);
+  var records = [];
+  var lines = traced.err.split(/\r?\n/);
+  for (var j = 0; j < lines.length; j++) {
+    var match = /^step=(\d+) PC=(-?\d+) B=(-?\d+) T=(-?\d+) /.exec(lines[j]);
+    if (match) records.push([Number(match[2]), Number(match[3]), Number(match[4])]);
+  }
+  var ran = runPl0(pl0, ["run", file, "--json"]);
+  var finals = jsonLines(ran.out + "\n" + ran.err);
+  var final = finals.length ? finals[finals.length - 1] : {};
+  var check = vm.compareWithTrace(result, { records: records, final: final });
+  if (!check.ok) problems.push(check.message);
+  fs.unlinkSync(file);
+  return problems;
+}
+
+// pl0 报的位置按 UTF-8 字节算，text.js 换算成 JS 下标和列号
+function checkText() {
+  var problems = [];
+  var s = "/* 中文注释 */ void main(void){ x = 1; }";
+  var index = text.byteOffsetToIndex(s, 36); // pl0 对 x 报的 offset 是 36
+  if (index !== 28) problems.push("“中文注释”那行的 x 应该是下标 28，算出来 " + index);
+  if (text.columnOf(s, 28) !== 29) problems.push("x 应该在第 29 列，算出来 " + text.columnOf(s, 28));
+  var t = "a\n😀b"; // 表情符号 UTF-8 4 个字节，JS 里占两个下标
+  if (text.byteOffsetToIndex(t, 6) !== 4) problems.push("表情符号后面的 b 应该是下标 4，算出来 " + text.byteOffsetToIndex(t, 6));
+  if (text.byteOffsetToIndex("abc", 99) !== 3) problems.push("超出末尾时应该返回字符串长度");
+  return problems;
+}
+
 function main() {
   var args = process.argv.slice(2);
   var pl0 = "";
@@ -137,9 +189,14 @@ function main() {
     console.log("用法：node web/tests/check_vm.js <pl0 可执行文件> [--levels=0,1,2] [--limit=20000]");
     return 2;
   }
+  var bad = 0;
+  var special = checkText().concat(checkDeadRecursion(pl0, limit));
+  for (var s = 0; s < special.length; s++) console.log("[不一致] " + special[s]);
+  if (special.length) bad++;
+  console.log("死递归快照上限、UTF-8 位置换算：" + (special.length ? "有问题" : "通过"));
+
   var cases = loadCases();
   var total = 0;
-  var bad = 0;
   for (var c = 0; c < cases.length; c++) {
     for (var l = 0; l < levels.length; l++) {
       for (var i = 0; i < cases[c].inputs.length; i++) {
@@ -152,7 +209,8 @@ function main() {
       }
     }
   }
-  console.log("核对 " + cases.length + " 个用例、" + total + " 组（用例×级别×输入）：一致 " + (total - bad) + "，不一致 " + bad);
+  var caseBad = bad - (special.length ? 1 : 0);
+  console.log("核对 " + cases.length + " 个用例、" + total + " 组（用例×级别×输入）：一致 " + (total - caseBad) + "，不一致 " + caseBad);
   return bad ? 1 : 0;
 }
 
