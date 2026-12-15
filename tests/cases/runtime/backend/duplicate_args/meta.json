@@ -1,0 +1,11 @@
+{
+  "title": "同一变量连传三次，三个值参独立修改",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "10\n11\n9\n9"}
+  ]
+}

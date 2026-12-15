@@ -1,0 +1,8 @@
+program untakenread;
+var a, b
+begin
+  a := 1;
+  if a = 0 then read(a);
+  read(b);
+  write(a, b)
+end

@@ -1,0 +1,7 @@
+program badsign;
+var n
+begin
+  write(10);
+  read(n);
+  write(n)
+end

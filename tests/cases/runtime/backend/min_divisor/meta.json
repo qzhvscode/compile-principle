@@ -1,0 +1,11 @@
+{
+  "title": "最小负数作为除数，商的符号和截断位置",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "-2147483648", "output": "1\n0\n0\n-715827882"}
+  ]
+}

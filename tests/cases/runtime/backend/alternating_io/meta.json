@@ -1,0 +1,11 @@
+{
+  "title": "循环交替读写，分支改变每轮消耗的整数个数",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "3 5 4 1 4", "output": "8\n4\n5"}
+  ]
+}

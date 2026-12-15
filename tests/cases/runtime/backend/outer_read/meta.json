@@ -1,0 +1,11 @@
+{
+  "title": "内层 read 同时修改主程序和父过程的变量",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "4 9", "output": "4\n9"}
+  ]
+}

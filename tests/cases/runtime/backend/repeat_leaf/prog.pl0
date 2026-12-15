@@ -1,0 +1,11 @@
+program repeatleaf;
+var n, s
+procedure leaf();
+begin
+  s := s + 1
+end
+begin
+  n := 500;
+  while n > 0 do begin call leaf; n := n - 1 end;
+  write(n, s)
+end

@@ -1,0 +1,11 @@
+{
+  "title": "中间过程只传递环境，最内层才改主程序的变量",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "9"}
+  ]
+}

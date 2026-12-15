@@ -1,0 +1,11 @@
+{
+  "title": "连续调用无局部量的叶过程，父帧的循环计数保持可用",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "0\n500"}
+  ]
+}

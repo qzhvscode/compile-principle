@@ -1,0 +1,11 @@
+program readincall;
+var a
+procedure p(k);
+begin
+  write(k);
+  read(a)
+end
+begin
+  call p(31);
+  write(32)
+end

@@ -1,0 +1,11 @@
+{
+  "title": "递归按高位优先输出，余数保存在本层局部量中",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "4\n0\n7\n0"}
+  ]
+}

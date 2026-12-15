@@ -1,0 +1,12 @@
+program parameterinput;
+var x
+procedure p(n);
+begin
+  read(n);
+  write(n)
+end
+begin
+  x := 4;
+  call p(x);
+  write(x)
+end

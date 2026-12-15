@@ -1,0 +1,17 @@
+program siblinglocal;
+procedure left();
+  var x
+begin
+  x := 4;
+  write(x)
+end;
+procedure right();
+  var x
+begin
+  x := 6;
+  call left;
+  write(x)
+end
+begin
+  call right
+end

@@ -1,0 +1,12 @@
+program valuesnapshot;
+var a
+procedure reset(v);
+begin
+  a := 0;
+  write(v, a)
+end
+begin
+  a := 7;
+  call reset(a * a);
+  write(a)
+end

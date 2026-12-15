@@ -1,0 +1,11 @@
+{
+  "title": "then 和 else 分别调用不同过程，返回地址指向公共后继",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "1\n0"}
+  ]
+}

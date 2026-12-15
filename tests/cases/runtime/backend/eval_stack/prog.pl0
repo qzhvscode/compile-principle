@@ -1,0 +1,6 @@
+program evalstack;
+var a, b, c, d
+begin
+  read(a, b, c, d);
+  write((a + b) * (c + d) - (a - b) * (c - d), a * (b + c * (d + a)))
+end

@@ -1,0 +1,8 @@
+program roundtowardzero;
+var a, b, q, r
+begin
+  read(a, b);
+  q := a / b;
+  r := a - q * b;
+  write(q, r, q * b + r)
+end

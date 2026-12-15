@@ -1,0 +1,8 @@
+program copydown;
+procedure down(n);
+begin
+  if n > 0 then begin n := n - 1; call down(n); write(n) end
+end
+begin
+  call down(4)
+end

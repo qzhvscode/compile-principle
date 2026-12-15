@@ -1,0 +1,11 @@
+{
+  "title": "两级同名形参与全局变量使用各自的地址",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "12\n5\n7"}
+  ]
+}

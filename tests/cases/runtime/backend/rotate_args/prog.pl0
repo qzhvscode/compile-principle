@@ -1,0 +1,9 @@
+program rotateargs;
+procedure shift(n, a, b, c);
+begin
+  if n = 0 then write(a, b, c)
+  else call shift(n - 1, b, c, a)
+end
+begin
+  call shift(5, 1, 2, 3)
+end

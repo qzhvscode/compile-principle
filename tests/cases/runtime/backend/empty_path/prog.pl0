@@ -1,0 +1,7 @@
+program emptypath;
+var n
+begin
+  n := 0;
+  if n <> 0 then write(1);
+  while n > 0 do n := n - 1
+end

@@ -116,6 +116,10 @@ def check_case(opts, folder, meta, work):
         require((want[2] is not None) == (expected == "runtime-error"), f"参考解释器运行状态异常 {want}")
         if expected == "run":
             require(want[0] == [int(s) for s in row.get("output", "").splitlines()], f"用例期望不符 {want}")
+        elif "outputBeforeError" in row:
+            partial = [int(s) for s in row["outputBeforeError"].splitlines()]
+            require(want == (partial, row["inputsRead"], (row["fault"], row["line"])),
+                    f"出错前的输入输出或错误位置不符 {want}")
         for level in ("-O0", "-O1", "-O2"):
             for mode in ("chain", "display"):
                 p = run(opts.pl0, "run", src, *args, level, "--nonlocal=" + mode, "--json", data=data)

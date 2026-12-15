@@ -1,0 +1,8 @@
+program badsecond;
+var a, b
+begin
+  read(a);
+  write(a);
+  read(b);
+  write(b)
+end

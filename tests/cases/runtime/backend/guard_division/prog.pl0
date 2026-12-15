@@ -1,0 +1,7 @@
+program guarddivision;
+var k
+begin
+  read(k);
+  while k <> 0 do begin write(12 / k); k := k - 1 end;
+  write(k)
+end

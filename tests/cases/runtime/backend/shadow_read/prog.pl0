@@ -1,0 +1,17 @@
+program shadowread;
+var n
+procedure p();
+  var n
+  procedure q();
+  begin
+    read(n)
+  end
+begin
+  call q;
+  write(n)
+end
+begin
+  n := 17;
+  call p;
+  write(n)
+end

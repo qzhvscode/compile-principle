@@ -1,0 +1,11 @@
+{
+  "title": "递归中改写值参后再传给下一层，退栈保留本层改写",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "0\n1\n2\n3"}
+  ]
+}

@@ -1,0 +1,16 @@
+program parentparam;
+var x
+procedure p(a);
+  procedure change();
+  begin
+    a := a + 3
+  end
+begin
+  call change;
+  write(a)
+end
+begin
+  x := 8;
+  call p(x);
+  write(x)
+end

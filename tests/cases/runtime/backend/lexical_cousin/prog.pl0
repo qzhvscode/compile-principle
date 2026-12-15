@@ -1,0 +1,21 @@
+program lexicalcousin;
+procedure first(x);
+  procedure show();
+  begin
+    write(x)
+  end
+begin
+  call show
+end;
+procedure second(x);
+  procedure show();
+  begin
+    write(-x)
+  end
+begin
+  call first(x + 1);
+  call show
+end
+begin
+  call second(4)
+end

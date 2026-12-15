@@ -1,0 +1,12 @@
+{
+  "title": "实参求值失败，不能进入过程体",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "3", "outputBeforeError": "7", "inputsRead": 1, "fault": "division", "line": 10}
+  ],
+  "diags": [5000]
+}

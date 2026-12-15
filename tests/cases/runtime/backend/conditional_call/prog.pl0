@@ -1,0 +1,17 @@
+program conditionalcall;
+var n
+procedure upper();
+begin
+  n := n + 1
+end;
+procedure lower();
+begin
+  n := n - 1
+end
+begin
+  n := 0;
+  if n = 0 then call upper else call lower;
+  write(n);
+  if n = 0 then call upper else call lower;
+  write(n)
+end

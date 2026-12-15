@@ -1,0 +1,13 @@
+program duplicateargs;
+var x
+procedure f(a, b, c);
+begin
+  a := a + 1;
+  b := b + 2;
+  write(a, b, c)
+end
+begin
+  x := 9;
+  call f(x, x, x);
+  write(x)
+end

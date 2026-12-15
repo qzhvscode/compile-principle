@@ -1,0 +1,12 @@
+{
+  "title": "条件求值在分支前失败，不能继续执行任一分支",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "0", "outputBeforeError": "", "inputsRead": 1, "fault": "division", "line": 5}
+  ],
+  "diags": [5000]
+}

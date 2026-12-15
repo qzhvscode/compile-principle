@@ -1,0 +1,11 @@
+{
+  "title": "除法左结合和子表达式的求值顺序",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "63 7 2", "output": "4\n21\n7"}
+  ]
+}

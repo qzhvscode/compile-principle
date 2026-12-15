@@ -1,0 +1,11 @@
+{
+  "title": "所有输出都在未执行的分支，正确结束且无输出",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": ""}
+  ]
+}

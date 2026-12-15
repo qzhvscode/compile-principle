@@ -1,0 +1,11 @@
+{
+  "title": "嵌套表达式同时保留左右两边的中间值",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "2 3 5 1", "output": "34\n36"}
+  ]
+}

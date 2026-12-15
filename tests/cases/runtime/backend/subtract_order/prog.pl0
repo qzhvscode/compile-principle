@@ -1,0 +1,6 @@
+program subtractorder;
+var x, y, z
+begin
+  read(x, y, z);
+  write(x - y - z, x - (y - z), (z - y) - x)
+end

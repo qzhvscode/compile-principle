@@ -1,0 +1,12 @@
+program twochains;
+procedure down(n);
+  var saved
+begin
+  saved := saved + n;
+  if n > 1 then call down(n - 1);
+  write(saved)
+end
+begin
+  call down(3);
+  call down(2)
+end

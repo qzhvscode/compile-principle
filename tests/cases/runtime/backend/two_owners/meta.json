@@ -1,0 +1,11 @@
+{
+  "title": "内层使用两层同偏移的变量，写入后分别读回",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C19", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "6\n18"}
+  ]
+}

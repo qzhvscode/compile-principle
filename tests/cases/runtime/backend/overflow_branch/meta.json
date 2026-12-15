@@ -1,0 +1,11 @@
+{
+  "title": "乘法回绕到零后按新值选择分支",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "65536", "output": "17"}
+  ]
+}

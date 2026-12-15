@@ -1,0 +1,11 @@
+{
+  "title": "交换两个值参转发，求值时保留原顺序",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "72\n27"}
+  ]
+}

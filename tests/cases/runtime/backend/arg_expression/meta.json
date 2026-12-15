@@ -1,0 +1,11 @@
+{
+  "title": "多个实参的中间结果在调用前不能互相覆盖",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "3 7", "output": "-40\n2\n32"}
+  ]
+}

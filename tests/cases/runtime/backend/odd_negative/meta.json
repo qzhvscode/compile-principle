@@ -1,0 +1,11 @@
+{
+  "title": "负奇数、负偶数与零的判奇和条件跳转",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C16", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "-3\n10\n-1\n10"}
+  ]
+}

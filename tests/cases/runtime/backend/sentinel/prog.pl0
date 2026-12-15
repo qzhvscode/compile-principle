@@ -1,0 +1,7 @@
+program sentinel;
+var s, x
+begin
+  read(x);
+  while x <> 0 do begin s := s + x; read(x) end;
+  write(s)
+end

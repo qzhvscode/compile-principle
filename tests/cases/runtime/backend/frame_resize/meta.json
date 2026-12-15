@@ -1,0 +1,11 @@
+{
+  "title": "大帧退出后复用为小帧，再次进入时末槽清零",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "0\n8\n0\n0\n10"}
+  ]
+}

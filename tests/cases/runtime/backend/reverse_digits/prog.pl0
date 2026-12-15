@@ -1,0 +1,11 @@
+program reversedigits;
+procedure digits(n);
+  var d
+begin
+  d := n - n / 10 * 10;
+  if n >= 10 then call digits(n / 10);
+  write(d)
+end
+begin
+  call digits(4070)
+end

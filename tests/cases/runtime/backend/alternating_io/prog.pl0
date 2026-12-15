@@ -1,0 +1,10 @@
+program alternatingio;
+var i, a, b
+begin
+  i := 0;
+  while i < 3 do begin
+    read(a);
+    if odd a then begin read(b); write(a + b) end else write(a);
+    i := i + 1
+  end
+end

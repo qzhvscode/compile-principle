@@ -1,0 +1,16 @@
+program nestedrecursion;
+procedure outer(k);
+  var s
+  procedure inner(n);
+  begin
+    s := s + n;
+    if n > 0 then call inner(n - 1)
+  end
+begin
+  call inner(k);
+  write(s)
+end
+begin
+  call outer(4);
+  call outer(1)
+end

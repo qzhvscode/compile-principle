@@ -1,0 +1,6 @@
+program multiplylow;
+var a, b
+begin
+  read(a, b);
+  write(a * b / b, a / b * b, a * (b / b))
+end

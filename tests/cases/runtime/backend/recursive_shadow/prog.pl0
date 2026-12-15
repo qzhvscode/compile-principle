@@ -1,0 +1,14 @@
+program recursiveshadow;
+procedure outer(n);
+  procedure show();
+  begin
+    write(n)
+  end
+begin
+  call show;
+  if n > 0 then call outer(n - 1);
+  call show
+end
+begin
+  call outer(2)
+end

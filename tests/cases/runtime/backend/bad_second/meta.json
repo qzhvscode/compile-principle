@@ -1,0 +1,12 @@
+{
+  "title": "第二个输入含尾随字母，保留此前输出和读取数",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C08", "C21"],
+  "expect": "runtime-error",
+  "runs": [
+    {"input": "3 12x", "outputBeforeError": "3", "inputsRead": 1, "fault": "input", "line": 6}
+  ],
+  "diags": [5000]
+}

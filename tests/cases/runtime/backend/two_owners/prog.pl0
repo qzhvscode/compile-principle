@@ -1,0 +1,18 @@
+program twoowners;
+var x
+procedure a();
+  var y
+  procedure b();
+  begin
+    y := x + 2;
+    x := 3 * y
+  end
+begin
+  call b;
+  write(y)
+end
+begin
+  x := 4;
+  call a;
+  write(x)
+end

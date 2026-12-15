@@ -1,0 +1,8 @@
+program signedbounds;
+var lo, hi
+begin
+  read(lo, hi);
+  if lo < hi then write(1) else write(0);
+  if hi <= lo then write(0) else write(2);
+  if lo <> hi then write(3)
+end

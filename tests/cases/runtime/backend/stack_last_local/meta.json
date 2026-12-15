@@ -1,0 +1,11 @@
+{
+  "title": "多参数调用前后检查主调帧末尾的哨兵变量",
+  "owner": "D",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": ["C15", "C18", "C21"],
+  "expect": "run",
+  "runs": [
+    {"input": "", "output": "5\n91"}
+  ]
+}
