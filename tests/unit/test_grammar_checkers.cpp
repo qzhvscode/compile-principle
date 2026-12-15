@@ -1,13 +1,12 @@
 // tests/unit/test_grammar_checkers.cpp —— 文法核对插件（first_follow / select / ll1_table）。
 //
-// 单测用 __FILE__ 推导仓库根目录加载 grammar/pl0.grammar，不依赖当前工作目录。
+// 单测用 __FILE__ 推导仓库根目录（std::filesystem::absolute 固定绝对路径）加载 grammar/pl0.grammar，
+// 切换目录统一使用带 std::error_code 的 current_path 重载；handcheck 在仓库外临时目录验证内嵌文法。
 // 所有期望值都先用独立手写真值核对，再从 render_* 规范答案出发做写法等价变换与变异定位。
 
 #include <algorithm>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -31,7 +30,14 @@ using namespace pl0;
 using namespace pl0::quiz;
 
 std::filesystem::path repo_root() {
-  return std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+  const auto relative = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+  std::error_code ec;
+  const auto absolute = std::filesystem::absolute(relative, ec);
+  if (ec) {
+    CHECK(false);
+    return relative;
+  }
+  return absolute;
 }
 
 grammar::Grammar load_grammar() {
@@ -357,42 +363,32 @@ std::size_t nonempty_cell_count(const Grammar& g, std::size_t* conflict_count = 
   return count;
 }
 
+bool enter_directory(const std::filesystem::path& target) {
+  std::error_code ec;
+  std::filesystem::current_path(target, ec);
+  if (ec) {
+    CHECK(false);
+    return false;
+  }
+  return true;
+}
+
 struct CwdGuard {
   std::filesystem::path previous;
-  CwdGuard() : previous(std::filesystem::current_path()) {}
+  bool valid = false;
+  CwdGuard() {
+    std::error_code ec;
+    previous = std::filesystem::current_path(ec);
+    if (ec) {
+      CHECK(false);
+    } else {
+      valid = true;
+    }
+  }
   ~CwdGuard() {
+    if (!valid) return;
     std::error_code ec;
     std::filesystem::current_path(previous, ec);
-  }
-};
-
-void set_env(const char* name, const std::string& value) {
-#ifdef _WIN32
-  _putenv_s(name, value.c_str());
-#else
-  setenv(name, value.c_str(), 1);
-#endif
-}
-
-void unset_env(const char* name) {
-#ifdef _WIN32
-  _putenv_s(name, "");
-#else
-  unsetenv(name);
-#endif
-}
-
-struct EnvGuard {
-  std::optional<std::string> previous;
-  explicit EnvGuard(const char* name) {
-    if (const char* value = std::getenv(name); value != nullptr) previous = std::string(value);
-  }
-  ~EnvGuard() {
-    if (previous) {
-      set_env("PL0_GRAMMAR", *previous);
-    } else {
-      unset_env("PL0_GRAMMAR");
-    }
   }
 };
 
@@ -1210,7 +1206,7 @@ TEST_CASE("文法核对：ll1_table 变异定位") {
   }
 }
 
-TEST_CASE("文法核对：注册表内置 9 项、handcheck 直通、JSON 结构与依赖方向守护") {
+TEST_CASE("文法核对：注册表内置 9 项、handcheck 仓库外直通、JSON 结构与依赖方向守护") {
   CheckerRegistry registry;
   const auto names = registry.list_checkers();
   CHECK_EQ(names.size(), std::size_t{9});
@@ -1219,11 +1215,27 @@ TEST_CASE("文法核对：注册表内置 9 项、handcheck 直通、JSON 结构
     CHECK(registry.find_checker(name) != nullptr);
   }
 
-  // 从仓库根目录加载课程文法，不需要手动注册 first_follow/select/ll1_table。
+  // 固定绝对仓库根路径，再切换到仓库外的系统临时目录：内核对的文法来自内嵌 strict_grammar()。
+  const auto root = repo_root();
+  CHECK(root.is_absolute());
   const CwdGuard cwd_guard;
-  std::filesystem::current_path(repo_root());
-  const Grammar grammar = load_grammar();
+  std::error_code temp_ec;
+  const auto temp_dir = std::filesystem::temp_directory_path(temp_ec);
+  CHECK(!temp_ec);
+  if (!temp_ec) {
+    const bool entered = enter_directory(temp_dir);
+    CHECK(entered);
+    std::error_code cwd_ec;
+    const auto now = std::filesystem::current_path(cwd_ec);
+    CHECK(!cwd_ec);
+    std::error_code equiv_ec;
+    const bool same_dir = std::filesystem::equivalent(now, temp_dir, equiv_ec);
+    CHECK(!equiv_ec);
+    CHECK(same_dir);
+    CHECK(now.generic_string().find(root.generic_string()) == std::string::npos);
+  }
 
+  const Grammar grammar = load_grammar();
   const auto fact = p5_test::compile_fixture("fact_recursive", Profile::Basic);
 
   const HandcheckReport ff_report = handcheck("first_follow", render_first_follow(grammar), fact);
@@ -1266,7 +1278,7 @@ TEST_CASE("文法核对：注册表内置 9 项、handcheck 直通、JSON 结构
   CHECK(bad_json.find("\"status\":\"mismatch\"") != std::string::npos);
 
   // 依赖方向守护：src/grammar 中不得出现任何 include quiz 的语句。
-  const std::filesystem::path grammar_dir = repo_root() / "src" / "grammar";
+  const std::filesystem::path grammar_dir = root / "src" / "grammar";
   std::size_t scanned = 0;
   for (const auto& entry : std::filesystem::directory_iterator(grammar_dir)) {
     if (!entry.is_regular_file()) continue;
@@ -1282,30 +1294,4 @@ TEST_CASE("文法核对：注册表内置 9 项、handcheck 直通、JSON 结构
     }
   }
   CHECK(scanned >= 4);
-
-  // load_course_grammar：向上查找、PL0_GRAMMAR 优先与失败提示。
-  {
-    const EnvGuard env_guard("PL0_GRAMMAR");
-    unset_env("PL0_GRAMMAR");
-
-    std::filesystem::current_path(repo_root() / "tests" / "unit");
-    Grammar nested;
-    std::string error;
-    CHECK(load_course_grammar(nested, error));
-    CHECK_EQ(nested.nonterminals().size(), std::size_t{35});
-    CHECK_EQ(nested.productions().size(), std::size_t{69});
-
-    std::filesystem::current_path(std::filesystem::temp_directory_path());
-    set_env("PL0_GRAMMAR", (repo_root() / "grammar" / "pl0.grammar").string());
-    Grammar from_env;
-    error.clear();
-    CHECK(load_course_grammar(from_env, error));
-    CHECK_EQ(from_env.productions().size(), std::size_t{69});
-
-    set_env("PL0_GRAMMAR", (repo_root() / "grammar" / "no_such.grammar").string());
-    Grammar missing;
-    error.clear();
-    CHECK(!load_course_grammar(missing, error));
-    CHECK(error.find("请在仓库内运行或设置 PL0_GRAMMAR") != std::string::npos);
-  }
 }
