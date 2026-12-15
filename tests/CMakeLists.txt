@@ -80,4 +80,7 @@ if(Python3_Interpreter_FOUND)
   if(TEST backend.dap)
     set_tests_properties(backend.dap PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
   endif()
+  add_test(NAME cminus.cli COMMAND Python3::Interpreter
+           "${CMAKE_CURRENT_SOURCE_DIR}/cminus_cli.py" $<TARGET_FILE:pl0>)
+  set_tests_properties(cminus.cli PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
 endif()
