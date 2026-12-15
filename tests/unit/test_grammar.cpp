@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -194,4 +196,12 @@ TEST_CASE("文法工具：LL(1) 表的若干关键格") {
   }
   // 不可用的格返回 -1。
   CHECK_EQ(table.entry(nt(NontermId::Factor), TokenKind::KwWhile), -1);
+}
+
+TEST_CASE("内嵌文法与源文法逐字节同步（更新时运行 python3 tools/embed_grammar.py）") {
+  std::ifstream input(grammar_file(), std::ios::binary);
+  CHECK(static_cast<bool>(input));
+  std::string source{std::istreambuf_iterator<char>{input}, {}};
+  std::erase(source, '\r');
+  CHECK_EQ(std::string_view{source}, embedded_pl0_grammar());
 }

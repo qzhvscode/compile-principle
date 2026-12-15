@@ -258,3 +258,26 @@ TEST_CASE("引擎④：文法加载失败时报错且不崩") {
   CHECK(!parser.ready());
   CHECK(!parser.error().empty());
 }
+
+TEST_CASE("三种表驱动引擎脱离仓库仍复现算术基准") {
+  const std::string source = read("arithmetic", "prog.pl0");
+  struct RestoreDirectory {
+    std::filesystem::path original = std::filesystem::current_path();
+    ~RestoreDirectory() { std::filesystem::current_path(original); }
+  } restore;
+  std::filesystem::current_path(std::filesystem::temp_directory_path());
+
+  parse::RecursiveDescentParser rd;
+  parse::LL1Parser ll1;
+  parse::SLRParser slr;
+  parse::OPGParser opg;
+  CHECK(ll1.ready());
+  CHECK(slr.ready());
+  CHECK(opg.ready());
+  const auto baseline = compile_source(source, rd, {.record_events = true});
+  for (ParserEngine* engine : std::array<ParserEngine*, 3>{&ll1, &slr, &opg}) {
+    const auto result = compile_source(source, *engine, {.record_events = true});
+    CHECK_EQ(result.events_text, baseline.events_text);
+    CHECK(result.executable);
+  }
+}

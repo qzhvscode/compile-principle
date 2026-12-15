@@ -773,9 +773,12 @@ struct OPGParser::Impl {
 };
 
 OPGParser::OPGParser(std::vector<Token>* scanned, std::string grammarPath)
-    : grammar_path_(std::move(grammarPath)), scanned_(scanned) {
+    : scanned_(scanned) {
   std::string error;
-  if (!grammar::Grammar::load(grammar_path_, grammar_, error)) {
+  const bool loaded = grammarPath.empty()
+      ? grammar::Grammar::load_text(grammar::embedded_pl0_grammar(), grammar_, error)
+      : grammar::Grammar::load(grammarPath, grammar_, error);
+  if (!loaded) {
     error_ = error;
     return;
   }
