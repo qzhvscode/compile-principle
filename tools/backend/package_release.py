@@ -106,7 +106,7 @@ def verify_archive(path):
             return
         archive.extractall(temp)
         if windows:
-            command = ["cmd.exe", "/d", "/c", "self-check.cmd", "--quiet"]
+            command = ["cmd.exe", "/d", "/c", r".\self-check.cmd", "--quiet"]
         else:
             # Python 解压时不会还原 ZIP 中的执行权限，先核对，再按记录恢复。
             for name in ("bin/pl0", "self-check.command"):
@@ -133,8 +133,9 @@ launch["windows"]["pl0"] = "${workspaceFolder}/bin/pl0.exe"
 
 files = [fact, extension, root / "grammar/pl0.grammar", *sorted((root / "examples/backend").glob("*")),
          *sorted((dap / "panel").glob("*"))]
-args.output.parent.mkdir(parents=True, exist_ok=True)
-with ZipFile(args.output, "w", ZIP_DEFLATED) as archive:
+
+
+def write_files(archive):
     archive.write(binary, "bin/pl0.exe" if windows else "bin/pl0")
     for file in files:
         archive.write(file, file.relative_to(root))
@@ -167,5 +168,14 @@ with ZipFile(args.output, "w", ZIP_DEFLATED) as archive:
         "run examples/backend/stack_limit.pl0 --max-stack=32   预期第 4 行栈溢出。\n"
         "run examples/backend/partial_output.cm --input=2 --json   预期输出 7 后数组越界。\n"
         "用浏览器打开 dap/panel/index.html 可以离线回放阶乘样例。\n")
-verify_archive(args.output)
+
+
+# 在输出目录内暂存，测试通过前保留上一次发布的包。
+args.output.parent.mkdir(parents=True, exist_ok=True)
+with TemporaryDirectory(dir=args.output.parent) as folder:
+    candidate = Path(folder) / "backend.zip"
+    with ZipFile(candidate, "w", ZIP_DEFLATED) as archive:
+        write_files(archive)
+    verify_archive(candidate)
+    candidate.replace(args.output)
 print(args.output)
