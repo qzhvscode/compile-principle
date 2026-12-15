@@ -1,97 +1,133 @@
+/*
+ * 程序名：reaching.cpp
+ * 所属模块：代码优化（C 负责）
+ * 功能：到达定值分析：求每条四元式之前，哪些定值（哪条四元式给哪个变量赋的值）能到达这里。
+ *       代码外提要用它判断不变运算、检查条件①(iii)；强度削弱要用它找归纳变量的初值。
+ * 对应课件：第 10 章 10.3.1 代码外提（到达定值、ud 链）
+ * 主要函数：reaching_definitions  解数据流方程，求到达定值
+ *           may_define            一条四元式会不会给某个变量定值
+ *           defs_of               到达某条四元式的、某个变量的全部定值点
+ * 输入：整个程序 m、一个过程 f、它的程序流图 g
+ * 输出：ReachingDefs（每块入口、出口和每条四元式之前的到达定值集合）
+ * 作者：刘通良（C）    日期：2026-12-14
+ */
 #include "reaching.hpp"
 
 #include "liveness.hpp"
 
 namespace pl0::opt {
 
-namespace {
-
-// 本函数里出现的全部单元（call 的引用集合包含全部变量，所以变量都会出现）。
-std::set<Var> universe(const Module& m, const Function& f) {
+// 本过程里出现过的所有单元（call 当成引用了全部变量，所以变量都在里面）
+static std::set<Var> all_vars(const Module& m, const Function& f) {
   std::set<Var> vars;
   for (const Quad& q : f.code) {
-    const UseDef ud = use_def(m, f, q);
-    vars.insert(ud.use.begin(), ud.use.end());
-    if (ud.def) vars.insert(*ud.def);
+    UseDef ud = use_def(m, f, q);
+    for (const Var& v : ud.use) vars.insert(v);
+    if (ud.has_def) vars.insert(ud.def);
   }
   return vars;
 }
 
-void kill(DefFacts& facts, Var v) {
-  facts.erase(facts.lower_bound({v, 0}), facts.upper_bound({v, kEntryDef}));
+// 注销 v 的所有定值
+static void kill(DefFacts& facts, const Var& v) {
+  DefFacts::iterator it = facts.begin();
+  while (it != facts.end()) {
+    if (it->first == v) {
+      it = facts.erase(it);  // erase 返回下一个位置
+    } else {
+      ++it;
+    }
+  }
 }
 
-// 一条四元式对到达定值集合的作用。
-void transfer(const Module& m, const Function& f, std::size_t i, const std::set<Var>& vars,
-              DefFacts& facts) {
+// 第 i 条四元式对到达定值集合的作用：先注销被赋值变量以前的定值，再加上这一条
+static void transfer(const Module& m, const Function& f, std::size_t i, const std::set<Var>& vars,
+                     DefFacts& facts) {
   const Quad& q = f.code[i];
   if (q.op == QOp::Call || q.op == QOp::StoreInd) {
-    for (const Var& v : vars)
-      if (!v.temp) facts.insert({v, i});
-    if (q.op == QOp::Call) {
-      if (const auto def = as_var(m, q.res)) {
-        kill(facts, *def);
-        facts.insert({*def, i});
-      }
+    // call 和通过指针写（扩展）可能改任何变量，但不一定改，所以只加不注销
+    for (const Var& v : vars) {
+      if (!v.temp) facts.insert(std::make_pair(v, i));
+    }
+    Var result;
+    if (q.op == QOp::Call && as_var(m, q.res, result)) {  // 带返回值的 call 一定给结果定值
+      kill(facts, result);
+      facts.insert(std::make_pair(result, i));
     }
     return;
   }
-  const UseDef ud = use_def(m, f, q);
-  if (!ud.def) return;
-  kill(facts, *ud.def);
-  facts.insert({*ud.def, i});
+  UseDef ud = use_def(m, f, q);
+  if (!ud.has_def) return;
+  kill(facts, ud.def);
+  facts.insert(std::make_pair(ud.def, i));
 }
 
-}  // namespace
-
-bool may_define(const Module& m, const Function& f, std::size_t i, Var v) {
+bool may_define(const Module& m, const Function& f, std::size_t i, const Var& v) {
   const Quad& q = f.code[i];
   if (q.op == QOp::Call || q.op == QOp::StoreInd) {
-    if (!v.temp) return true;
+    if (!v.temp) return true;  // 可能改任何变量
   }
-  const UseDef ud = use_def(m, f, q);
-  return ud.def && *ud.def == v;
+  UseDef ud = use_def(m, f, q);
+  return ud.has_def && ud.def == v;
 }
 
-std::vector<std::size_t> ReachingDefs::defs_of(std::size_t i, Var v) const {
+std::vector<std::size_t> ReachingDefs::defs_of(std::size_t i, const Var& v) const {
   std::vector<std::size_t> defs;
   const DefFacts& facts = before.at(i);
-  for (auto it = facts.lower_bound({v, 0}); it != facts.end() && it->first == v; ++it)
-    defs.push_back(it->second);
+  // set 按 (单元, 定值点) 排好了序，同一个单元的定值点是从小到大挨着的
+  for (DefFacts::const_iterator it = facts.begin(); it != facts.end(); ++it) {
+    if (it->first == v) defs.push_back(it->second);
+  }
   return defs;
 }
 
+/*
+ * 函数：reaching_definitions
+ * 功能：到达定值分析
+ * 输入：m 整个程序；f 一个过程；g 它的程序流图
+ * 输出：ReachingDefs
+ * 实现思想：数据流方程 in[B] = B 所有前驱的 out 的并集，out[B] = gen[B] ∪ (in[B] - kill[B])。
+ *           首结点的 in 是每个单元的“入口定值”。这里不单独算 gen、kill，
+ *           而是把块里的四元式一条条用 transfer 作用上去，效果一样。
+ *           从全空开始按块的顺序反复算，直到一轮下来都不变；最后再算出每条四元式之前的集合
+ */
 ReachingDefs reaching_definitions(const Module& m, const Function& f, const FlowGraph& g) {
-  const std::size_t n = g.blocks.size();
-  const std::set<Var> vars = universe(m, f);
+  std::size_t n = g.blocks.size();
+  std::set<Var> vars = all_vars(m, f);
   ReachingDefs rd;
-  rd.in.assign(n, {});
-  rd.out.assign(n, {});
-  rd.before.assign(f.code.size(), {});
+  rd.in.resize(n);
+  rd.out.resize(n);
+  rd.before.resize(f.code.size());
   if (n == 0) return rd;
 
-  DefFacts entry;
-  for (const Var& v : vars) entry.insert({v, kEntryDef});
+  DefFacts entry;  // 首结点入口：每个单元都只有入口定值
+  for (const Var& v : vars) entry.insert(std::make_pair(v, kEntryDef));
 
-  for (bool changed = true; changed;) {
+  bool changed = true;
+  while (changed) {
     changed = false;
-    for (std::size_t k = 0; k < n; ++k) {
-      DefFacts in = k == 0 ? entry : DefFacts{};
-      for (std::size_t p : g.blocks[k].pred) in.insert(rd.out[p].begin(), rd.out[p].end());
+    for (std::size_t k = 0; k < n; k++) {
+      DefFacts in;
+      if (k == 0) in = entry;
+      for (std::size_t p : g.blocks[k].pred) {
+        for (const std::pair<Var, std::size_t>& d : rd.out[p]) in.insert(d);
+      }
       DefFacts out = in;
-      for (std::size_t i = g.blocks[k].begin; i < g.blocks[k].end; ++i)
+      for (std::size_t i = g.blocks[k].begin; i < g.blocks[k].end; i++) {
         transfer(m, f, i, vars, out);
+      }
       if (in != rd.in[k] || out != rd.out[k]) {
-        rd.in[k] = std::move(in);
-        rd.out[k] = std::move(out);
+        rd.in[k] = in;
+        rd.out[k] = out;
         changed = true;
       }
     }
   }
 
-  for (std::size_t k = 0; k < n; ++k) {
+  // 在块里从入口往后推，得到每条四元式之前的集合
+  for (std::size_t k = 0; k < n; k++) {
     DefFacts facts = rd.in[k];
-    for (std::size_t i = g.blocks[k].begin; i < g.blocks[k].end; ++i) {
+    for (std::size_t i = g.blocks[k].begin; i < g.blocks[k].end; i++) {
       rd.before[i] = facts;
       transfer(m, f, i, vars, facts);
     }
@@ -101,9 +137,16 @@ ReachingDefs reaching_definitions(const Module& m, const Function& f, const Flow
 
 std::string dump_facts(const Module& m, const DefFacts& facts) {
   std::string out = "{";
-  for (const auto& [v, site] : facts) {
-    if (out.size() > 1) out += ", ";
-    out += var_name(m, v) + "@" + (site == kEntryDef ? std::string("入口") : std::to_string(site));
+  bool first = true;
+  for (const std::pair<Var, std::size_t>& d : facts) {
+    if (!first) out += ", ";
+    first = false;
+    out += var_name(m, d.first) + "@";
+    if (d.second == kEntryDef) {
+      out += "入口";
+    } else {
+      out += std::to_string(d.second);
+    }
   }
   return out + "}";
 }

@@ -1,7 +1,16 @@
-// 循环优化单元测试：必经结点、自然循环、到达定值、代码外提三个条件。
-// 课件第十章总结 S19（条件 1）、S21（条件 2）、S22（条件 3）的流图原样写成四元式：
-// 先证明“强行外提就会算错”，再证明 licm 拒绝外提并说出违反了哪一条；每个拒绝都配一个能做的例子。
-// 所有改写都交给 D 的后端和 VM 实际运行，比较 -O0 / -O1 / -O2 的输出。
+/*
+ * 程序名：test_licm.cpp
+ * 所属模块：代码优化——单元测试（C 负责）
+ * 功能：循环优化的单元测试：必经结点、自然循环、到达定值、代码外提的三个条件。
+ *       课件第十章总结 S19（条件 1）、S21（条件 2）、S22（条件 3）的流图原样写成四元式：
+ *       先证明“强行外提就会算错”，再证明 licm 拒绝外提并说出违反了哪一条；每个拒绝都配一个能做的例子。
+ *       最后用 400 个随机程序比较 -O0 / -O1 / -O2 的输出和运行时错误。
+ * 对应课件：第 10 章 10.3 循环优化、10.3.1 代码外提；第十章总结 S19–S24
+ * 主要内容：课件流图的四元式；RandomProgram 随机结构化程序生成器；各个 TEST_CASE
+ * 输入：无
+ * 输出：测试结果（失败时打印出错的位置和原因）
+ * 作者：刘通良（C）    日期：2026-12-14
+ */
 #include <cstddef>
 #include <cstdint>
 #include <random>
@@ -19,22 +28,21 @@
 
 namespace {
 using namespace opt_fixture;
-using V = Operand;
 
-const auto c = V::constant;
-const auto s = V::sym;
-const auto t = V::temp;
-const auto j = V::quad_index;
 
 // ---------- 课件流图用的符号：I、X、Y、J、A ----------
 
-enum : SymId { kI = 1, kX, kY, kJ, kA };
+const SymId kI = 1;
+const SymId kX = 2;
+const SymId kY = 3;
+const SymId kJ = 4;
+const SymId kA = 5;
 
 Module textbook(std::vector<Quad> code) {
   Module m;
   m.symbols = {main_symbol("loop"),    variable(kI, "I", 0, 3), variable(kX, "X", 0, 4),
                variable(kY, "Y", 0, 5), variable(kJ, "J", 0, 6), variable(kA, "A", 0, 7)};
-  m.functions = {{0, 0, std::move(code)}};
+  m.functions = {{0, 0, code}};
   return m;
 }
 
@@ -171,11 +179,11 @@ Module condition3_forced() {
                    {QOp::Ret}});
 }
 
-/// 只跑 licm 一个 pass，返回是否改动。
+// 只跑 licm 一个 pass，返回是否改动。
 bool licm_only(Module& m, std::vector<Remark>& remarks) { return run_licm(m, remarks); }
 
 std::size_t count_remarks(const std::vector<Remark>& remarks, RemarkKind kind,
-                          std::string_view text) {
+                          const std::string& text) {
   std::size_t n = 0;
   for (const Remark& r : remarks)
     if (r.kind == kind && r.pass == "licm" && r.message.find(text) != std::string::npos) ++n;
@@ -203,7 +211,7 @@ TEST_CASE("循环：课件 S19 流图的必经结点、回边、自然循环与�
                                              "B4: {B0, B1, B4}\n"
                                              "B5: {B0, B1, B4, B5}\n"
                                              "B6: {B0, B1, B4, B6}\n"));
-  const auto edges = back_edges(g, dom);
+  const std::vector<BackEdge> edges = back_edges(g, dom);
   CHECK_EQ(edges.size(), std::size_t{1});
   CHECK_EQ(edges.at(0).from, std::size_t{5});
   CHECK_EQ(edges.at(0).to, std::size_t{1});
@@ -248,7 +256,7 @@ TEST_CASE("循环：同一入口的两条回边合并为一个循环，嵌套循
                    {QOp::Jmp, {}, {}, j(2)},
                    {QOp::Ret}}}};
   const FlowGraph g = build_flow_graph(m.functions[0]);
-  const auto loops = natural_loops(g, dominators(g));
+  const std::vector<Loop> loops = natural_loops(g, dominators(g));
   // 块：B1 [2] 外层入口，B2 [3] 出外层，B3 [4] 内层入口，B4 [5] 出内层，B5 [6, 8)，B6 [8]，
   // 第 9–12 条不在任何块中，B7 [13, 15)，B8 [15] ret
   CHECK_EQ(dump_loops(loops), std::string("入口 B3：{B3, B5, B6}，回边 B5→B3、B6→B3，出口 {B3}\n"
@@ -460,7 +468,7 @@ TEST_CASE("代码外提：除数可能为 0 的除法不外提，循环不执行
   CHECK(has_remark(remarks, RemarkKind::Missed, "licm", "除数可能为 0"));
   check_all_levels(m, "0 0", {0});  // 循环不执行：不能报错
   check_all_levels(m, "4 2", {2});
-  for (int level : {0, 1, 2}) {
+  for (int level = 0; level <= 2; level++) {
     bool trapped = false;
     try {
       run(optimized(m, level), "0 2");
@@ -476,7 +484,7 @@ Module with_call(std::vector<Quad> body) {
   Module m;
   m.symbols = {main_symbol("calls"),     variable(1, "i", 0, 3), variable(2, "x", 0, 4),
                variable(3, "a", 0, 5),   variable(4, "s", 0, 6), procedure(5, "p", 0)};
-  m.functions = {{0, 0, std::move(body)},
+  m.functions = {{0, 0, body},
                  {5,
                   1,
                   {{QOp::Enter, s(5)},
@@ -521,10 +529,12 @@ TEST_CASE("代码外提：循环里的 call 可能改写变量——既不算不
 // 计数器不在随机赋值的目标里，被调过程也改不到它。
 class RandomProgram {
  public:
-  explicit RandomProgram(unsigned seed) : rng_(seed) {}
+  RandomProgram(unsigned seed) : rng_(seed) {}
 
   Module build() {
-    enum : SymId { kP = 8, kL = 9, kK = 10 };
+    const SymId kP = 8;   // 过程 p
+    const SymId kL = 9;   // p 的局部量 l
+    const SymId kK = 10;  // p 的计数器 k
     Module m;
     m.symbols = {main_symbol("rnd"),     variable(1, "v0", 0, 3), variable(2, "v1", 0, 4),
                  variable(3, "v2", 0, 5), variable(4, "v3", 0, 6), variable(5, "v4", 0, 7),
@@ -558,7 +568,7 @@ class RandomProgram {
     for (SymId v : globals) top.push_back({QOp::Write, s(v)});
     top.push_back({QOp::Ret});
 
-    m.functions = {{0, 0, std::move(top)}, {kP, 1, std::move(p)}};
+    m.functions = {{0, 0, top}, {kP, 1, p}};
     return m;
   }
 
@@ -570,19 +580,19 @@ class RandomProgram {
     code_->push_back(q);
     return code_->size() - 1;
   }
-  void patch(std::size_t at) { (*code_)[at].res = j(static_cast<std::uint32_t>(code_->size())); }
+  void patch(std::size_t at) { (*code_)[at].res = j((std::uint32_t)code_->size()); }
 
   Operand expression(int depth) {
     const int k = pick(depth <= 0 ? 2 : 6);
     if (k == 0) return c(pick(15) - 4);
-    if (k == 1) return s(readable_[pick(static_cast<int>(readable_.size()))]);
+    if (k == 1) return s(readable_[pick((int)readable_.size())]);
     if (k == 2) {
       const Operand a = expression(depth - 1);
       const Operand r = fresh();
       emit({QOp::Neg, a, {}, r});
       return r;
     }
-    static constexpr QOp kOps[] = {QOp::Add, QOp::Sub, QOp::Mul, QOp::Div};
+    static const QOp kOps[] = {QOp::Add, QOp::Sub, QOp::Mul, QOp::Div};
     const QOp op = kOps[pick(4)];
     const Operand a = expression(depth - 1);
     // 除数多数是非零常数，少数是任意表达式（可能为 0，检验运行时错误的时机不变）
@@ -594,12 +604,12 @@ class RandomProgram {
 
   void assign() {
     const Operand value = expression(1 + pick(2));
-    emit({QOp::Assign, value, {}, s(writable_[pick(static_cast<int>(writable_.size()))])});
+    emit({QOp::Assign, value, {}, s(writable_[pick((int)writable_.size())])});
   }
 
   // 条件为真跳到 then，否则跳到 else；返回待回填的“假出口”。
   std::size_t condition() {
-    static constexpr QOp kRel[] = {QOp::JEq, QOp::JNe, QOp::JLt, QOp::JLe, QOp::JGt, QOp::JGe};
+    static const QOp kRel[] = {QOp::JEq, QOp::JNe, QOp::JLt, QOp::JLe, QOp::JGt, QOp::JGe};
     const Operand a = expression(1);
     const Operand b = expression(1);
     const std::size_t truth = emit({kRel[pick(6)], a, b, {}});
@@ -609,7 +619,7 @@ class RandomProgram {
   }
 
   void statement() {
-    const bool can_loop = depth_ < static_cast<int>(counters_.size());
+    const bool can_loop = depth_ < (int)counters_.size();
     switch (pick(can_loop ? 7 : 5)) {
       case 0:
       case 1: assign(); break;
@@ -632,7 +642,7 @@ class RandomProgram {
         break;
       }
       default: {  // c := 0; while c < N do begin …; c := c + 1 end
-        const SymId counter = counters_[static_cast<std::size_t>(depth_)];
+        const SymId counter = counters_[(std::size_t)depth_];
         emit({QOp::Assign, c(0), {}, s(counter)});
         const std::size_t head = code_->size();
         const std::size_t truth = emit({QOp::JLt, s(counter), c(1 + pick(4)), {}});
@@ -644,7 +654,7 @@ class RandomProgram {
         const Operand bumped = fresh();
         emit({QOp::Add, s(counter), c(1), bumped});
         emit({QOp::Assign, bumped, {}, s(counter)});
-        emit({QOp::Jmp, {}, {}, j(static_cast<std::uint32_t>(head))});
+        emit({QOp::Jmp, {}, {}, j((std::uint32_t)head)});
         patch(leave);
         break;
       }
@@ -653,7 +663,7 @@ class RandomProgram {
 
   std::mt19937 rng_;
   std::vector<Quad>* code_ = nullptr;
-  std::int64_t next_temp_ = 0;
+  long long next_temp_ = 0;
   std::vector<SymId> readable_, writable_, counters_;
   bool allow_call_ = false;
   int depth_ = 0;
@@ -666,8 +676,8 @@ TEST_CASE("代码外提：400 个随机结构化程序在 -O0/-O1/-O2 下输出�
     const Module m = RandomProgram(seed).build();
     const Outcome expected = execute(m);
     CHECK(!expected.timeout);
-    trapping_programs += expected.trapped;
-    for (int level : {1, 2}) {
+    if (expected.trapped) trapping_programs++;
+    for (int level = 1; level <= 2; level++) {
       std::vector<Remark> remarks;
       const Module o = optimized(m, level, &remarks);
       Outcome got;
@@ -679,7 +689,7 @@ TEST_CASE("代码外提：400 个随机结构化程序在 -O0/-O1/-O2 下输出�
                           " 优化结果无法生成代码：" + e.what());
         continue;
       }
-      if (!(got == expected)) {
+      if (!same_outcome(got, expected)) {
         ::check::fail(__FILE__, __LINE__,
                       "种子 " + std::to_string(seed) + " -O" + std::to_string(level) +
                           " 与 -O0 不一致\n优化前：" + listing(m) + "\n优化后：" + listing(o));

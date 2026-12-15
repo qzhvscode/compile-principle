@@ -1,11 +1,19 @@
-// C 优化模块的单元测试：基本块与流图、活跃变量、DAG 局部优化、全局清理、pass 管理器。
-// 每个改写都交给 D 的后端和 VM 实际运行，检查 -O0 / -O1 / -O2 输出一致。
+/*
+ * 程序名：test_opt.cpp
+ * 所属模块：代码优化——单元测试（C 负责）
+ * 功能：优化模块前半部分的单元测试：基本块与流图、活跃变量、DAG 局部优化、全局清理、pass 管理器。
+ *       每个改写都交给 D 的后端和 VM 实际运行，检查 -O0 / -O1 / -O2 的输出一致。
+ * 对应课件：第 10 章 10.1 基本块和流图、10.2 局部优化（DAG）；活跃变量与删除无用赋值
+ * 主要内容：四个 M0 手算样例的四元式（手算结果在 tests/cases/m0 下各目录的 expected-quads.md）；
+ *           每个 TEST_CASE 检查一类优化的结果、备注和三档输出
+ * 输入：无
+ * 输出：测试结果（失败时打印出错的位置和原因）
+ * 作者：刘通良（C）    日期：2026-12-14
+ */
 #include <cstdint>
-#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "../../src/backend/module.hpp"
@@ -20,7 +28,6 @@
 namespace {
 using namespace pl0;
 using namespace pl0::opt;
-using V = Operand;
 
 using namespace opt_fixture;
 
@@ -29,9 +36,6 @@ using namespace opt_fixture;
 Module arithmetic_sample() {
   Module m;
   m.symbols = {main_symbol("arithmetic"), variable(1, "x", 0, 3)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -46,10 +50,6 @@ Module arithmetic_sample() {
 Module branch_loop_sample() {
   Module m;
   m.symbols = {main_symbol("branchloop"), variable(1, "x", 0, 3)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
-  const auto j = V::quad_index;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -79,10 +79,6 @@ Module fact_sample() {
                make_symbol(5, "k", SymKind::Param, 1, 3, 4)};
   m.symbols[1].value = 10;
   m.symbols[4].params = {5};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
-  const auto j = V::quad_index;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -122,9 +118,6 @@ Module nested_call_sample() {
                make_symbol(6, "delta", SymKind::Param, 2, 3, 5)};
   m.symbols[2].params = {3};
   m.symbols[5].params = {6};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -155,9 +148,6 @@ Module courseware_dag_sample() {
   Module m;
   m.symbols = {main_symbol("dag"), variable(1, "R", 0, 3), variable(2, "r", 0, 4),
                variable(3, "A", 0, 5), variable(4, "B", 0, 6)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -202,11 +192,10 @@ TEST_CASE("优化：基本块按三条入口规则划分，流图连边与课件
 TEST_CASE("优化：无条件跳转之后、又不是跳转目标的语句不在任何基本块中") {
   Module m;
   m.symbols = {main_symbol("main")};
-  const auto c = V::constant;
   m.functions = {{0,
                   0,
                   {{QOp::Write, c(1)},
-                   {QOp::Jmp, {}, {}, V::quad_index(3)},
+                   {QOp::Jmp, {}, {}, j(3)},
                    {QOp::Write, c(2)},
                    {QOp::Ret}}}};
   const FlowGraph g = build_flow_graph(m.functions[0]);
@@ -221,10 +210,8 @@ TEST_CASE("优化：无条件跳转之后、又不是跳转目标的语句不在
 TEST_CASE("优化：Label 形式的跳转目标也能划分基本块") {
   Module m;
   m.symbols = {main_symbol("main"), variable(1, "n", 0, 3)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto head = V::label(80);
-  const auto end = V::label(30);
+  const Operand head = Operand::label(80);
+  const Operand end = Operand::label(30);
   m.functions = {{0,
                   0,
                   {{QOp::Assign, c(3), {}, s(1)},
@@ -261,7 +248,7 @@ TEST_CASE("优化：活跃变量——call 视为引用全部变量，ret 视为
   const UseDef call = use_def(m, m.functions[0], m.functions[0].code[3]);
   CHECK(call.use.count(Var{false, 1}));
   CHECK(call.use.count(Var{false, 4}));
-  CHECK(!call.def);
+  CHECK(!call.has_def);
   const UseDef ret = use_def(m, m.functions[2], m.functions[2].code[3]);
   CHECK(ret.use.count(Var{false, 1}));   // sum 属于主程序，inner 返回后还要用
   CHECK(!ret.use.count(Var{false, 6}));  // delta 是 inner 自己的形参
@@ -304,9 +291,6 @@ TEST_CASE("优化：call 之后变量的已知值和公共子表达式都作废"
   Module m;
   m.symbols = {main_symbol("main"), variable(1, "a", 0, 3), variable(2, "b", 0, 4),
                procedure(3, "p", 0), variable(4, "c", 0, 5)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -323,7 +307,7 @@ TEST_CASE("优化：call 之后变量的已知值和公共子表达式都作废"
                  {3, 1, {{QOp::Enter, s(3)}, {QOp::Assign, c(10), {}, s(1)}, {QOp::Ret}}}};
   std::vector<Remark> remarks;
   const Module o1 = optimized(m, 1, &remarks);
-  const auto& code = o1.functions[0].code;
+  const std::vector<Quad>& code = o1.functions[0].code;
   CHECK_EQ(quad_text(o1, code.at(code.size() - 4)), std::string("(+, a, b, t1)"));
   CHECK_EQ(quad_text(o1, code.at(code.size() - 2)), std::string("(write, c, -, -)"));
   CHECK(has_remark(remarks, RemarkKind::Missed, "local", "a + b 在第 4 条算过，但第 6 条 call"));
@@ -335,8 +319,6 @@ TEST_CASE("优化：嵌套过程能改调用者的局部量，call 之后不能�
   Module m;
   m.symbols = {main_symbol("main"), procedure(1, "p", 0), variable(2, "x", 1, 3, 1),
                procedure(3, "q", 1, 1)};
-  const auto c = V::constant;
-  const auto s = V::sym;
   m.functions = {{0, 0, {{QOp::Enter, s(0)}, {QOp::Call, s(1), c(0)}, {QOp::Ret}}},
                  {1,
                   1,
@@ -355,9 +337,6 @@ TEST_CASE("优化：嵌套过程能改调用者的局部量，call 之后不能�
 TEST_CASE("优化：可能除零的除法不折叠、结果无用也不删") {
   Module m;
   m.symbols = {main_symbol("main"), variable(1, "x", 0, 3)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -365,7 +344,7 @@ TEST_CASE("优化：可能除零的除法不折叠、结果无用也不删") {
                    {QOp::Div, c(5), s(1), t(0)},
                    {QOp::Write, c(1)},
                    {QOp::Ret}}}};
-  for (int level : {0, 1, 2}) {
+  for (int level = 0; level <= 2; level++) {
     std::vector<Remark> remarks;
     const Module o = optimized(m, level, &remarks);
     bool trapped = false;
@@ -383,18 +362,19 @@ TEST_CASE("优化：可能除零的除法不折叠、结果无用也不删") {
 }
 
 TEST_CASE("优化：32 位常量运算——回绕、向零截断、INT_MIN / -1") {
-  constexpr std::int32_t kMin = std::numeric_limits<std::int32_t>::min();
-  constexpr std::int32_t kMax = std::numeric_limits<std::int32_t>::max();
-  CHECK(fold(QOp::Add, kMax, 1) == kMin);
-  CHECK(fold(QOp::Mul, 65536, 65536) == 0);
-  CHECK(fold(QOp::Div, -7, 2) == -3);
-  CHECK(fold(QOp::Mod, -7, 2) == -1);
-  CHECK(fold(QOp::Div, kMin, -1) == kMin);
-  CHECK(fold(QOp::Mod, kMin, -1) == 0);
-  CHECK(fold(QOp::Neg, kMin, 0) == kMin);
-  CHECK(fold(QOp::Odd, -3, 0) == 1);
-  CHECK(!fold(QOp::Div, 1, 0));
-  CHECK(!fold(QOp::Mod, 1, 0));
+  const int kMin = -2147483647 - 1;  // 32 位整数的最小值
+  const int kMax = 2147483647;       // 32 位整数的最大值
+  int r = 0;
+  CHECK((fold(QOp::Add, kMax, 1, r) && r == kMin));
+  CHECK((fold(QOp::Mul, 65536, 65536, r) && r == 0));
+  CHECK((fold(QOp::Div, -7, 2, r) && r == -3));
+  CHECK((fold(QOp::Mod, -7, 2, r) && r == -1));
+  CHECK((fold(QOp::Div, kMin, -1, r) && r == kMin));
+  CHECK((fold(QOp::Mod, kMin, -1, r) && r == 0));
+  CHECK((fold(QOp::Neg, kMin, 0, r) && r == kMin));
+  CHECK((fold(QOp::Odd, -3, 0, r) && r == 1));
+  CHECK(!fold(QOp::Div, 1, 0, r));
+  CHECK(!fold(QOp::Mod, 1, 0, r));
   CHECK(holds(QOp::Jz, 0, 0));
   CHECK(!holds(QOp::JGe, -1, 0));
 }
@@ -402,9 +382,6 @@ TEST_CASE("优化：32 位常量运算——回绕、向零截断、INT_MIN / -1
 TEST_CASE("优化：代数化简与复写传播") {
   Module m;
   m.symbols = {main_symbol("main"), variable(1, "x", 0, 3), variable(2, "y", 0, 4)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto t = V::temp;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -428,9 +405,6 @@ TEST_CASE("优化：代数化简与复写传播") {
 TEST_CASE("优化：-O2 化简常量条件跳转并删除不可达代码") {
   Module m;
   m.symbols = {main_symbol("main"), variable(1, "x", 0, 3)};
-  const auto c = V::constant;
-  const auto s = V::sym;
-  const auto j = V::quad_index;
   m.functions = {{0,
                   0,
                   {{QOp::Enter, s(0)},
@@ -459,9 +433,10 @@ TEST_CASE("优化：-O2 化简常量条件跳转并删除不可达代码") {
 TEST_CASE("优化：四个 M0 手算样例在 -O0/-O1/-O2 下输出一致") {
   check_all_levels(arithmetic_sample(), "", {7});
   check_all_levels(branch_loop_sample(), "", {0, 1, 0});
-  for (const auto& [input, output] : std::vector<std::pair<std::string, int>>{
-           {"3", 6}, {"0", 1}, {"1", 1}, {"11", 0}})
-    check_all_levels(fact_sample(), input, {output});
+  // 阶乘：输入 3、0、1、11，输出 6、1、1、0（超过 10 输出 0）
+  const char* inputs[] = {"3", "0", "1", "11"};
+  const int outputs[] = {6, 1, 1, 0};
+  for (int k = 0; k < 4; k++) check_all_levels(fact_sample(), inputs[k], {outputs[k]});
   check_all_levels(nested_call_sample(), "", {6});
 
   CHECK_EQ(listing(optimized(arithmetic_sample(), 1)),
@@ -476,15 +451,15 @@ TEST_CASE("优化：四个 M0 手算样例在 -O0/-O1/-O2 下输出一致") {
 }
 
 TEST_CASE("优化：pass 管理器——级别、pass 表、备注文本") {
-  const auto all = passes();
+  const std::vector<Pass>& all = passes();
   CHECK_EQ(all.size(), std::size_t{5});
-  CHECK_EQ(all[0].name, std::string_view("local"));
+  CHECK_EQ(all[0].name, std::string("local"));
   CHECK_EQ(all[1].level, 2);
-  CHECK_EQ(all[2].name, std::string_view("licm"));
+  CHECK_EQ(all[2].name, std::string("licm"));
   CHECK_EQ(all[2].level, 2);
-  CHECK_EQ(all[3].name, std::string_view("iv"));
+  CHECK_EQ(all[3].name, std::string("iv"));
   CHECK_EQ(all[3].level, 2);
-  CHECK_EQ(all[4].name, std::string_view("dce"));
+  CHECK_EQ(all[4].name, std::string("dce"));
   Module m = arithmetic_sample();
   const Stats none = optimize(m, 0);
   CHECK_EQ(none.rounds, 0);
