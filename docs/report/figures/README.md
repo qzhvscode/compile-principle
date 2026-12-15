@@ -6,27 +6,36 @@
 python3 tools/report/figures.py --pl0 <pl0 可执行文件路径> --out docs/report/figures
 ```
 
-> **排版使用说明**：阶乘贯穿例的分析树、AST、带注释分析树与属性依赖图均提供两套版本——**完整整图供电子版报告放大查阅**，**局部子图（`*_if.svg`，聚焦 `fact` 过程第 6–7 行 `if` 语句）供纸质 A4 打印版正文章节直接插图**。
+> **排版使用说明**：
+> - **纵向单页 A4 直接插图**（正文宽 160 mm 下页高 ≤ 230 mm 且等效字号 ≥ 6.0 pt）：全部单张语法图（`railroad/<规则名>.svg`）及 4 张 `fact_*_if.svg` 局部子图；
+> - **横向页面排版**（建议在 Word/PDF 中使用横向页面，等效字号 ≥ 6 pt）：`architecture.svg`、`runtime_flow.svg`、`fact_cfg.svg`；
+> - **仅供电子版放大查阅**：`railroad/overview.svg`（核心构型总览，纸质打印版请使用单张语法图）以及 4 张 `fact_*.svg` 完整整图。
 
-## 一、系统设计与语法图（电子版与打印版通用）
+## 一、系统设计与控制流图（建议横向页面排版）
 
-| 文件 | 内容说明 | 对应章节 | 来源 |
+| 文件 | 内容说明与排版建议 | 对应章节 | 来源 |
 |---|---|---|---|
-| [architecture.svg](architecture.svg) | PL/0 Lens 系统总体架构图（多前端、事件/溯源总线、中端、优化、多目标后端与工具链） | 第 3 章 系统设计 | `tools/report/figures.py` |
-| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（含 `PL/0`/`C-` 双管线、`fmt` 前端直出、`explain`/`quiz`/`check`/`LSP` 未优化 `Module` 直出及 `-O0/-O1/-O2`） | 第 3 章 系统设计 | `tools/report/figures.py` |
-| [railroad/overview.svg](railroad/overview.svg) 及 [railroad/index.md](railroad/index.md) | 严格 PL/0 文法 EBNF 铁路图全集（共 36 张 SVG：35 个非终结符独立图 + 核心构型总览） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |
-| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例（`examples/fact.pl0`）2 个函数（`demo`、`fact`）四元式基本块与控制流图 | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |
+| [architecture.svg](architecture.svg) | PL/0 Lens 系统总体架构图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 3 章 系统设计 | `tools/report/figures.py` |
+| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 3 章 系统设计 | `tools/report/figures.py` |
+| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例（`examples/fact.pl0`）2 个函数（`demo`、`fact`）四元式基本块与控制流图（建议在 Word/PDF 中横向页面排版，等效字号 ≥ 6 pt） | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |
 
-## 二、阶乘贯穿例纸质打印版局部插图（聚焦 `fact` 过程 `if` 语句）
+## 二、严格 PL/0 文法 EBNF 铁路图
+
+| 文件 | 内容说明与排版建议 | 对应章节 | 来源 |
+|---|---|---|---|
+| [railroad/index.md](railroad/index.md) 及 `railroad/<规则名>.svg`（35 张） | 全部 35 个非终结符独立 EBNF 铁路图（纵向 A4 160 mm 宽等效字号均 ≥ 8.21 pt，适合纸质打印版直接插图） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |
+| [railroad/overview.svg](railroad/overview.svg) | 核心构型合并总览图（**仅供电子版总览查阅，纸质打印版请使用单张语法图**） | 第 2、5 章（电子版） | `pl0 grammar --railroad` |
+
+## 三、阶乘贯穿例纸质打印版局部插图（单页 A4 直接打印）
 
 | 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |
 |---|---|---|
-| [fact_parse_tree_if.svg](fact_parse_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句具体分析树局部图（98 个节点，阶梯缩进排版） | 第 5 章 语法分析 |
-| [fact_ast_if.svg](fact_ast_if.svg) | `fact` 过程第 6–7 行 `if` 语句抽象语法树局部图（18 个语义节点） | 第 5、6 章 语法与语义 |
-| [fact_annotated_tree_if.svg](fact_annotated_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句带注释分析树局部图（98 节点，挂载 88 条属性） | 第 6 章 语义分析与属性文法 |
-| [fact_attribute_graph_if.svg](fact_attribute_graph_if.svg) | `fact` 过程 `if` 语句控制流回填属性依赖子图（7 属性、6 边，含 2 条回填边） | 第 6、7 章 属性文法与回填 |
+| [fact_parse_tree_if.svg](fact_parse_tree_if.svg) | `fact` 过程第 6 行 `if` 条件（`k <= 1`）与 `then` 分支（`r := 1`）具体分析树（展开 41 节点，单页 A4 可打印） | 第 5 章 语法分析 |
+| [fact_ast_if.svg](fact_ast_if.svg) | `fact` 过程第 6–7 行 `if` 语句抽象语法树局部图（18 个语义节点，单页 A4 可打印） | 第 5、6 章 语法与语义 |
+| [fact_annotated_tree_if.svg](fact_annotated_tree_if.svg) | `fact` 过程第 6 行 `if` 条件与 `then` 分支带注释分析树（展开 41 节点，挂载 37 条属性，单页 A4 可打印） | 第 6 章 语义分析与属性文法 |
+| [fact_attribute_graph_if.svg](fact_attribute_graph_if.svg) | `fact` 过程 `if` 语句控制流回填属性依赖子图（7 属性、6 边，含 2 条回填边，单页 A4 可打印） | 第 6、7 章 属性文法与回填 |
 
-## 三、阶乘贯穿例电子版完整全图（含对应 `.dot` 源码）
+## 四、阶乘贯穿例电子版完整全图（含对应 `.dot` 源码，仅供电子版查阅）
 
 | 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |
 |---|---|---|
