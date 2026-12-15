@@ -213,7 +213,19 @@ def main() -> int:
         assert edits[0]["newText"].endswith("\n") and "if k <= 1 then\n" in edits[0]["newText"]
         print("[ok] formatting")
 
-        shutdown = request(8, "shutdown", {})
+        rename = request(
+            8,
+            "textDocument/rename",
+            {
+                "textDocument": {"uri": fact_uri},
+                "position": {"line": 2, "character": 7},
+                "newName": "k",
+            },
+        )
+        assert "error" in rename and rename["error"]["code"] == -32602, rename
+        print("[ok] rename rejected (-32602: cross-scope capture)")
+
+        shutdown = request(9, "shutdown", {})
         assert "result" in shutdown and shutdown["result"] is None, shutdown
         notify("exit", {})
         proc.stdin.close()
@@ -236,7 +248,7 @@ def main() -> int:
             print("server stderr:", "\n".join(stderr_lines), file=sys.stderr)
         raise
 
-    print("PASS lsp.smoke: initialize/didOpen/hover/definition/references/documentSymbol/foldingRange/formatting/shutdown/exit")
+    print("PASS lsp.smoke: initialize/didOpen/hover/definition/references/documentSymbol/foldingRange/formatting/rename-reject/shutdown/exit")
     return 0
 
 

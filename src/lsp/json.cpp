@@ -533,9 +533,12 @@ std::string dump_json(const Json& value) {
 }
 
 FrameRead read_frame(std::istream& input) {
+  constexpr std::size_t kMaxFrameBytes = 64u * 1024u * 1024u;
   FrameRead result;
   std::string line;
   bool saw_header = false;
+  bool header_error = false;
+  std::string header_error_message;
   std::optional<std::size_t> content_length;
   while (true) {
     if (!std::getline(input, line)) {
@@ -544,7 +547,7 @@ FrameRead read_frame(std::istream& input) {
         return result;
       }
       result.status = FrameRead::Status::Error;
-      result.message = "帧头不完整";
+      result.message = header_error ? header_error_message : std::string("帧头不完整");
       return result;
     }
     if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -557,24 +560,36 @@ FrameRead read_frame(std::istream& input) {
       break;
     }
     saw_header = true;
+    if (header_error) continue;  // 已记录帧头错误：继续读到空行，避免残帧污染下一帧。
     const auto colon = line.find(':');
     if (colon == std::string::npos) {
-      result.status = FrameRead::Status::Error;
-      result.message = "畸形帧头：" + line;
-      return result;
+      header_error = true;
+      header_error_message = "畸形帧头：" + line;
+      continue;
     }
     const std::string_view key = trim_ascii(std::string_view(line).substr(0, colon));
     const std::string_view value = trim_ascii(std::string_view(line).substr(colon + 1));
-    if (iequals_ascii(key, "Content-Length")) {
-      std::size_t length = 0;
-      const auto parsed = std::from_chars(value.data(), value.data() + value.size(), length);
-      if (value.empty() || parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()) {
-        result.status = FrameRead::Status::Error;
-        result.message = "Content-Length 不是合法整数";
-        return result;
-      }
-      content_length = length;
+    if (!iequals_ascii(key, "Content-Length")) continue;
+    std::size_t length = 0;
+    const auto parsed = std::from_chars(value.data(), value.data() + value.size(), length);
+    if (value.empty() || parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size()) {
+      header_error = true;
+      header_error_message = "Content-Length 不是合法整数";
+      content_length.reset();
+      continue;
     }
+    if (length > kMaxFrameBytes) {
+      header_error = true;
+      header_error_message = "Content-Length 超出上限（最大 67108864 字节）";
+      content_length.reset();
+      continue;
+    }
+    content_length = length;
+  }
+  if (header_error) {
+    result.status = FrameRead::Status::Error;
+    result.message = std::move(header_error_message);
+    return result;
   }
   if (!content_length) {
     result.status = FrameRead::Status::Error;

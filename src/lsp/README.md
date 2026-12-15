@@ -17,7 +17,8 @@ pl0 lsp
 
 - `json.hpp` / `json.cpp`：零第三方依赖的 JSON 值、解析/序列化与
   `Content-Length: N\r\n\r\n<UTF-8 JSON>` 帧读写；支持字符串转义、`\uXXXX` 与 UTF-16 代理对，
-  非法 JSON、畸形帧、缺 `Content-Length`、短帧体均返回错误而不崩溃。
+  非法 JSON、畸形帧、缺 `Content-Length`、短帧体均返回错误而不崩溃。`Content-Length` 有
+  64 MiB 上限，超限/非整数时先把当前帧头读到空行再报错，避免残留帧头污染下一帧。
 - `convert.hpp` / `convert.cpp`：编译器 `SourcePos`（行 1 起、列按 UTF-8 字节）与 LSP
   `Position`（行 0 起、列按 UTF-16 码元）的双向换算，正确处理中文（3 字节/1 码元）与
   emoji 代理对（4 字节/2 码元）；另提供 `SourceRange`、字节偏移与文档末尾位置换算。
@@ -27,8 +28,11 @@ pl0 lsp
 ## 协议支持
 
 - **生命周期**：`initialize`（声明能力）、`initialized`、`shutdown`、`exit`（收到 shutdown 后
-  退出码 0，否则 1）、`$/cancelRequest` 静默忽略；未知请求返回标准 JSON-RPC `-32601`
-  MethodNotFound，畸形帧/非法 JSON 返回 `-32700` Parse error。
+  退出码 0，否则 1）、`$/cancelRequest` 静默忽略；`initialize` 之前的请求返回 `-32002`
+  ServerNotInitialized，`shutdown` 之后的非 `exit` 请求返回 `-32600` InvalidRequest；未知请求
+  返回标准 JSON-RPC `-32601` MethodNotFound，畸形帧/非法 JSON 返回 `-32700` Parse error，
+  处理器异常带 `id` 时兜底返回 `-32603` InternalError、通知静默忽略；非法 `method` 且能读出
+  `id` 时原样回传该 `id`。
 - **文档同步（Full，`textDocumentSync = 1`）**：
   - `textDocument/didOpen` / `didChange`：用 `RecursiveDescentParser`、`Profile::Advanced`、
     `record_events = true` 重新 `compile_source`，按 URI 缓存 `CompileResult` 与
@@ -42,8 +46,10 @@ pl0 lsp
   - `textDocument/references`：返回 `xref` 中全部成功引用，按 `context.includeDeclaration`
     决定是否包含声明；
   - `textDocument/prepareRename` / `textDocument/rename`：校验新名称是合法 PL/0 标识符
-    （字母开头、仅字母数字、非关键字）且不与同作用域已有名字冲突（非法返回 `-32602`），
-    合法时返回覆盖声明与全部引用的 `WorkspaceEdit`；
+    （字母开头、仅字母数字、非关键字）且不与同作用域已有名字冲突（非法返回 `-32602`）；
+    随后把候选 `WorkspaceEdit` 套用到源码副本并用 `rd` + `Profile::Advanced` 重新编译，核对
+    错误数不增加且每个标识符（符号声明与全部引用）的绑定声明严格一一对应，任何跨作用域名字
+    捕获都会以“重命名会改变名字绑定”拒绝；合法时返回覆盖声明与全部引用的 `WorkspaceEdit`；
   - `textDocument/documentSymbol`：由 `explain::build_ast` 生成层级大纲，`Program` 下挂
     `Const`/`Var`/`Procedure`（过程递归支持嵌套）；
   - `textDocument/foldingRange`：输出所有跨行的 `Body` 与 `ProcItem` 折叠区间；
