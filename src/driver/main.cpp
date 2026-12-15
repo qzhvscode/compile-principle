@@ -11,6 +11,7 @@
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
 #include "../grammar/command.hpp"
+#include "../format/fmt.hpp"
 #include "../fuzz/fuzz_command.hpp"
 #include "../lex/command.hpp"
 #include "../parse/command.hpp"
@@ -54,6 +55,10 @@ int cmd_fix(std::string_view, const std::vector<std::string>& args) {
 int cmd_fuzz(std::string_view, const std::vector<std::string>& args) {
   return pl0::fuzz::run_fuzz_command(args);
 }
+// 源码格式化放在 src/format（负责人 A）。
+int cmd_fmt(std::string_view, const std::vector<std::string>& args) {
+  return pl0::format::run_fmt_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
@@ -63,7 +68,7 @@ constexpr Command kCommands[] = {
     {"dump",    "pl0 dump <file.pl0> --what=<视图>[,<视图>...] [--profile=basic|advanced] [--json] [-o 文件]",
                 "常用视图为 tokens、events、symtab、xref、quad、backpatch、prov、pcode。高级档可查 reductions、backpatch_bottom_up、bottom_up_equal。", "全组", "M1", run_backend_command},
     {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
-    {"fmt",     "pl0 fmt <file>", "格式化源程序", "A", "M5", nullptr},
+    {"fmt",     "pl0 fmt <file> [--check] [--write]", "格式化源程序", "A", "M5", cmd_fmt},
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
     {"explain", "pl0 explain <file> --at 行:列 [--input=3] [--json] | pl0 explain E2003", "按源码位置查四元式、指令与实际访问地址，或查询诊断编号", "B/D", "M4", run_course_command},
     {"quiz",    "pl0 quiz <file> [--topic frame|backpatch|all] [--kinds 题型] [--seed N] [--count K] [--answers | --grade 作答.json] [--json]", "答辩自测出题与判题", "B/D", "M4", run_course_command},
