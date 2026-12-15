@@ -36,7 +36,7 @@ UTF-16 码元列的双向换算，覆盖中文与代理对。`server.*` 的 `Lsp
   `x→z`、`z→x`、`k→x` 等跨作用域名字捕获；`Content-Length` 上限 64 MiB，超大帧返回
   `-32700` 且不分配内存，非法帧头先读到空行再报错；生命周期补齐初始化前 `-32002`、关闭后
   `-32600`、处理器异常 `-32603` 兜底与非法 `method` 原样回传 `id`。
-- 回归：`pl0_unit` 225 用例 0 失败；`run_cases` 145/0；`oracle` 145/0；
-  `cross_engine_check` 143 程序不一致 0。
+- 回归：`pl0_unit` 237 用例 0 失败；`run_cases` 207/0/0；`oracle` 核对 200 个（跳过 7 个 C−），
+  不一致 0；`cross_engine_check` 198 程序（167 五视图全一致、31 首错一致）不一致 0。
 - `vscode/` 提供严格 PL/0 子集的关键字/运算符高亮、语言配置与 `vscode-languageclient` 客户端
   （配置 `pl0.executablePath`，以 `pl0 lsp` 启动）。
