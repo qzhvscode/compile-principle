@@ -1,0 +1,14 @@
+{
+  "title": "E2005 if-odd-then",
+  "owner": "A",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C08",
+    "C09"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    2005
+  ]
+}

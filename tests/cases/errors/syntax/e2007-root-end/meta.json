@@ -1,0 +1,14 @@
+{
+  "title": "E2007 root-end",
+  "owner": "A",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C08",
+    "C09"
+  ],
+  "expect": "compile-error",
+  "diags": [
+    2007
+  ]
+}
