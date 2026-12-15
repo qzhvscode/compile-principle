@@ -1,0 +1,12 @@
+proc main -
+local guard
+1 1 := 7 - guard
+2 2 call f 0 -
+3 3 call f 0 -
+4 4 write guard - -
+5 5 ret - - -
+end
+proc f main
+6 6 retval 42 - -
+7 7 ret - - -
+end
