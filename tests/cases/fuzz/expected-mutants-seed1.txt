@@ -1,0 +1,79 @@
+// ==== seed 1 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write( 7 + 2 * 3)
+end
+
+// ==== seed 2 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write(x then + 2 * 3)
+end
+
+// ==== seed 3 ====
+zz arithmetic;
+var x
+begin
+  x := 1;
+  write(x + 2 * 3)
+end
+
+// ==== seed 4 ====
+<> program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + 2 * 3)
+end
+
+// ==== seed 5 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + 2 * 3)
+end
+>
+// ==== seed 6 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + * 3)
+end
+
+// ==== seed 7 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + 2 * ) 3
+end
+
+// ==== seed 8 ====
+while program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + 2 * 3)
+end
+
+// ==== seed 9 ====
+program ;
+var x
+begin
+  x := 1;
+  write(x + 2 * 3)
+end
+
+// ==== seed 10 ====
+program arithmetic;
+var x
+begin
+  x := 1;
+  write(x + <> 2 * 3)
+end
