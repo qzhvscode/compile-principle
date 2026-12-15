@@ -477,12 +477,14 @@ TEST_CASE("优化：四个 M0 手算样例在 -O0/-O1/-O2 下输出一致") {
 
 TEST_CASE("优化：pass 管理器——级别、pass 表、备注文本") {
   const auto all = passes();
-  CHECK_EQ(all.size(), std::size_t{4});
+  CHECK_EQ(all.size(), std::size_t{5});
   CHECK_EQ(all[0].name, std::string_view("local"));
   CHECK_EQ(all[1].level, 2);
   CHECK_EQ(all[2].name, std::string_view("licm"));
   CHECK_EQ(all[2].level, 2);
-  CHECK_EQ(all[3].name, std::string_view("dce"));
+  CHECK_EQ(all[3].name, std::string_view("iv"));
+  CHECK_EQ(all[3].level, 2);
+  CHECK_EQ(all[4].name, std::string_view("dce"));
   Module m = arithmetic_sample();
   const Stats none = optimize(m, 0);
   CHECK_EQ(none.rounds, 0);

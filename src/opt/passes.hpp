@@ -19,6 +19,9 @@ bool run_dce(Module& m, std::vector<Remark>& remarks);
 /// licm：循环不变运算外提（代码外提三个条件，见 licm.cpp）。
 bool run_licm(Module& m, std::vector<Remark>& remarks);
 
+/// iv：强度削弱与删除归纳变量（课件 10.3.2、10.3.3，见 ivopt.cpp）。
+bool run_iv(Module& m, std::vector<Remark>& remarks);
+
 /// 删除 Nop，并把指向被删位置的跳转改指其后第一条保留的四元式。返回是否删除了四元式。
 bool compact(Function& f);
 
