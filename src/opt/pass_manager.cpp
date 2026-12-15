@@ -15,6 +15,7 @@ constexpr std::array kPasses = {
     Pass{"local", "基本块内 DAG 优化（合并已知量、公共子表达式、常量与复写传播）", 1, run_local},
     Pass{"branch", "常量条件跳转化简、删除跳到下一条的无条件跳转", 2, run_branch},
     Pass{"licm", "循环不变运算外提（代码外提三个条件）", 2, run_licm},
+    Pass{"iv", "强度削弱与删除归纳变量", 2, run_iv},
     Pass{"dce", "删除不可达代码和无用赋值（活跃变量）", 1, run_dce},
 };
 
