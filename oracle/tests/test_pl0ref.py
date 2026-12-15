@@ -1,30 +1,50 @@
-"""参考解释器的单元测试：python -m unittest discover -s oracle/tests -t .（在仓库根目录）"""
-from __future__ import annotations
+"""
+程序名：test_pl0ref.py
+所属模块：正确性验证——参考解释器（C 负责）
+功能：参考解释器的单元测试。每个测试写一小段 PL/0 程序，检查输出、编译错误编号或运行时错误，
+      覆盖 32 位回绕、向零截断的除法、静态链、值参求值顺序、输入格式和各个错误编号。
+对应课件：无（验证工具）
+主要内容：Base            三个检查函数：run_ok、compile_error、runtime_error
+          ArithmeticTest  运算和条件
+          ProcedureTest   过程调用、递归、静态链
+          InputOutputTest read 和 write
+          DiagnosticTest  词法、语法、语义错误和警告
+输入：无
+输出：unittest 的测试结果
+作者：刘通良（C）    日期：2026-12-14
+
+运行方法（在仓库根目录）：python -m unittest discover -s oracle/tests -t .
+"""
 
 import unittest
 
 from oracle.pl0ref import run_source
 
-INT_MIN, INT_MAX = -(2**31), 2**31 - 1
+INT_MIN = -(2**31)
+INT_MAX = 2**31 - 1
 
 
-def body(statements: str, decls: str = "var x, y") -> str:
+def body(statements, decls="var x, y"):
+    """把几条语句包成一个完整的程序，默认声明变量 x、y。"""
     return f"program t;\n{decls}\nbegin\n{statements}\nend"
 
 
 class Base(unittest.TestCase):
-    def run_ok(self, source: str, input_text: str = "") -> list[int]:
+    def run_ok(self, source, input_text=""):
+        """程序必须编译通过、正常结束，返回输出。"""
         r = run_source(source, input_text)
         self.assertTrue(r.compiled, [str(d) for d in r.diags])
         self.assertIsNone(r.fault, str(r.fault))
         return r.output
 
-    def compile_error(self, source: str, code: int) -> None:
+    def compile_error(self, source, code):
+        """程序必须编译不通过，并且报了错误 code。"""
         r = run_source(source)
         self.assertFalse(r.compiled)
         self.assertIn(code, r.codes, [str(d) for d in r.diags])
 
-    def runtime_error(self, source: str, input_text: str = "", text: str = "") -> list[int]:
+    def runtime_error(self, source, input_text="", text=""):
+        """程序必须编译通过、运行时出错（E5000，内容含 text），返回出错前的输出。"""
         r = run_source(source, input_text)
         self.assertTrue(r.compiled, [str(d) for d in r.diags])
         self.assertIsNotNone(r.fault)
