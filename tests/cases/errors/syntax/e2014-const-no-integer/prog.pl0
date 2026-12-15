@@ -1,0 +1,1 @@
+program p; const x := begin write(1) end

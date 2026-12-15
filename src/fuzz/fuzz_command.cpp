@@ -17,9 +17,12 @@
 #include <iostream>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "../parse/ll1_parser.hpp"
@@ -266,6 +269,32 @@ int run_check(const Options& options, Engines& engines) {
   return (mismatches == 0 && bad_programs == 0) ? 0 : 1;
 }
 
+using DiagSite = std::tuple<DiagCode, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t>;
+
+DiagSite diagnostic_site(const Diag& diag) {
+  const auto& range = diag.range;
+  return {diag.code, range.file, range.begin.offset, range.begin.line, range.begin.col};
+}
+
+std::optional<DiagSite> first_frontend_error(const std::vector<Diag>& diags) {
+  for (const auto& diag : diags) {
+    if (is_error(diag) && diag.code >= 1000 && diag.code < 3000) return diagnostic_site(diag);
+  }
+  return std::nullopt;
+}
+
+bool same_diagnostics(const std::vector<Diag>& a, const std::vector<Diag>& b) {
+  if (a.size() != b.size()) return false;
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    const auto& end_a = a[i].range.end;
+    const auto& end_b = b[i].range.end;
+    if (diagnostic_site(a[i]) != diagnostic_site(b[i]) ||
+        std::tie(end_a.offset, end_a.line, end_a.col) != std::tie(end_b.offset, end_b.line, end_b.col) ||
+        a[i].severity != b[i].severity || a[i].message != b[i].message) return false;
+  }
+  return true;
+}
+
 struct MutationStats {
   int exceptions = 0;
   int error_rounds = 0;
@@ -303,6 +332,8 @@ int run_mutate(const Options& options, Engines& engines) {
   if (!prepare_output(dir)) return 1;
   const auto parsers = engines.all();
   std::array<MutationStats, kEngineNames.size()> stats;
+  int first_disagreements = 0;
+  int full_disagreements = 0;
   std::size_t longest = 0;
 
   const auto started = std::chrono::steady_clock::now();
@@ -315,16 +346,39 @@ int run_mutate(const Options& options, Engines& engines) {
     }
     if (current.size() > longest) longest = current.size();
     bool exception = false;
+    std::array<std::vector<Diag>, kEngineNames.size()> all_diags;
     for (std::size_t j = 0; j < parsers.size(); ++j) {
       try {
-        stats[j].record(pipeline::compile_source(current, *parsers[j]));
+        auto result = pipeline::compile_source(current, *parsers[j]);
+        stats[j].record(result);
+        all_diags[j] = std::move(result.diags);
       } catch (...) {
         ++stats[j].exceptions;
         exception = true;
         std::cerr << kEngineNames[j] << " 编译变体时抛出异常（种子 " << seed << "）\n";
       }
     }
-    if (!dir.empty() && (i < 200 || exception) &&
+    const auto base = first_frontend_error(all_diags.front());
+    bool different_first = exception;
+    bool different_full = exception;
+    for (std::size_t j = 1; j < all_diags.size(); ++j) {
+      different_first = different_first || first_frontend_error(all_diags[j]) != base;
+      different_full = different_full || !same_diagnostics(all_diags.front(), all_diags[j]);
+    }
+    if (different_first && ++first_disagreements <= 8) {
+      std::cout << "首错不一致（种子 " << seed << "）：";
+      for (std::size_t j = 0; j < all_diags.size(); ++j) {
+        std::cout << ' ' << kEngineNames[j] << '=';
+        if (const auto site = first_frontend_error(all_diags[j])) {
+          std::cout << 'E' << std::get<0>(*site) << '@' << std::get<2>(*site);
+        } else {
+          std::cout << "无";
+        }
+      }
+      std::cout << "\n" << current << "\n";
+    }
+    if (different_full) ++full_disagreements;
+    if (!dir.empty() && (i < 200 || exception || (different_first && first_disagreements <= 8)) &&
         !write_file(dir / ("mutant-" + std::to_string(i) + ".pl0"), current)) return 1;
     if ((i + 1) % 2000 == 0) std::cout << "  … 已编译 " << (i + 1) << " 个变体\n" << std::flush;
   }
@@ -334,7 +388,13 @@ int run_mutate(const Options& options, Engines& engines) {
             << " 处编辑）\n"
             << "规模：最长 " << longest << " 字节（原程序 " << source.size() << " 字节）\n"
             << "耗时：" << elapsed << " 秒\n";
-  int exit_code = 0;
+  const auto report_rate = [&](std::string_view label, int mismatches) {
+    std::cout << label << "：" << 100.0 * (total - mismatches) / total << "%"
+              << "（" << total - mismatches << "/" << total << "）\n";
+  };
+  report_rate("首错一致率", first_disagreements);
+  report_rate("完整诊断列表一致率", full_disagreements);
+  int exit_code = first_disagreements == 0 ? 0 : 1;
   for (std::size_t j = 0; j < stats.size(); ++j) {
     const auto& entry = stats[j];
     std::cout << kEngineNames[j] << "：完成 " << total - entry.exceptions << "/" << total
