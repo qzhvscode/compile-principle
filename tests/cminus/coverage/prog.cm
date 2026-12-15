@@ -1,0 +1,9 @@
+int a;
+void conditions(int x, int y)
+{
+    ;
+    if (x <= y) {}
+    if (x > y) output((x));
+    if (x >= y) if (x != y) output(y); else output(x);
+    return;
+}

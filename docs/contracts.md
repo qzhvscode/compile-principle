@@ -31,6 +31,8 @@
 - 最长匹配，先扫完整标识符再查关键字。`lexeme` 保存源码原文，`Ident.value` 存驻留名字表中 0 起的 `NameId`，`Integer.value` 存整数，其余词类的值为 0。
 - 非法字符合并报告后跳过，孤立冒号报告后跳过。溢出字面量保留 `Integer` 供语法分析，属性置 0 并报告 E1003。有错误时禁止执行。空白跳过，注释规则随扩展启用。
 
+- C− 在 0–33 之后追加 `KwInt`、`KwVoid`、`KwReturn`、`LBracket`、`RBracket`、`LBrace`、`RBrace`，依次为 34–40。C− 的 `==`、`!=` 和 `=` 复用 `Eq`、`Ne` 和 `Assign`，`lexeme` 保留 C− 原文。PL/0 种别及词面原样保留。
+
 ## §3 诊断
 
 - 各阶段只调用 `DiagSink::report`。诊断含编号、级别、源码区间、中文说明，可附英文、附注及替换建议。语法诊断使用当前超前词的完整区间，EOF 使用零宽区间。
@@ -104,6 +106,13 @@ class ParserEngine {
 引擎通过 `next()` 获取词法单词，自行管理超前看与恢复，并按本节约定向 `sink` 发事件、向 `diags` 报诊断。事件中的 Token 必须保留流发出的范围和 `prov`，以便回溯和索引。重复读取 EOF 返回同一个单词及编号。恢复中跳过的词仍占词法序列下标。
 
 `StatementTail` 中移进 `;` 时可记录 `M.quad = nextquad`，等价于分隔符后的 LR ε 标记。自底向上翻译以规范 `Exit` 作为综合属性的归约点。
+
+### C− 事件编号
+
+C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001 起，
+分别由改写文法左部首次出现顺序和 `cminus_event.hpp` 动作表确定。`cm_nonterm_name`
+和 `cm_action_name` 用于显示。动作 `program_begin` 位于首个单词之前，锚定首个超前词起点；
+其余动作、进入、退出、错误事件沿用本节的区间约定。C− Error 事件使用共享的 E2xxx 诊断编号。
 
 ## §5 符号表项
 
