@@ -14,6 +14,7 @@
 #include "../format/fmt.hpp"
 #include "../fuzz/fuzz_command.hpp"
 #include "../lex/command.hpp"
+#include "../lsp/server.hpp"
 #include "../parse/command.hpp"
 
 #ifdef _WIN32
@@ -59,6 +60,10 @@ int cmd_fuzz(std::string_view, const std::vector<std::string>& args) {
 int cmd_fmt(std::string_view, const std::vector<std::string>& args) {
   return pl0::format::run_fmt_command(args);
 }
+// 语言服务器放在 src/lsp（负责人 A）。
+int cmd_lsp(std::string_view, const std::vector<std::string>& args) {
+  return pl0::lsp::run_lsp_command(args);
+}
 
 constexpr Command kCommands[] = {
     {"run",     "pl0 run <file> [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
@@ -69,6 +74,7 @@ constexpr Command kCommands[] = {
                 "常用视图为 tokens、events、symtab、xref、quad、backpatch、prov、pcode。高级档可查 reductions、backpatch_bottom_up、bottom_up_equal。", "全组", "M1", run_backend_command},
     {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
     {"fmt",     "pl0 fmt <file> [--check] [--write]", "格式化源程序", "A", "M5", cmd_fmt},
+    {"lsp",     "pl0 lsp", "语言服务器（JSON-RPC 2.0 over stdio）", "A", "M5", cmd_lsp},
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
     {"explain", "pl0 explain <file> --at 行:列 [--input=3] [--json] | pl0 explain E2003", "按源码位置查四元式、指令与实际访问地址，或查询诊断编号", "B/D", "M4", run_course_command},
     {"quiz",    "pl0 quiz <file> [--topic frame|backpatch|all] [--kinds 题型] [--seed N] [--count K] [--answers | --grade 作答.json] [--json]", "答辩自测出题与判题", "B/D", "M4", run_course_command},
