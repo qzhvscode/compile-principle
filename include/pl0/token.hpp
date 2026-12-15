@@ -54,6 +54,13 @@ enum class TokenKind : std::uint8_t {
   Comma,      // ,
   Semicolon,  // ;
   // 兼容模式 / 扩展模式另行追加在此之后（不得插入到上面）
+  KwInt,
+  KwVoid,
+  KwReturn,
+  LBracket,
+  RBracket,
+  LBrace,
+  RBrace,
   Count_
 };
 

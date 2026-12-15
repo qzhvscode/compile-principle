@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 
+#include "pl0/cminus_event.hpp"
 #include "pl0/event.hpp"
 #include "pl0/instr.hpp"
 #include "pl0/token.hpp"
@@ -20,6 +21,7 @@ constexpr std::array<std::string_view, static_cast<std::size_t>(TokenKind::Count
     "=",       "<>",      "<",         "<=",        ">",     ">=",
     ":=",
     "(",       ")",       ",",         ";",
+    "int",     "void",    "return",    "[",         "]",     "{",      "}",
 };
 }  // namespace
 
@@ -33,6 +35,93 @@ std::optional<TokenKind> token_kind_from_name(std::string_view name) noexcept {
     if (kTokenNames[i] == name) return static_cast<TokenKind>(i);
   }
   return std::nullopt;
+}
+
+std::string_view cm_nonterm_name(CmNontermId id) noexcept {
+  using namespace std::string_view_literals;
+  constexpr std::array names = {
+      "Program"sv,
+      "DeclarationList"sv,
+      "DeclarationTail"sv,
+      "Declaration"sv,
+      "DeclTail"sv,
+      "TypeSpec"sv,
+      "VariableTail"sv,
+      "Params"sv,
+      "VoidTail"sv,
+      "ArrayMark"sv,
+      "ParamTail"sv,
+      "Param"sv,
+      "CompoundStmt"sv,
+      "LocalDeclarations"sv,
+      "LocalDeclaration"sv,
+      "StatementList"sv,
+      "Statement"sv,
+      "ExpressionStmt"sv,
+      "SelectionStmt"sv,
+      "ElseOpt"sv,
+      "IterationStmt"sv,
+      "ReturnStmt"sv,
+      "ReturnTail"sv,
+      "Expression"sv,
+      "AssignTail"sv,
+      "SimpleExpression"sv,
+      "CompareTail"sv,
+      "RelOp"sv,
+      "AdditiveExpression"sv,
+      "AddTail"sv,
+      "AddOp"sv,
+      "Term"sv,
+      "MulTail"sv,
+      "MulOp"sv,
+      "Factor"sv,
+      "FactorTail"sv,
+      "Args"sv,
+      "ArgList"sv,
+      "ArgTail"sv,
+      "Arg"sv,
+  };
+  static_assert(names.size() == static_cast<std::size_t>(CmNontermId::Count_) - 1001);
+  const auto value = static_cast<std::size_t>(id);
+  return value >= 1001 && value - 1001 < names.size() ? names[value - 1001] : "?"sv;
+}
+
+std::string_view cm_action_name(CmActionId id) noexcept {
+  using namespace std::string_view_literals;
+  constexpr std::array names = {
+      "@program_begin"sv,
+      "@program_end"sv,
+      "@fun_begin"sv,
+      "@param"sv,
+      "@param_array"sv,
+      "@fun_body"sv,
+      "@fun_end"sv,
+      "@var_decl"sv,
+      "@array_decl"sv,
+      "@block_begin"sv,
+      "@block_end"sv,
+      "@if_then"sv,
+      "@if_else"sv,
+      "@if_end"sv,
+      "@while_head"sv,
+      "@while_do"sv,
+      "@while_end"sv,
+      "@return_void"sv,
+      "@return_value"sv,
+      "@expr_stmt"sv,
+      "@assign"sv,
+      "@load_var"sv,
+      "@load_elem"sv,
+      "@call"sv,
+      "@argument"sv,
+      "@load_num"sv,
+      "@additive"sv,
+      "@multiplicative"sv,
+      "@compare"sv,
+  };
+  static_assert(names.size() == static_cast<std::size_t>(CmActionId::Count_) - 1001);
+  const auto value = static_cast<std::size_t>(id);
+  return value >= 1001 && value - 1001 < names.size() ? names[value - 1001] : "?"sv;
 }
 
 std::string_view nonterm_name(NontermId id) noexcept {
