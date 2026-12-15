@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!--
+  程序名：index.html
+  所属模块：在线工作台（C 负责）
+  功能：工作台页面。左边固定两栏：源程序、运行；右边一排标签，下面两个窗口，
+        点标签把四元式、P-code、运行栈等调到窗口里，两个窗口都占着时替换先打开的那个，
+        再点一次已选中的标签就关掉。中间的竖条可以拖，调整左右宽度。
+        源程序可以新建、打开本机文件、保存（见 js/file.js）。
+  用法：python web/server.py 启动本地服务后打开 http://127.0.0.1:8000/
+  作者：刘通良（C）    日期：2026-12-15
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PL/0 编译工作台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="toolbar">
+  <h1>PL/0 编译工作台</h1>
+  <label>示例 <select id="example"></select></label>
+  <label>语言
+    <select id="lang">
+      <option value="pl0">PL/0</option>
+      <option value="cminus">C−</option>
+    </select>
+  </label>
+  <label>优化
+    <select id="level">
+      <option value="0">-O0</option>
+      <option value="1">-O1</option>
+      <option value="2">-O2</option>
+    </select>
+  </label>
+  <label>输入 <input id="input" size="14"></label>
+  <button id="compile" class="primary" title="Ctrl+Enter">编译并运行</button>
+  <span id="status" class="status"></span>
+</header>
+
+<main class="layout" id="layout">
+  <div class="fixed">
+    <section class="panel source-panel">
+      <h2>源程序<span class="filename" id="filename"></span>
+        <span class="file-buttons">
+          <button id="btn-new">新建</button>
+          <button id="btn-open" title="Ctrl+O">打开</button>
+          <button id="btn-save" title="Ctrl+S">保存</button>
+          <button id="btn-saveas" title="Ctrl+Shift+S">另存为</button>
+        </span>
+      </h2>
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter"></div>
+        <div class="edit-area">
+          <div class="backdrop" id="backdrop"></div>
+          <textarea id="source" spellcheck="false" wrap="off"></textarea>
+        </div>
+      </div>
+      <div class="diagnostics" id="diagnostics"></div>
+    </section>
+    <section class="panel run-panel">
+      <h2>运行</h2>
+      <div class="buttons">
+        <button id="btn-reset" title="开头（Home）">⏮</button>
+        <button id="btn-back" title="后退一步（←）">◀</button>
+        <button id="btn-step" title="单步（→）">▶</button>
+        <button id="btn-line" title="下一行（↓）">下一行</button>
+        <button id="btn-play" title="播放（空格）">播放</button>
+        <button id="btn-end" title="结束（End）">⏭</button>
+        <select id="speed" title="播放速度">
+          <option value="600">慢</option>
+          <option value="200" selected>中</option>
+          <option value="40">快</option>
+        </select>
+      </div>
+      <input type="range" id="slider" class="slider" min="0" max="0" value="0">
+      <div class="registers" id="registers"></div>
+      <div class="output-row"><span class="label">输出</span><div class="output" id="output"></div></div>
+      <div class="check" id="check"></div>
+    </section>
+  </div>
+
+  <div class="splitter" id="splitter" title="拖动调整宽度"></div>
+
+  <div class="views">
+    <nav class="tabs" id="tabs"></nav>
+    <div class="slots">
+      <section class="panel slot" id="slot0">
+        <h2><span class="slot-title"></span><button class="close" title="关闭">×</button></h2>
+        <div class="slot-body"></div>
+      </section>
+      <section class="panel slot" id="slot1">
+        <h2><span class="slot-title"></span><button class="close" title="关闭">×</button></h2>
+        <div class="slot-body"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- 各个视图平时放在这里（不显示），点标签时移到窗口里 -->
+<div id="store" class="store">
+  <div class="view" id="view-orig"><div class="list" id="orig"></div></div>
+  <div class="view" id="view-opt"><div class="list" id="opt"></div></div>
+  <div class="view" id="view-remarks"><div class="list remarks" id="remarks"></div></div>
+  <div class="view" id="view-pcode"><div class="list" id="pcode"></div></div>
+  <div class="view" id="view-stack">
+    <div class="stack-scroll" id="stack-scroll">
+      <div class="stack-inner" id="stack-inner">
+        <table class="stack" id="stack"></table>
+        <svg class="links" id="links"></svg>
+      </div>
+    </div>
+  </div>
+  <div class="view" id="view-frames"><div class="frames" id="frames"></div></div>
+</div>
+
+<!-- 起文件名、问要不要保存用的小对话框 -->
+<dialog id="dialog">
+  <form method="dialog">
+    <p id="dialog-text"></p>
+    <input id="dialog-input" size="30" spellcheck="false">
+    <div class="dialog-buttons" id="dialog-buttons"></div>
+  </form>
+</dialog>
+<input type="file" id="file-input" accept=".pl0,.cm,.txt" hidden>
+
+<script src="js/vm.js"></script>
+<script src="js/stack.js"></script>
+<script src="js/file.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
