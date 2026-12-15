@@ -28,6 +28,8 @@
 
 namespace pl0::grammar {
 
+std::string_view embedded_pl0_grammar() noexcept;
+
 /// 期待某个终结符时该报哪个语法错误编号。四个引擎共用一份，
 /// 保证同一个缺失报同一个编号（错误编号是契约的一部分）。
 DiagCode expected_token_code(TokenKind kind) noexcept;
@@ -78,6 +80,7 @@ class TerminalSet {
 class Grammar {
  public:
   /// 读文法文件。成功返回 true；失败时 error 里写明原因与行号。
+  static bool load_text(std::string_view text, Grammar& out, std::string& error);
   static bool load(const std::string& path, Grammar& out, std::string& error);
 
   const std::vector<Production>& productions() const { return productions_; }

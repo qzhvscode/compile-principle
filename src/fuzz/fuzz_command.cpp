@@ -39,7 +39,7 @@ struct Options {
   std::string mode;
   std::string input;                        ///< mutate 的被变异程序
   std::string out;                          ///< 落盘目录（空则不落盘）
-  std::string grammar_path = "grammar/pl0.grammar";
+  std::string grammar_path;
   int count = 0;                            ///< gen/check 的程序数
   int rounds = 0;                           ///< mutate 的变体数
   int chain = 1;                            ///< mutate 每个变体叠加几处编辑
@@ -136,7 +136,7 @@ void print_usage() {
       << "                  生成并对拍四引擎的事件流、四元式、符号表与回填\n"
       << "  pl0 fuzz mutate <文件.pl0> [--rounds=10000] [--seed=1] [--chain=1] [--out=DIR]\n"
       << "                  单词级变异后用四引擎逐个编译，统计异常与诊断\n"
-      << "  --grammar=PATH 默认按仓库根目录相对路径读取 grammar/pl0.grammar，文法内嵌将在下一棒解决\n";
+      << "  --grammar=PATH 指定文法文件，默认使用内嵌 PL/0 文法\n";
 }
 
 /// 四个引擎共用一份文法。构造一次，反复使用（parse 无内部状态）。
