@@ -25,7 +25,7 @@
 帧直接按公共 `Symbol::scope` 归属，同层兄弟过程可以各有同名、同偏移的局部量。`ModuleLayout::sources` 是可选的源码位置表。测试见 `tests/unit/test_backend.cpp`。
 
 跳转按本函数从 0 起的 `QuadIndex` 回填，保留 `Label` 标记的读取；指向标记的跳转落到后面第一条可执行指令。手算阶乘用例直接使用 B 的两张四元式表生成指令并运行。
-数组、引用、函数返回等独立扩展可从 `.ir` 接入；内部 BND 只用于数组边界检查。
+数组、引用和函数返回可经公共 `Module` 或独立 `.ir` 接入。数组使用 BND 检查边界。带 `retval` 的函数始终预留 B−1，忽略结果时由调用者释放。见 `tests/unit/test_ir_ext.cpp` 和 `tests/unit/test_backend.cpp`。
 
 ## 用 B 的原型直接测 D 的 VM
 

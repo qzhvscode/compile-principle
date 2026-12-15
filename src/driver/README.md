@@ -29,6 +29,8 @@ build/debug/bin/pl0 dump examples/fact.pl0 --profile=advanced --what=bottom_up_e
 
 默认 `basic` 可导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`postfix`、`triples`、`indirect_triples`、`pcode`。`advanced` 增加 `reductions`、`backpatch_bottom_up` 和对拍结果 `bottom_up_equal`。`events[].token` 是 `tokens` 数组下标，有来源的 P-code 用 `prov` 关联本次编译中的四元式。编译失败时命令返回 1，`--json` 把诊断写到标准错误，已请求的 `quad` 和 `pcode` 返回空数组。运行时统计使用单独的 `pl0 profile` 子命令。
 
+`run --json` 的 `inputsRead` 只统计成功读取的整数。VM 执行失败时返回 1，标准错误的最后一行给出 `error`、出错前的 `output` 和 `inputsRead`，标准输出为空。`session` 的 `i` 是上一条已执行指令的下标，初值 −1，`pc` 是下一条。`trace` 在执行前打印两者。
+
 常规 `.pl0` 命令默认通过 A 的递归下降引擎（`--parser=rd`）生成事件并交给公共管线。`--parser=ll1`、`slr`、`opg` 选择另外三个引擎，表驱动引擎使用内嵌文法，可从任意目录运行。`rd-a`、`ll1-a`、`slr-a`、`opg-a` 保留为兼容别名，`--parser=strict` 选择原有严格解析器作为对照。
 
 D 的独立递归下降演示使用 `--parser=demo`。默认引擎、`strict` 与 `demo` 都支持无档位的纯文本 `dump --what=quad`，导出的 `.ir` 可重新输入。查看公共四元式或其他中间结果时使用 `--json`。
