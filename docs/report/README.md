@@ -2,17 +2,17 @@
 
 > 统稿：B 钱梓恒。模板：[docs/course/课程设计报告模板.doc](../course/课程设计报告模板.doc)。章节规划见实现方案 §14。
 
-各章由负责人写在本目录对应的 `A/`、`B/`、`C/`、`D/` 子目录下，Markdown 起草，最后按模板排版成 Word 并打印一份。子目录说明见 [A/README.md](A/README.md)、[C/README.md](C/README.md)、[D/README.md](D/README.md)。
+各章由负责人写在本目录对应的 `A/`、`B/`、`C/`、`D/` 子目录下，Markdown 起草，最后按模板排版成 Word 并打印一份。子目录说明见 [A/README.md](A/README.md)、[B/README.md](B/README.md)、[C/README.md](C/README.md)、[D/README.md](D/README.md)。
 
 | 章 | 内容 | 负责人 | 文件 | 状态 |
 |---|---|---|---|---|
-| 1 | 课程设计任务、合规矩阵、分工与贡献表 | B | `B/01-task.md` | 待起稿 |
-| 2 | PL/0 语言定义、语法图、运行语义、扩展与 C− | B | `B/02-language.md`（专题材料：[A/06-cminus.md](A/06-cminus.md)） | 待起稿（专题材料初稿已就绪） |
-| 3 | 系统设计：结构图、事件流与溯源、模块接口、运行流程 | B | `B/03-design.md` | 待起稿 |
+| 1 | 课程设计任务、合规矩阵、分工与贡献表 | B | [B/01-task.md](B/01-task.md) | 初稿 |
+| 2 | PL/0 语言定义、语法图、运行语义、扩展与 C− | B | [B/02-language.md](B/02-language.md)（专题材料：[A/06-cminus.md](A/06-cminus.md)） | 初稿 |
+| 3 | 系统设计：结构图、事件流与溯源、模块接口、运行流程 | B | [B/03-design.md](B/03-design.md) | 初稿 |
 | 4 | 词法分析 | A | [A/04-lexer.md](A/04-lexer.md) | 初稿 |
 | 5 | 语法分析：文法变换、分析表、四引擎对拍、错误修复 | A | [A/05-parser.md](A/05-parser.md)（专题材料：[A/06-cminus.md](A/06-cminus.md)、[A/09-incremental.md](A/09-incremental.md)） | 初稿 |
-| 6 | 语义分析与符号表、说明—引用表、属性文法 | B | `B/06-semantic.md` | 待起稿 |
-| 7 | 中间代码与回填 | B | `B/07-ir.md` | 待起稿 |
+| 6 | 语义分析与符号表、说明—引用表、属性文法 | B | [B/06-semantic.md](B/06-semantic.md) | 初稿 |
+| 7 | 中间代码与回填 | B | [B/07-ir.md](B/07-ir.md) | 初稿 |
 | 8 | 代码优化 | C | [C/08-opt.md](C/08-opt.md) | 初稿 |
 | 9 | 正确性验证 | C | [C/09-verify.md](C/09-verify.md) | 初稿 |
 | 10 | 存储分配与目标代码 | D | [D/10-codegen.md](D/10-codegen.md) | 初稿 |
