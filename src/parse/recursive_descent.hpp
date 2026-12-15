@@ -33,6 +33,10 @@ class RecursiveDescentParser final : public ParserEngine {
 
   void parse(TokenStream& stream, EventSink& sink, DiagSink& diags) override;
 
+  /// 只重跑单个 Statement / Body / Block 规则（增量语法分析入口）。
+  /// 只接受这三种非终结符，其它值抛出 std::invalid_argument；不改变 parse() 的行为。
+  void parse_rule(NontermId rule, TokenStream& stream, EventSink& sink, DiagSink& diags);
+
  private:
   std::vector<Token>* scanned_;
 };
