@@ -704,7 +704,7 @@ bool reduce_once(const Module& m, Function& f, std::vector<Remark>& out,
 bool run_iv(Module& m, std::vector<Remark>& remarks) {
   bool changed = false;
   for (Function& f : m.functions) {
-    if (f.code.empty()) continue;
+    if (f.code.empty() || has_extended_quads(f)) continue;
     for (int k = 0; k < kMaxRewrites; ++k) {
       std::vector<Remark> missed;
       if (!reduce_once(m, f, remarks, missed)) {

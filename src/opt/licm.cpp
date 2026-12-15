@@ -240,7 +240,7 @@ bool motion_once(const Module& m, Function& f, std::vector<Remark>& applied,
 bool run_licm(Module& m, std::vector<Remark>& remarks) {
   bool changed = false;
   for (Function& f : m.functions) {
-    if (f.code.empty()) continue;
+    if (f.code.empty() || has_extended_quads(f)) continue;
     for (int k = 0; k < kMaxMotions; ++k) {
       std::vector<Remark> missed;
       if (!motion_once(m, f, remarks, missed)) {

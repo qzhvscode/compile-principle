@@ -243,8 +243,38 @@ void BlockRewriter::run(std::size_t i) {
       dag_.input(q.res);
       break;
     case QOp::Write:
-    case QOp::Param: use(i, q.a1); break;
-    case QOp::Call: call(i); break;
+    case QOp::Param:
+    case QOp::RetVal: use(i, q.a1); break;
+    case QOp::Call:
+      call(i);
+      if (q.res.kind != Operand::Kind::None) {
+        forget_text(q.res);
+        dag_.input(q.res);
+      }
+      break;
+    case QOp::LoadIdx:
+      use(i, q.a2);
+      forget_text(q.res);
+      dag_.input(q.res);
+      break;
+    case QOp::StoreIdx:
+      use(i, q.a2);
+      use(i, q.res);
+      break;
+    case QOp::AddrOf:
+      forget_text(q.res);
+      dag_.input(q.res);
+      break;
+    case QOp::LoadInd:
+      use(i, q.a1);
+      forget_text(q.res);
+      dag_.input(q.res);
+      break;
+    case QOp::StoreInd:
+      use(i, q.a1);
+      use(i, q.a2);
+      call(i);
+      break;
     default:
       if (is_arith(q.op)) {
         arithmetic(i, q);
@@ -275,6 +305,7 @@ std::vector<Dag> optimize_blocks(const Module& m, Function& f, std::vector<Remar
 bool run_local(Module& m, std::vector<Remark>& remarks) {
   bool changed = false;
   for (Function& f : m.functions) {
+    if (has_extended_quads(f)) continue;
     optimize_blocks(m, f, remarks, changed);
     if (compact(f)) changed = true;
   }

@@ -18,11 +18,24 @@ using F = FormArg::Kind;
 bool relation(Q op) { return op >= Q::JEq && op <= Q::JGe; }
 bool jump(Q op) { return relation(op) || op == Q::Jmp || op == Q::Jz; }
 bool arithmetic(Q op) { return op >= Q::Add && op <= Q::Odd; }
+bool extended(const Quad& quad) {
+  return quad.op >= Q::RetVal || (quad.op == Q::Call && quad.res.kind != K::None);
+}
+
+void require_pl0_basic(const Function& fn) {
+  for (const auto& quad : fn.code) {
+    if (extended(quad)) {
+      throw std::invalid_argument("当前多形态导出仅支持 PL/0 基础四元式");
+    }
+  }
+}
 
 std::string_view name(Q op) {
   constexpr std::string_view names[] = {
-      "+", "-", "*", "/", "mod", "neg", "odd", ":=", "j", "=", "<>", "<", "<=", ">", ">=",
-      "jf", "label", "param", "call", "ret", "enter", "read", "write", "nop"};
+      "+",      "-",       "*",        "/",      "mod",     "neg",      "odd",    ":=",
+      "j",      "=",       "<>",       "<",      "<=",      ">",        ">=",     "jf",
+      "label",  "param",   "call",     "ret",    "enter",   "read",     "write",  "nop",
+      "retval", "loadidx", "storeidx", "addr",   "loadind", "storeind"};
   const auto index = static_cast<std::size_t>(op);
   if (index >= std::size(names)) throw std::invalid_argument("未知四元式操作");
   return names[index];
@@ -55,6 +68,7 @@ std::size_t target(const Quad& quad, std::size_t size) {
 }
 
 std::vector<Triple> triples(const Function& fn) {
+  require_pl0_basic(fn);
   std::vector<std::size_t> first;
   std::size_t index = 0;
   for (const auto& quad : fn.code) {
@@ -159,6 +173,7 @@ void emit_postfix_operand(PostfixGroup& group, Operand operand, const Function& 
 }
 
 std::vector<PostfixGroup> postfix(const Function& fn) {
+  require_pl0_basic(fn);
   std::vector<PostfixGroup> groups;
   std::vector<bool> starts(fn.code.size());
   std::map<std::int64_t, std::size_t> definitions;

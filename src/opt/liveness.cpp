@@ -3,7 +3,9 @@
 namespace pl0::opt {
 
 namespace {
-bool is_variable(const Symbol& s) { return s.kind == SymKind::Var || s.kind == SymKind::Param; }
+bool is_variable(const Symbol& s) {
+  return s.kind == SymKind::Var || s.kind == SymKind::Param || s.kind == SymKind::RefParam;
+}
 }  // namespace
 
 UseDef use_def(const Module& m, const Function& f, const Quad& q) {
@@ -15,6 +17,7 @@ UseDef use_def(const Module& m, const Function& f, const Quad& q) {
     case QOp::Call:
       for (const Symbol& s : m.symbols)
         if (is_variable(s)) r.use.insert(Var{false, s.id});
+      r.def = as_var(m, q.res);
       break;
     case QOp::Ret:
       for (const Symbol& s : m.symbols)
@@ -26,7 +29,25 @@ UseDef use_def(const Module& m, const Function& f, const Quad& q) {
       r.def = as_var(m, q.res);
       break;
     case QOp::Write:
-    case QOp::Param: use(q.a1); break;
+    case QOp::Param:
+    case QOp::RetVal: use(q.a1); break;
+    case QOp::LoadIdx:
+      use(q.a2);
+      r.def = as_var(m, q.res);
+      break;
+    case QOp::StoreIdx:
+      use(q.a2);
+      use(q.res);
+      break;
+    case QOp::AddrOf: r.def = as_var(m, q.res); break;
+    case QOp::LoadInd:
+      use(q.a1);
+      r.def = as_var(m, q.res);
+      break;
+    case QOp::StoreInd:
+      use(q.a1);
+      use(q.a2);
+      break;
     default:
       if (is_arith(q.op)) {
         use(q.a1);

@@ -15,6 +15,10 @@ bool is_conditional(QOp op) noexcept;  ///< JEq…JGe 与 Jz
 bool is_jump(QOp op) noexcept;         ///< Jmp 或条件跳转
 bool is_binary(QOp op) noexcept;       ///< Add、Sub、Mul、Div、Mod
 bool is_arith(QOp op) noexcept;        ///< 双目运算加 Neg、Odd：有结果、无其他副作用（除法可能陷入）
+bool is_extended_op(QOp op) noexcept;  ///< RetVal、LoadIdx、StoreIdx、AddrOf、LoadInd、StoreInd
+bool is_extended_quad(const Quad& q) noexcept;  ///< 扩展操作或带返回值的 Call
+std::optional<std::uint32_t> first_extended_quad(const Function& f) noexcept;
+bool has_extended_quads(const Function& f) noexcept;
 std::string_view qop_name(QOp op) noexcept;  ///< "+"、"j<" …
 
 /// 可以被赋值的存储单元：临时量（本函数内编号）或变量 / 形参符号。
