@@ -28,6 +28,7 @@ constexpr std::array kModules = {
     ModuleInfo{"src/cminus",    "A",    "C− 前端",                   "M4", S::InProgress},
     ModuleInfo{"src/format",    "A",    "源码格式化",                "M5", S::InProgress},
     ModuleInfo{"src/lsp",       "A",    "语言服务器（LSP）",         "M5", S::InProgress},
+    ModuleInfo{"src/incremental", "A",  "增量词法与语句级语法分析", "M5", S::InProgress},
     ModuleInfo{"src/driver",    "D",    "pl0 命令行",                "M1", S::InProgress},
     ModuleInfo{"oracle",        "C",    "Python 参考解释器与验证",   "M1", S::InProgress},
     ModuleInfo{"lsp",           "A+B",  "语言服务器",                "M5", S::Planned},
