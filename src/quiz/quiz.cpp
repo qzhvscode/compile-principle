@@ -85,9 +85,13 @@ std::string operand_text(const Module& module, Operand operand) {
 
 std::string quad_excerpt(const Module& module, const Function& fn, std::size_t begin,
                          std::size_t end) {
-  constexpr std::array names{"Add", "Sub", "Mul", "Div", "Mod", "Neg", "Odd", "Assign", "Jmp",
-                             "JEq", "JNe", "JLt", "JLe", "JGt", "JGe", "Jz", "Label", "Param",
-                             "Call", "Ret", "Enter", "Read", "Write", "Nop"};
+  constexpr std::array names{"Add",      "Sub",      "Mul",      "Div",      "Mod",
+                             "Neg",      "Odd",      "Assign",   "Jmp",      "JEq",
+                             "JNe",      "JLt",      "JLe",      "JGt",      "JGe",
+                             "Jz",       "Label",    "Param",    "Call",     "Ret",
+                             "Enter",    "Read",     "Write",    "Nop",      "RetVal",
+                             "LoadIdx",  "StoreIdx", "AddrOf",   "LoadInd",  "StoreInd"};
+  static_assert(names.size() == static_cast<std::size_t>(QOp::StoreInd) + 1);
   Words rows;
   for (std::size_t i = begin; i < end; ++i) {
     const auto& q = fn.code.at(i);
@@ -625,6 +629,11 @@ std::vector<Verdict> grade(const Quiz& quiz,
     results.push_back(std::move(verdict));
   }
   return results;
+}
+
+std::string quad_excerpt_text(const Module& module, const Function& fn, std::size_t begin,
+                              std::size_t end) {
+  return quad_excerpt(module, fn, begin, end);
 }
 
 }  // namespace pl0::quiz

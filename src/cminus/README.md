@@ -32,6 +32,7 @@
 ## 回填与溯源说明
 
 - 全部控制流跳转（`if`/`if-else`/`while` 与值上下文比较）与函数内所有 `return` 出口统一经由 `QuadBuilder` 的 `makelist`/`merge`/`backpatch` 管理：`return e;` 发射 `RetVal e` + 待填 `Jmp` 并入当前函数出口链，`@fun_end` 统一回填至末尾唯一 `Ret`，确保函数结束零未回填跳转。
+- 若 `int` 函数存在未显式 `return` 的控制流路径（静态仅报 `E3011` 警告）并顺序落到末尾 `Ret`，返回槽（`B - 1`）保留未写入的旧值，调用方不得依赖该路径的返回值。
 - 每条四元式登记 `ProvRegistry`（`Stage::Quad`）并把精确 `.cm` 源码区间写入 `sources()`，传入 `backend::ModuleLayout` 后可使运行时错误（如 `BND` 越界 `E5000`）精确定位至 `.cm` 行号。
 
 ## 约定
