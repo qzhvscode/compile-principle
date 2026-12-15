@@ -66,3 +66,14 @@ python3 tests/backend/targets_check.py build/debug/bin/pl0
 |20,000|触发 65,536 单元栈限制|触发宿主调用栈限制|触发 65,536 单元栈限制|
 
 本机测试还核对了错误分支：除零、数组下标、输入失败、直接变量超出已占用栈、间接地址超出当前栈，三种目标均停在相同源行。编译器生成的规范 P-code 用例是跨目标对拍的共同输入。带 `.proc` 的汇编才提供真实目标所需的函数边界，手写损坏 SL/DL/RA、跨过程跳转等不属于可移植中间表示。
+
+## 按用例库复测
+
+在仓库根目录使用 Python 3 和 Node，安装支持 opaque pointer 的 Clang 后可加 `--llvm`。
+
+```sh
+python3 tests/backend/differential.py build/debug/bin/pl0 -k fact_recursive
+python3 tests/backend/differential.py build/release/bin/pl0 --llvm
+```
+
+脚本读取 `tests/cases` 下的 active 用例。编译错误核对参考诊断、Wasm 构建失败和无目标文件。可执行用例检查输出序列、成功读入数、运行错误类别与源行。VM 遍历三档优化和两种寻址方式，Wasm 与 LLVM 各跑静态链和 λ 提升两种方式，均为 -O2。输入耗尽和非法整数归为同一类输入错误。参考解释器尚不支持的参数会报告失败，以免把漏测当作通过。CTest 在找到 Node 时运行不含 LLVM 的版本。

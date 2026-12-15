@@ -7,7 +7,7 @@
 1. 在仓库根目录执行 `cmake --preset debug` 和 `cmake --build --preset debug`。用 VS Code 打开仓库。
 2. 执行 `python3 dap/package_vsix.py`，在扩展面板选择“从 VSIX 安装”，选择 `dap/pl0-lens-backend-1.0.0.vsix`。
 3. 在“运行和调试”中选择 **PL/0 Lens** 创建配置，程序为 `examples/fact.pl0`，输入为 `[3]`。其他构建预设可把 `pl0` 改为对应 bin 下的可执行文件。也可把 `program` 指向 `examples/backend/factorial.ir` 并保留 `source` 指向对应的原程序。
-4. 在 `factorial.pl0` 的 `if k <= 1` 行设置条件断点 `k == 2`，按 F5。调用栈此时包含两层 fact 和主程序。展开当前帧看 k，外层帧里找到 r。
+4. 在 `examples/fact.pl0` 的 `if k <= 1` 行设置条件断点 `k == 2`，按 F5。调用栈此时包含两层 fact 和主程序。展开当前帧看 k，外层帧里找到 r。
 5. 使用“单步进入”“单步跳过”“单步跳出”“后退一步”“反向继续”。程序结束时仍可后退；按停止按钮释放会话。调试控制台输入变量名可查看当前可见值。
 6. 在变量上使用“值更改时中断”观察对应绝对栈单元的写入；单击“设置值”可修改暂停位置的活动变量，再运行查看分叉后的结果。过程返回后栈地址可能被复用，复用时请清除对应观察点。
 
