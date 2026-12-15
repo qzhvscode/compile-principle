@@ -165,20 +165,20 @@ C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001
 
 现阶段由 D 的 driver 从 `backend::Program` 构造 `DownstreamRecord` 传入 `pipeline::explain_at`。P-code 项使用指令下标、反汇编文本、`instr.prov` 和已知的 `instr.line`。开启 VM 历史时可追加 Run 项，填步号、`pc=... 指令` 文本及该指令的 `prov`。指令下标和运行步号各自在同一报告内唯一。
 
-`compile_module` 的可选参数 `ProvRegistry*` 以四元式 `prov` 为父节点登记 PCode 节点。`pl0 explain` 使用该参数；不传时指令沿用四元式编号。
+`compile_module` 的可选参数 `ProvRegistry*` 以四元式 `prov` 为父节点登记 PCode 节点。`pl0 explain` 使用该参数；不传时指令沿用四元式编号。PCode 节点的区间由 `source_of` 回溯得到，Run 节点以 PCode 节点为父节点。按位置讲解通过溯源图自动纳入这两类节点，直接传入的同阶段同编号明细优先。
 
-CLI 为 `pl0 explain --at L:C [--json] [--profile=advanced] file.pl0` 和 `pl0 explain E3001`。前者由 driver 打开事件录制（C− 源文件走 `pipeline::explain_cminus_at`），A 的 LSP 悬停复用 `pipeline::ExplainIndex::explain_at`。JSON 见[讲解视图](schema.md#explain)。
+CLI 为 `pl0 explain --at L:C [--json] [--profile=advanced] file.pl0` 和 `pl0 explain E3001`。前者由 driver 打开事件录制（C− 源文件走 `pipeline::explain_cminus_at`；C− 目前只支持 basic 档位，加 `--profile=advanced` 会报暂不支持），A 的 LSP 悬停复用 `pipeline::ExplainIndex::explain_at`。JSON 见[讲解视图](schema.md#explain)。
 
 ## §8 指令与调用约定（编号已按大纲锁定）
 
-**指令**：`LIT OPR LOD STO CAL INT JMP JPC RED WRT` 十条，顺序与大纲一致；`LDA LDI STI` 为扩展指令，仅在使用扩展四元式时出现，目前来自 C−，反汇编标注“[扩展]”。
+**指令**：`LIT OPR LOD STO CAL INT JMP JPC RED WRT` 十条，顺序与大纲一致；`LDA LDI STI` 为扩展指令，仅在使用扩展四元式时出现，目前来自 C− 或手写的扩展 `.ir`，反汇编标注“[扩展]”。
 
 **OPR 子码**：0 返回，1 取负，2 加，3 减，4 乘，5 除，6 odd，7 mod（扩展），8 =，9 <>，10 <，11 >=，12 >，13 <=；14–16 保留。
 
 **活动记录**（相对基址 B）：
 
 ```
-B−1   返回值槽（仅在使用扩展四元式时出现，目前来自 C−）
+B−1   返回值槽（仅在使用扩展四元式时出现，目前来自 C− 或手写的扩展 .ir）
 B+0   SL 静态链
 B+1   DL 动态链
 B+2   RA 返回地址
