@@ -1,0 +1,9 @@
+void main(void) {
+  int a[4];
+  int i;
+  i = 0;
+  while (i <= 4) {
+    a[i] = i * 10;
+    i = i + 1;
+  }
+}

@@ -174,9 +174,11 @@ TEST_CASE("C− 文法：内嵌同步、编号与动作唯一、仅悬空 else �
 
 TEST_CASE("C− 合法样例：事件逐字节一致，29 条 BNF 全候选覆盖") {
   BnfCoverage coverage;
+  const fs::path kCasesActive = kRoot / "tests/cases/cminus";
   for (std::string_view name : {"gcd", "sort", "coverage"}) {
-    const auto source = read(kCases / name / "prog.cm");
-    const auto expected = read(kCases / name / "expected-events.txt");
+    const auto dir = name == "coverage" ? (kCases / name) : (kCasesActive / name);
+    const auto source = read(dir / "prog.cm");
+    const auto expected = read(dir / "expected-events.txt");
     CHECK(!source.empty() && !expected.empty());
     NameTable names;
     Diagnostics diags;

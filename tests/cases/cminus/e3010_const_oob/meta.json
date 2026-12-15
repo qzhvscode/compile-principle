@@ -1,0 +1,10 @@
+{
+  "title": "C− 编译期常量数组下标越界触发 E3010",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "active",
+  "lang": "cminus",
+  "source": "prog.cm",
+  "expect": "compile-error",
+  "diags": [3010]
+}

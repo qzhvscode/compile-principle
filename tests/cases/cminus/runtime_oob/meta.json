@@ -1,0 +1,10 @@
+{
+  "title": "C− 运行时数组下标越界（BND 触发 E5000）",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "active",
+  "lang": "cminus",
+  "source": "prog.cm",
+  "expect": "runtime-error",
+  "diags": [5000]
+}

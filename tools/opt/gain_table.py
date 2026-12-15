@@ -75,10 +75,13 @@ def load_programs(keyword: str | None) -> list[Program]:
         if keyword and keyword not in rel:
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        source_name = meta.get("source", "prog.pl0")
+        if meta.get("lang") == "cminus" or source_name.endswith(".cm"):
+            continue
         if meta.get("status") != "active" or meta.get("expect", "run") != "run":
             continue
         args = [a for a in meta.get("args", []) if not re.fullmatch(r"-O\d", a)]
-        programs.append(Program(rel, meta.get("title", ""), meta_path.parent / meta.get("source", "prog.pl0"), args,
+        programs.append(Program(rel, meta.get("title", ""), meta_path.parent / source_name, args,
                                 meta.get("runs") or [{"input": "", "output": ""}]))
     return programs
 

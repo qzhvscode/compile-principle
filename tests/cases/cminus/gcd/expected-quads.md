@@ -1,6 +1,6 @@
 # C− 最大公约数 `gcd`（手算四元式标准）
 
-源程序取自 [prog.cm](prog.cm)（Louden《编译原理及实践》C− 规范原例）。以下为未优化共享 `Module` 四元式。跳转目标 `res` 为当前函数内 0 起下标，临时量在各函数内自 `t0` 起编号。内置函数 `input` / `output` 直接翻译为 `Read` / `Write`，不占 `Module.symbols` 过程项。
+源程序取自 [prog.cm](prog.cm)（Louden《编译原理及实践》C− 规范原例）。以下为未优化共享 `Module` 四元式。跳转目标 `res` 为当前函数内 0 起下标，临时量在各函数内自 `t0` 起编号。表中不带 `s`/`t` 前缀的整数在运算/参数/调用处为常量值，在跳转指令第 4 栏（`res`）为当前函数内跳转下标。内置函数 `input` / `output` 直接翻译为 `Read` / `Write`，不占 `Module.symbols` 过程项。
 
 ## 符号表
 

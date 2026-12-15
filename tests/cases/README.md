@@ -33,6 +33,7 @@ tests/cases/<分组>/<用例名>/
 | `runs` | 否 | 多组输入输出；`input` 原样送进标准输入，`output` 按行比较（忽略行尾空白） |
 | `args` | 否 | 追加给 `pl0 run` 的参数 |
 | `compliance` | 否 | 本用例为哪些合规条目（C01–C25，见实现方案 §1.1）提供证据 |
+| `lang` | 否 | 源语言：`pl0`（默认）或 `cminus`；为 `cminus` 且源文件非 `.cm` 时自动传 `--lang=cminus` |
 | `source` | 否 | 源程序文件名，默认 `prog.pl0` |
 
 ## 常用命令
