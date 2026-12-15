@@ -35,6 +35,8 @@ ROOT = WEB.parent  # 仓库根目录
 CASES = ROOT / "tests" / "cases"
 
 MAX_SOURCE = 200 * 1024  # 源程序最长 200 KB
+MAX_REQUEST = 2 * 1024 * 1024  # 一个请求最大 2 MB（源程序加输入）
+MAX_INPUTS = 100000  # 最多输入这么多个数，和 D 的虚拟机的限额一样
 TRACE_LIMIT = 20000  # 逐步核对最多看前这么多步，页面那边也只记录这么多步
 TIMEOUT = 30  # 调用 pl0 最多等 30 秒
 
@@ -52,11 +54,12 @@ PL0 = None  # 编译器可执行文件的路径，main 里确定
 
 
 def find_pl0():
-    """在 build/*/bin/ 下找 pl0 可执行文件，有好几个就取最新编译的那个。"""
+    """在 build/*/bin/（cmake --preset）和 build/bin/（cmake -B build）下找 pl0，有好几个就取最新编译的那个。"""
     found = []
-    for name in ["pl0.exe", "pl0"]:
-        for path in ROOT.glob("build/*/bin/" + name):
-            found.append(path)
+    for folder in ["build/*/bin/", "build/bin/"]:
+        for name in ["pl0.exe", "pl0"]:
+            for path in ROOT.glob(folder + name):
+                found.append(path)
     if not found:
         return None
     newest = found[0]
@@ -82,32 +85,53 @@ def child_env():
     """给 pl0 子进程用的环境变量。
 
     一般直接用当前的环境变量。我的电脑上用 msys64 编出来的 pl0.exe，PATH 里先找到
-    Git 自带的旧版 libstdc++ 会启动失败，这时再把 msys64 的 ucrt64 放到 PATH 最前面试一次。
+    Git 自带的旧版 libstdc++ 会启动失败，这时依次把环境变量 PL0_MINGW_BIN 指定的目录、
+    msys64 的 ucrt64 和 mingw64 放到 PATH 最前面再试。
     """
     global CHILD_ENV
     if CHILD_ENV is not None:
         return CHILD_ENV
     env = dict(os.environ)
     if not pl0_starts(env) and os.name == "nt":
-        ucrt = Path("C:/msys64/ucrt64/bin")
-        if ucrt.is_dir():
+        folders = []
+        if os.environ.get("PL0_MINGW_BIN"):
+            folders.append(os.environ["PL0_MINGW_BIN"])
+        folders.append("C:/msys64/ucrt64/bin")
+        folders.append("C:/msys64/mingw64/bin")
+        for folder in folders:
+            if not Path(folder).is_dir():
+                continue
             fixed = dict(env)
-            fixed["PATH"] = str(ucrt) + os.pathsep + env.get("PATH", "")
+            fixed["PATH"] = str(Path(folder)) + os.pathsep + env.get("PATH", "")
             if pl0_starts(fixed):
                 env = fixed
+                break
     CHILD_ENV = env
     return env
 
 
-def run_pl0(args):
-    """调用 pl0，返回 (退出码, 标准输出, 标准错误)。超时算失败。"""
+def run_pl0(args, stdin_text=""):
+    """调用 pl0，返回 (退出码, 标准输出, 标准错误)。超时、启动不了都算失败。
+
+    程序的输入从标准输入给（pl0 run / trace 没有 --input 时读标准输入）。
+    不放在命令行里，是因为 Windows 的命令行最长 32767 个字符，输入 2 万个数就超了（WinError 206）。
+    """
     try:
-        done = subprocess.run([str(PL0)] + args, capture_output=True, text=True,
+        done = subprocess.run([str(PL0)] + args, input=stdin_text, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=TIMEOUT,
                               env=child_env())
     except subprocess.TimeoutExpired:
         return -1, "", "pl0 运行超过 %d 秒，已停止" % TIMEOUT
-    return done.returncode, done.stdout, done.stderr
+    except OSError as e:
+        return -1, "", "无法启动 pl0：%s" % e
+    err = done.stderr
+    code = done.returncode
+    if code not in (0, 1) and not err.strip():
+        # pl0 自己出错时退出码是 1 并且会说原因；别的退出码又没有输出，多半是没能启动
+        err = "pl0 异常退出，退出码 %d（0x%08X）" % (code, code & 0xFFFFFFFF)
+        if code & 0xFFFFFFFF in (0xC0000135, 0xC0000139):
+            err += "，多半是找不到 MinGW 的运行库：把 msys64\\ucrt64\\bin 加到 PATH 前面，或者设置环境变量 PL0_MINGW_BIN"
+    return code, done.stdout, err
 
 
 def json_lines(text):
@@ -129,6 +153,8 @@ def json_lines(text):
 
 def read_request(data):
     """检查请求里的源程序、语言、优化级别和输入，返回 (源程序, 语言, 级别, 输入) 或抛出 ValueError。"""
+    if not isinstance(data, dict):
+        raise ValueError("请求必须是一个 JSON 对象")
     source = data.get("source", "")
     if not isinstance(source, str) or len(source.encode("utf-8")) > MAX_SOURCE:
         raise ValueError("源程序为空或太长")
@@ -139,12 +165,14 @@ def read_request(data):
     if level not in (0, 1, 2):
         raise ValueError("优化级别只能是 0、1、2")
     text = str(data.get("input", ""))
-    # 空格、逗号、换行都当分隔符，交给 pl0 时用逗号连起来
+    # 空格、逗号、换行都当分隔符，交给 pl0 时一行一个（从标准输入给）
     tokens = []
     for part in re.split(r"[\s,]+", text):
         if part:
             tokens.append(part)
-    return source, lang, level, ",".join(tokens)
+    if len(tokens) > MAX_INPUTS:
+        raise ValueError("输入最多 %d 个数" % MAX_INPUTS)
+    return source, lang, level, "\n".join(tokens) + "\n"
 
 
 def write_source(folder, source, lang):
@@ -194,9 +222,8 @@ def api_trace(data):
     level_flag = "-O%d" % level
     with tempfile.TemporaryDirectory() as folder:
         path = write_source(folder, source, lang)
-        code1, _, err1 = run_pl0(["trace", path, level_flag, "--input=" + tokens,
-                                  "--max-steps=%d" % TRACE_LIMIT])
-        code2, out2, err2 = run_pl0(["run", path, level_flag, "--input=" + tokens, "--json"])
+        code1, _, err1 = run_pl0(["trace", path, level_flag, "--max-steps=%d" % TRACE_LIMIT], tokens)
+        code2, out2, err2 = run_pl0(["run", path, level_flag, "--json"], tokens)
     records = []
     trace_error = ""
     for line in err1.splitlines():
@@ -252,6 +279,24 @@ def load_examples():
 class Handler(BaseHTTPRequestHandler):
     """处理浏览器的请求：GET 发静态文件和示例列表，POST 调编译器。"""
 
+    def host_ok(self):
+        """只接受地址栏是 127.0.0.1 或 localhost 的请求。
+
+        服务只监听本机，但别的网站可以把自己的域名解析到 127.0.0.1（DNS 重绑定），
+        所以还要看 Host；POST 带了 Origin 的话，也必须是本机这个端口。
+        """
+        port = self.server.server_address[1]
+        allowed = ["127.0.0.1:%d" % port, "localhost:%d" % port]
+        if self.headers.get("Host", "") not in allowed:
+            return False
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return True
+        for host in allowed:
+            if origin == "http://" + host:
+                return True
+        return False
+
     def send_json(self, status, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -276,6 +321,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self.host_ok():
+            self.send_json(403, {"error": "只能从本机访问"})
+            return
         path = self.path.split("?")[0]
         if path == "/api/examples":
             self.send_json(200, {"examples": load_examples()})
@@ -285,8 +333,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_static(path.lstrip("/"))
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", "0"))
-        if length > MAX_SOURCE * 2:
+        if not self.host_ok():
+            self.send_json(403, {"error": "只能从本机访问"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.send_json(400, {"error": "请求头 Content-Length 不对"})
+            return
+        if length > MAX_REQUEST:
             self.send_json(413, {"error": "请求太大"})
             return
         try:
@@ -310,7 +367,7 @@ def main():
     global PL0
     parser = argparse.ArgumentParser(description="PL/0 编译工作台的本地服务")
     parser.add_argument("--port", type=int, default=8000, help="端口，默认 8000")
-    parser.add_argument("--pl0", help="pl0 可执行文件，默认在 build/*/bin/ 下找")
+    parser.add_argument("--pl0", help="pl0 可执行文件，默认在 build/*/bin/ 或 build/bin/ 下找")
     parser.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
     args = parser.parse_args()
 

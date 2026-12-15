@@ -240,6 +240,7 @@ dialog input { font-size: 13px; padding: 3px 6px; width: 100%; }
   height: 22px;
 }
 .stack tr.fhead.current td { background: #d6e8ff; }
+.stack tr.gap td { color: #8c959f; text-align: center; background: #f6f8fa; }
 .stack tr.frame0 td.val, .stack tr.frame0 td.addr { background: #f7fbff; }
 .stack tr.frame1 td.val, .stack tr.frame1 td.addr { background: #f8fdf5; }
 .stack tr.frame2 td.val, .stack tr.frame2 td.addr { background: #fffaf2; }
@@ -267,3 +268,4 @@ dialog input { font-size: 13px; padding: 3px 6px; width: 100%; }
 .frame-card .meta { color: #57606a; font-size: 12px; }
 .frame-card .vars { margin-top: 2px; }
 .frame-card .vars span { display: inline-block; margin-right: 10px; }
+.frame-more { color: #8c959f; text-align: center; margin-bottom: 4px; }

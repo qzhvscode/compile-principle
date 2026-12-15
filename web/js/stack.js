@@ -16,6 +16,9 @@
  */
 
 var SVG_NS = "http://www.w3.org/2000/svg";
+var STACK_ROW_LIMIT = 400; // 栈很深时只画栈顶往下这么多个单元，再加上主程序的活动记录
+var FRAME_CARD_LIMIT = 40; // 活动记录最多画这么多张卡片（从当前过程往下数），再加上主程序
+var CHAIN_NAME_LIMIT = 30; // 动态链最多写这么多个过程名
 
 // 过程编号（符号表 id）→ 显示用的名字
 function frameTitle(model, procId) {
@@ -63,8 +66,10 @@ function frameIndexOf(frames, addr) {
   return found;
 }
 
-// 栈上还“活着”的最高地址：T 以下都算；刚 CAL 完、还没执行入口 INT 时，新记录的 SL、DL、RA 也算
+// 栈上还“活着”的最高地址：T 以下都算；刚 CAL 完、还没执行入口 INT 时，新记录的 SL、DL、RA 也算。
+// 主程序返回以后（P = -1）整个栈都退掉了
 function liveTop(frames, snap) {
+  if (snap.p === -1) return -1;
   var top = snap.t;
   var last = frames[frames.length - 1];
   var linkTop = last.base + 2;
@@ -119,7 +124,23 @@ function renderStack(model, snap, table, svg) {
   table.innerHTML = "";
   var rows = {};
   var lastGroup = "";
+  // 栈很深（比如递归上千层）时，中间的单元不画：只画栈顶往下 STACK_ROW_LIMIT 个和主程序的活动记录
+  var mainTop = frames.length > 1 ? frames[1].base - 1 : top;
+  var cut = top - STACK_ROW_LIMIT;
+  var gapDone = false;
   for (var addr = top; addr >= 0; addr--) {
+    if (addr <= cut && addr > mainTop) {
+      if (!gapDone) {
+        var gap = document.createElement("tr");
+        gap.className = "gap";
+        var gapCell = addCell(gap, "", "⋯　地址 " + (mainTop + 1) + "–" + cut);
+        gapCell.colSpan = 4;
+        table.appendChild(gap);
+        gapDone = true;
+        lastGroup = "gap";
+      }
+      continue;
+    }
     var fi = frameIndexOf(frames, addr);
     var group = addr > live ? "gone" : "f" + fi;
     if (group !== lastGroup) { // 进入一个新的活动记录，先放一行标题
@@ -185,22 +206,27 @@ function drawLinks(svg, table, rows, frames, snap) {
   }
   svg.appendChild(defs);
 
+  // 先把所有箭头两头的位置都量出来，再一起画。边量边画的话，每画一条浏览器都要重新排版，递归深时很慢
+  var lines = [];
   for (var k = 1; k < frames.length; k++) {
     var base = frames[k].base;
     for (var which = 0; which < 2; which++) {
       var from = rows[base + which];
       var target = rows[snap.stack[base + which]];
       if (!from || !target) continue;
-      var y1 = rowMiddle(table, from);
-      var y2 = rowMiddle(table, target);
-      // 静态链弯得大一些，动态链小一些，免得两条线重在一起
-      var bend = (which === 0 ? 46 : 24) + 14 * ((k - 1) % 5);
-      var d = "M 4 " + y1 + " C " + bend + " " + y1 + ", " + bend + " " + y2 + ", 6 " + y2;
-      svg.appendChild(svgElement("path", { d: d, "class": kinds[which], "marker-end": "url(#arrow-" + kinds[which] + ")" }));
-      var text = svgElement("text", { x: String(bend - 8), y: String((y1 + y2) / 2 + 4), "class": kinds[which] });
-      text.textContent = which === 0 ? "SL" : "DL";
-      svg.appendChild(text);
+      lines.push({ k: k, which: which, y1: rowMiddle(table, from), y2: rowMiddle(table, target) });
     }
+  }
+  for (var n = 0; n < lines.length; n++) {
+    var line = lines[n];
+    var kind = kinds[line.which];
+    // 静态链弯得大一些，动态链小一些，免得两条线重在一起
+    var bend = (line.which === 0 ? 46 : 24) + 14 * ((line.k - 1) % 5);
+    var d = "M 4 " + line.y1 + " C " + bend + " " + line.y1 + ", " + bend + " " + line.y2 + ", 6 " + line.y2;
+    svg.appendChild(svgElement("path", { d: d, "class": kind, "marker-end": "url(#arrow-" + kind + ")" }));
+    var text = svgElement("text", { x: String(bend - 8), y: String((line.y1 + line.y2) / 2 + 4), "class": kind });
+    text.textContent = line.which === 0 ? "SL" : "DL";
+    svg.appendChild(text);
   }
 }
 
@@ -221,7 +247,14 @@ function renderFrames(model, snap, box) {
   var chain = document.createElement("div");
   chain.className = "chain";
   var dyn = [];
-  for (var k = frames.length - 1; k >= 0; k--) dyn.push(frames[k].short);
+  for (var k = frames.length - 1; k >= 0; k--) {
+    if (frames.length > CHAIN_NAME_LIMIT && k === frames.length - CHAIN_NAME_LIMIT) { // 太长了，中间省掉
+      dyn.push("⋯（共 " + frames.length + " 层）");
+      k = 1;
+      continue;
+    }
+    dyn.push(frames[k].short);
+  }
   // 静态链：从当前记录沿 SL 往外走，走到主程序为止
   var stat = [];
   var at = frames.length - 1;
@@ -237,6 +270,14 @@ function renderFrames(model, snap, box) {
   box.appendChild(chain);
 
   for (var j = frames.length - 1; j >= 0; j--) {
+    if (frames.length > FRAME_CARD_LIMIT + 1 && j === frames.length - FRAME_CARD_LIMIT - 1) {
+      var more = document.createElement("div");
+      more.className = "frame-more";
+      more.textContent = "⋯　还有 " + (j) + " 个活动记录";
+      box.appendChild(more);
+      j = 1; // 跳到主程序（下一轮 j-- 以后是 0）
+      continue;
+    }
     var f = frames[j];
     var card = document.createElement("div");
     card.className = "frame-card" + (j === frames.length - 1 ? " current" : "");

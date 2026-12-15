@@ -4,12 +4,15 @@
 所属模块：在线工作台（C 负责）
 功能：测本地服务 web/server.py。在随机端口上真的起一个服务，用 HTTP 请求测：
       编译成功和编译出错、逐步轨迹、运行出错、请求参数检查、示例列表、
-      静态文件只能取 web/ 下的 html/css/js。
+      静态文件只能取 web/ 下的 html/css/js；
+      以及 #52 审查里发现的问题：请求体不是对象、输入 2 万个数（命令行超长）、
+      pl0 启动不了、Host 和 Origin 不是本机。
 对应课件：无（测试）
 用法：python web/tests/test_server.py <pl0 可执行文件>
 作者：刘通良（C）    日期：2026-12-15
 """
 
+import http.client
 import json
 import sys
 import threading
@@ -30,8 +33,10 @@ DIVIDE = "program dz;\nvar a, b\nbegin\n  read(a);\n  b := 10 / a;\n  write(b)\n
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        server.child_env()  # 先用真的 pl0 确定好环境变量，下面有个测试会临时换成不存在的 pl0
         cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
-        cls.base = "http://127.0.0.1:%d" % cls.httpd.server_address[1]
+        cls.port = cls.httpd.server_address[1]
+        cls.base = "http://127.0.0.1:%d" % cls.port
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
 
     @classmethod
@@ -48,6 +53,21 @@ class ServerTest(unittest.TestCase):
                 return response.status, json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read().decode("utf-8"))
+
+    def raw(self, method, path, body, headers):
+        """自己写请求头发请求（Host、Content-Length 这些 urllib 会自动填）。"""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)
+        conn.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+        for key in headers:
+            conn.putheader(key, headers[key])
+        conn.endheaders()
+        if body:
+            conn.send(body)
+        response = conn.getresponse()
+        status = response.status
+        response.read()
+        conn.close()
+        return status
 
     def get(self, path):
         try:
@@ -95,6 +115,45 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 400)
         status, res = self.post("/api/compile", {"source": FACT, "lang": "java", "level": 0})
         self.assertEqual(status, 400)
+
+    def test_body_not_object(self):
+        status, res = self.post("/api/compile", [1, 2])
+        self.assertEqual(status, 400)
+        status, res = self.post("/api/trace", "abc")
+        self.assertEqual(status, 400)
+
+    def test_bad_content_length(self):
+        host = "127.0.0.1:%d" % self.port
+        self.assertEqual(self.raw("POST", "/api/compile", b"", {"Host": host, "Content-Length": "abc"}), 400)
+
+    def test_many_inputs(self):
+        # 2 万个数放在命令行里会超过 Windows 的长度限制，现在从标准输入给
+        status, res = self.post("/api/trace", {"source": FACT, "lang": "pl0", "level": 0, "input": "5 " * 20000})
+        self.assertEqual(status, 200)
+        self.assertEqual(res["final"]["output"], [120])
+        status, res = self.post("/api/trace", {"source": FACT, "lang": "pl0", "level": 0, "input": "5 " * 100001})
+        self.assertEqual(status, 400)
+
+    def test_pl0_cannot_start(self):
+        saved = server.PL0
+        server.PL0 = server.ROOT / "no_such_dir" / "pl0.exe"
+        try:
+            code, out, err = server.run_pl0(["version"])
+        finally:
+            server.PL0 = saved
+        self.assertNotEqual(code, 0)
+        self.assertIn("无法启动 pl0", err)
+
+    def test_foreign_host(self):
+        host = "127.0.0.1:%d" % self.port
+        self.assertEqual(self.raw("GET", "/", b"", {"Host": "evil.example:%d" % self.port}), 403)
+        body = json.dumps({"source": FACT}).encode("utf-8")
+        headers = {"Host": host, "Content-Type": "application/json", "Content-Length": str(len(body)),
+                   "Origin": "http://evil.example"}
+        self.assertEqual(self.raw("POST", "/api/compile", body, headers), 403)
+        headers["Origin"] = "http://" + host
+        self.assertEqual(self.raw("POST", "/api/compile", body, headers), 200)
+        self.assertEqual(self.raw("GET", "/", b"", {"Host": "localhost:%d" % self.port}), 200)
 
     def test_examples(self):
         status, body = self.get("/api/examples")

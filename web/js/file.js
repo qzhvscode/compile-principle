@@ -108,6 +108,7 @@ function newFile() {
   guardUnsaved(function () {
     stopPlay();
     app.request++; // 还在路上的编译结果作废
+    app.compiling = false;
     putSource("");
     byId("example").value = "";
     app.exampleValue = "";
@@ -117,7 +118,7 @@ function newFile() {
     app.links = null;
     app.execLine = 0;
     app.dirty = true;
-    showDiagnostics([], []);
+    showDiagnostics([], [], "");
     clearPanels();
     renderBackdrop();
     setStatus("");
