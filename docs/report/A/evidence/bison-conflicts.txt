@@ -1,0 +1,8 @@
+Bison grammar: tools/flexbison/pl0.y
+Expected conflicts: 1 shift/reduce
+  state after "if Condition then Statement .": ElseOpt -> ε (reduce) vs ELSE (shift)
+Rule: /* rule 33 */ ElseOpt: KW_ELSE Statement ;
+Rule: /* rule 34 */ ElseOpt: /* ε */ ;
+Resolution: Bison default shift; else binds to nearest then (dangling else).
+Declaration: %expect 1
+Generated executable target: pl0_flexbison (Linux CI job flexbison only; PL0_FLEX_BISON=OFF by default)
