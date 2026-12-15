@@ -6,17 +6,23 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("binary", type=Path, help="本机可运行的 pl0 或 pl0.exe")
 parser.add_argument("output", type=Path, help="输出 ZIP")
+parser.add_argument("--windows-exe", type=Path, help="交叉打包时放入的 Windows 程序，演示数据仍由本机生成")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[2]
 cli = args.binary.resolve()
+binary = args.windows_exe or cli
+windows = binary.suffix.lower() == ".exe"
+if args.windows_exe and not windows:
+    parser.error("--windows-exe 应指向 Windows .exe")
 fact = root / "examples/fact.pl0"
 loop = root / "tests/cases/opt/licm_header/prog.pl0"
+ignored = root / "tests/backend/ignored_result.ir"
 
 
 def run(*args):
@@ -49,6 +55,42 @@ def build_demo():
     return template.replace("__PL0_DEMO_DATA__", data.replace("<", "\\u003c"))
 
 
+def add_self_check(archive):
+    # 打包前检查本机版本，解压后用同一组命令检查包内程序。
+    checks = [
+        (fact, "fact.pl0", "--input=5", "120"),
+        (loop, "licm_header.pl0", "--input=3 -O2", "6"),
+        (ignored, "ignored_result.ir", "-O2 --max-stack=9", "7"),
+    ]
+    lines = (['@echo off', 'setlocal', 'pushd "%~dp0" || exit /b 1'] if windows else
+             ['#!/bin/sh', 'set -eu', 'cd "$(dirname "$0")"'])
+    for src, name, options, expected in checks:
+        result = run("run", src, *options.split())
+        if result.stdout.splitlines() != [expected]:
+            raise ValueError(f"{name} 输出错误 {result.stdout!r}")
+        command = f"run examples/{name} {options}"
+        if windows:
+            lines += [
+                f'powershell.exe -NoProfile -NonInteractive -Command "$r = @(& .\\bin\\pl0.exe {command}); '
+                f"if ($LASTEXITCODE -ne 0 -or $r.Count -ne 1 -or $r[0] -ne '{expected}') {{exit 1}}\"",
+                f'if errorlevel 1 (echo FAIL {name} & goto fail)',
+            ]
+        else:
+            lines += [f'result=$(./bin/pl0 {command})',
+                      f'[ "$result" = "{expected}" ] || {{ echo "FAIL {name} $result"; exit 1; }}']
+        lines.append(f'echo PASS {name} = {expected}')
+    lines.append("echo 3/3 PASS")
+    if windows:
+        lines += ["popd", 'if /i not "%~1"=="--quiet" pause', "exit /b 0", ":fail", "popd",
+                  'if /i not "%~1"=="--quiet" pause', "exit /b 1"]
+        archive.writestr("self-check.cmd", "\r\n".join(lines) + "\r\n")
+    else:
+        info = ZipInfo("self-check.command")
+        info.create_system = 3
+        info.external_attr = 0o100755 << 16
+        archive.writestr(info, "\n".join(lines) + "\n")
+
+
 demo = build_demo()
 
 dap = root / "dap"
@@ -63,15 +105,20 @@ files = [fact, extension, root / "grammar/pl0.grammar", *sorted((root / "example
          *sorted((dap / "panel").glob("*"))]
 args.output.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(args.output, "w", ZIP_DEFLATED) as archive:
-    archive.write(cli, f"bin/{cli.name}")
+    archive.write(binary, "bin/pl0.exe" if windows else "bin/pl0")
     for file in files:
         archive.write(file, file.relative_to(root))
     archive.write(loop, "examples/licm_header.pl0")
+    archive.write(ignored, "examples/ignored_result.ir")
+    add_self_check(archive)
     archive.writestr("演示.html", demo)
     archive.writestr(".vscode/launch.json", json.dumps(
         {"version": "0.2.0", "configurations": [launch]}, ensure_ascii=False, indent=2))
     archive.writestr("README.txt",
         "PL/0 课程设计 · D 后端（金正扬）\n\n"
+        + ("本包交叉编译，Windows 实机运行待核对。演示数据由本机版生成。\n" if args.windows_exe else "")
+        + ("双击 self-check.cmd 用系统 PowerShell 自检。\n" if windows else "运行 ./self-check.command 自检。\n")
+        + "自检依次核对阶乘、循环优化和忽略函数返回值，成功显示 3/3 PASS。\n"
         "双击「演示.html」查看三种寻址方法与循环优化。可直接离线运行。\n"
         "要在终端复现，请进入同时含有 bin 和 examples 的目录。\n"
         "Windows：.\\bin\\pl0.exe run examples/fact.pl0 --input=3\n"
