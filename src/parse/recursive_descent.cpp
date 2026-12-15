@@ -327,17 +327,26 @@ class Analyzer {
   }
 
   void statementTail(bool recovering) {
-    const std::size_t before = consumed_;
-    const SourceRange entry = enter(N::StatementTail);
-    if (look().kind == K::Semicolon ||
-        (recovering && grammar::starts_statement(grammar_, look().kind))) {
+    // 连续语句用显式栈保存入口，逆序发出退出事件，保持与原文法一致。
+    struct Tail {
+      std::size_t before;
+      SourceRange entry;
+    };
+    std::vector<Tail> tails;
+    for (;;) {
+      tails.push_back({consumed_, enter(N::StatementTail)});
+      if (look().kind != K::Semicolon &&
+          !(recovering && grammar::starts_statement(grammar_, look().kind))) {
+        break;
+      }
       if (!expect(K::Semicolon)) alive_ = true;
       statement();
-      const bool damaged = !alive_;
+      recovering = !alive_;
       recover_statement();
-      statementTail(damaged);
     }
-    leave(N::StatementTail, before, entry);
+    for (auto it = tails.rbegin(); it != tails.rend(); ++it) {
+      leave(N::StatementTail, it->before, it->entry);
+    }
   }
 
   void statement() {

@@ -163,3 +163,17 @@ TEST_CASE("语法恢复：后续词法错误不会抢在首条语法诊断之前
     CHECK(result.diags[0].range.begin.offset < result.diags[1].range.begin.offset);
   }
 }
+
+TEST_CASE("递归下降：十万条并列语句的 StatementTail 能完整退出") {
+  // 流式验证所有 Enter/Exit 的配对和位置，避免保存整份事件流。
+  std::string source = "program p; begin write(1)";
+  for (int i = 1; i < 100000; ++i) source += ";write(1)";
+  source += " end";
+  Diagnostics diags;
+  Tokens tokens(source, diags);
+  explain::EventValidator events(source);
+  parse::RecursiveDescentParser parser;
+  parser.parse(tokens, events, diags);
+  CHECK(diags.values.empty());
+  CHECK(events.finish().empty());
+}
