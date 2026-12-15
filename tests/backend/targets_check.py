@@ -55,6 +55,7 @@ end
             (ROOT / "examples/fact.pl0", [("3", "6"), ("0", "1"), ("1", "1"), ("11", "0")]),
             (examples / "captures.ir", [("", "3\n6")]),
             (examples / "references.ir", [("", "20")]),
+            (ROOT / "tests/backend/ignored_result.ir", [("", "7")]),
             (edge, [("", "-2147483648\n-2147483648\n0\n-2\n1")]),
             (bad_slot, [("", 13)]), (bad_ref, [("", 15)]),
             (trap, [("0", 28), ("2", 29), ("12x", 27), ("", 27), ("1", "")]),

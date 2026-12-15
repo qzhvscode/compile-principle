@@ -100,6 +100,30 @@ Symbol named(SymId id, std::string name, SymKind kind, int level, int offset = 0
   return s;
 }
 
+TEST_CASE("公共四元式：同一函数可忽略或接收结果，不能覆盖调用者最后一个变量") {
+  Module m;
+  m.symbols = {named(0, "main", SymKind::Proc, -1, 0, kNoSym), named(1, "f", SymKind::Func, 0),
+               named(2, "guard", SymKind::Var, 0, 3), named(3, "n", SymKind::Param, 1, 3, 1)};
+  m.symbols[1].params = {3};
+  const auto c = V::constant;
+  const auto s = V::sym;
+  m.functions = {{0,
+                  0,
+                  {{QOp::Assign, c(7), {}, s(2)},
+                   {QOp::Param, c(42)},
+                   {QOp::Call, s(1), c(1)},
+                   {QOp::Write, s(2)},
+                   {QOp::Param, c(9)},
+                   {QOp::Call, s(1), c(1), s(2)},
+                   {QOp::Write, s(2)},
+                   {QOp::Ret}}},
+                 {1, 1, {{QOp::RetVal, s(3)}, {QOp::Ret}}}};
+  for (bool optimize : {false, true}) {
+    const auto pg = compile_module(m, {}, optimize);
+    for (bool display : {false, true}) CHECK((execute(pg, display) == std::vector<int>{7, 9}));
+  }
+}
+
 TEST_CASE("直接执行 B 的 M0 阶乘手算四元式，跳转下标在各函数内从 0 起") {
   Module m;
   m.symbols = {named(0, "demo", SymKind::Proc, -1, 0, kNoSym),

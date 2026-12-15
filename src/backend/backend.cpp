@@ -41,6 +41,7 @@ struct Quad {
 struct Unit {
   string name, parent;
   int level = 0, params = 0, size = 3;
+  bool returnsValue = false;
   vector<Slot> slots;
   std::map<string, int> vars, widths;
   vector<Quad> qs;
@@ -105,6 +106,10 @@ vector<Unit> read_ir(std::istream& in) {
       } else if (w.size() == 6) {
         Quad q{integer(w[0]), integer(w[1]), w[2], w[3], w[4], w[5]};
         if (q.id < 0 || q.line < 1) fail("invalid quad id or source line");
+        if (q.op == "retval") {
+          if (u->parent == "-") fail("main cannot return a value");
+          u->returnsValue = true;
+        }
         u->qs.push_back(q);
       } else
         fail("expected declaration or ID LINE OP ARG1 ARG2 RESULT");
@@ -333,7 +338,9 @@ Program compile_ir(std::istream& input, bool optimize, std::istream* rules) {
         int p = ui;
         while (p != root && us[p].name != callee.parent) p = index.at(us[p].parent);
         if (us[p].name != callee.parent) fail("callee outside lexical scope: " + call.a);
-        emit("INT", 0, call.dst == "-" ? 3 : 4);
+        // §9 调用约定：只要被调者会写 B-1，就必须留返回槽，哪怕调用者丢弃结果。
+        if (!callee.returnsValue && call.dst != "-") fail("no return value: " + call.a);
+        emit("INT", 0, callee.returnsValue ? 4 : 3);
         for (int k = i; k < j; ++k) {
           if (k > i && leaders.count(qs[k].id)) fail("jump into parameter list");
           src = qs[k].line;
@@ -346,7 +353,10 @@ Program compile_ir(std::istream& input, bool optimize, std::istream* rules) {
         emit("INT", 0, -(3 + j - i));
         fixes.push_back({int(out.code.size()), callee.name, -1});
         emit("CAL", u.level - us[p].level, 0);
-        if (call.dst != "-") mem("STO", call.dst);
+        if (call.dst != "-")
+          mem("STO", call.dst);
+        else if (callee.returnsValue)
+          emit("INT", 0, -1);
         i = j;
       } else if (q.op == "addr") {
         mem("LDA", q.a);
