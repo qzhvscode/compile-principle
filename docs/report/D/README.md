@@ -45,3 +45,5 @@ Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数�
 | 内层过程访问主程序变量 | `./bin/pl0 run examples/backend/outer_access.pl0 --json` | 输出 42，静态链共跳 4 次 |
 | 人为缩小栈限额 | `./bin/pl0 run examples/backend/stack_limit.pl0 --max-stack=32` | 第 4 行出现 E5000，去掉限额后输出 1 |
 | C− 出错前的输出 | `./bin/pl0 run examples/backend/partial_output.cm --input=2 --json` | 第 6 行越界，错误 JSON 仍保留 `output=[7]` 和 `inputsRead=1` |
+
+发布脚本先在目标目录内生成临时 ZIP，通过检查后才替换成品。运行 `python3 tests/backend/package_release.py build/release/bin/pl0` 可以验证自检失败不会留下新包或破坏旧包。Windows 使用 `pl0.exe`。
