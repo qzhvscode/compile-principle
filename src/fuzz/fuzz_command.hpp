@@ -10,8 +10,3 @@ namespace pl0::fuzz {
 int run_fuzz_command(const std::vector<std::string>& args);
 
 }  // namespace pl0::fuzz
-
-// 保留 CLI 调度入口的既有名称。
-namespace pl0::grammar {
-using fuzz::run_fuzz_command;
-}
