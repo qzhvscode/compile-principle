@@ -1,0 +1,15 @@
+program demo;
+const max := 10, step := 2
+var total, count
+procedure bump(k);
+  var tmp
+  begin
+    tmp := k + step;
+    total := total + tmp
+  end
+begin
+  total := 0;
+  count := 0;
+  call bump(max);
+  write(total)
+end
