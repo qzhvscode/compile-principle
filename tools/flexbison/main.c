@@ -5,6 +5,14 @@
 
 #include "pl0.tab.h"
 
+typedef struct {
+  char text[512];
+  long long value;
+  int line;
+  int col;
+  int offset;
+} Pl0TokenRecord;
+
 extern FILE *yyin;
 extern int yylex(void);
 extern int yyparse(void);

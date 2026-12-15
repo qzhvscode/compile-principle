@@ -1,6 +1,6 @@
 /* tools/flexbison/pl0.y —— 严格按 grammar/pl0.grammar 逐条转写的 Bison 对照文法。
  * 只做接受/拒绝判定，语义动作在 src/ir 中实现；规则编号与原文件一致。 */
-%code requires {
+%{
 #include <stdio.h>
 typedef struct {
   char text[512];
@@ -11,11 +11,6 @@ typedef struct {
 } Pl0TokenRecord;
 extern Pl0TokenRecord pl0_token_record;
 extern int pl0_lex_error_line;
-extern int pl0_parse_error_line;
-}
-
-%{
-#include <stdio.h>
 int pl0_parse_error_line = 0;
 void yyerror(const char *message) {
   (void)message;
