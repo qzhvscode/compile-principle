@@ -594,27 +594,20 @@ TEST_CASE("手算核对：六类核对项全面变异测试（每类至少五种
   }
 }
 
-TEST_CASE("手算核对：插件注册表、first_follow 扩展点与 JSON/文本导出") {
+TEST_CASE("手算核对：插件注册表、自定义插件与 JSON/文本导出") {
   const auto fact = p5_test::compile_fixture("fact_recursive", Profile::Basic);
   CheckerRegistry registry;
 
   const auto names = registry.list_checkers();
-  CHECK_EQ(names.size(), std::size_t{6});
-  for (const std::string_view expected : {"quad", "backpatch", "symtab", "xref", "frame", "forms"}) {
+  CHECK_EQ(names.size(), std::size_t{9});
+  for (const std::string_view expected : {"quad", "backpatch", "symtab", "xref", "frame", "forms",
+                                          "first_follow", "select", "ll1_table"}) {
     CHECK(registry.find_checker(expected) != nullptr);
   }
-  CHECK(registry.find_checker("first_follow") == nullptr);
+  CHECK(registry.find_checker("no_such_checker") == nullptr);
 
-  // 未注册 first_follow 时调用给出明确提示。
-  try {
-    registry.check("first_follow", "FIRST(Block) = {const, var}", fact);
-    CHECK(false);
-  } catch (const std::invalid_argument& err) {
-    CHECK(std::string_view(err.what()).find("first_follow") != std::string_view::npos);
-  }
-
-  // 注册自定义 first_follow 插件并验证查询、防重复与调用汇总闭环。
-  registry.register_checker({"first_follow", [](std::string_view answer, const pipeline::CompileResult& res) {
+  // 注册自定义插件并验证查询、防重复与调用汇总闭环。
+  registry.register_checker({"demo_plugin", [](std::string_view answer, const pipeline::CompileResult& res) {
     HandcheckReport report{};
     report.profile = res.profile;
     const bool ok = answer.find("FIRST(Factor) = {ident, integer, (}") != std::string_view::npos;
@@ -625,12 +618,12 @@ TEST_CASE("手算核对：插件注册表、first_follow 扩展点与 JSON/文�
     return report;
   }});
 
-  CHECK(registry.find_checker("first_follow") != nullptr);
-  CHECK_EQ(registry.list_checkers().size(), std::size_t{7});
+  CHECK(registry.find_checker("demo_plugin") != nullptr);
+  CHECK_EQ(registry.list_checkers().size(), std::size_t{10});
 
   // 重复注册同名插件抛异常。
   try {
-    registry.register_checker({"first_follow", [](std::string_view, const pipeline::CompileResult&) {
+    registry.register_checker({"demo_plugin", [](std::string_view, const pipeline::CompileResult&) {
       return HandcheckReport{};
     }});
     CHECK(false);
@@ -638,13 +631,13 @@ TEST_CASE("手算核对：插件注册表、first_follow 扩展点与 JSON/文�
     CHECK(true);
   }
 
-  const auto pass_plugin = registry.check("first_follow", "FIRST(Factor) = {ident, integer, (}", fact);
+  const auto pass_plugin = registry.check("demo_plugin", "FIRST(Factor) = {ident, integer, (}", fact);
   CHECK(pass_plugin.passed);
   CHECK_EQ(pass_plugin.total, std::size_t{1});
   CHECK_EQ(pass_plugin.ok_count, std::size_t{1});
   CHECK(!pass_plugin.first_error.has_value());
 
-  const auto fail_plugin = registry.check("first_follow", "FIRST(Factor) = {ident}", fact);
+  const auto fail_plugin = registry.check("demo_plugin", "FIRST(Factor) = {ident}", fact);
   CHECK(!fail_plugin.passed);
   CHECK_EQ(fail_plugin.total, std::size_t{1});
   CHECK_EQ(fail_plugin.ok_count, std::size_t{0});
