@@ -23,13 +23,20 @@ enum class QOp : std::uint8_t {
   Label,         // (label, -, -, label_id)：优化与后端的可选标记
   // 过程
   Param,         // (param, a1, -, -)
-  Call,          // (call, proc, argc, -)
+  Call,          // (call, proc, argc, - | res)：PL/0 保持 res=None；扩展带返回值调用可填 Temp/Var
   Ret,           // (ret, -, -, -)
   Enter,         // (enter, proc, -, -)：过程入口（帧分配、局部量置零）
   // 输入输出
   Read,          // (read, -, -, res)
   Write,         // (write, a1, -, -)
   Nop,
+  // 扩展（数组、地址/间接访存与函数返回值；仅在 Nop 后追加，既有编号 0–23 不变）
+  RetVal,        // (retval, v, -, -)：写当前帧返回槽（kRetSlot = -1）
+  LoadIdx,       // (loadidx, arr, idx, res)：按 0 起下标读局部/外层数组（带 BND 越界检查）
+  StoreIdx,      // (storeidx, arr, idx, v)：按 0 起下标写局部/外层数组（带 BND 越界检查）
+  AddrOf,        // (addr, sym, -, res)：取符号运行栈基址（供数组按地址传参等）
+  LoadInd,       // (loadind, ptr, -, res)：按指针地址间接读
+  StoreInd,      // (storeind, ptr, v, -)：按指针地址间接写
 };
 
 struct Operand {
