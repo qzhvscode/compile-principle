@@ -6,14 +6,16 @@
 
 #include "random_program.hpp"
 
+#include <algorithm>
 #include <cstddef>
-#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-namespace pl0::grammar {
+#include "../core/random.hpp"
+
+namespace pl0::fuzz {
 namespace {
 
 /// 一层作用域里可见的名字。变量与形参都可写，常量不可写，过程带形参个数。
@@ -43,8 +45,7 @@ class Generator {
 
   int pick(int low, int high) {
     if (high <= low) return low;
-    std::uniform_int_distribution<int> dist(low, high);
-    return dist(rng_);
+    return low + static_cast<int>(rng_.next_bounded(static_cast<std::uint64_t>(high - low) + 1));
   }
 
   bool chance(int percent) { return pick(1, 100) <= percent; }
@@ -64,7 +65,9 @@ class Generator {
   }
 
   static void append_all(std::vector<std::string>& dst, const std::vector<std::string>& src) {
-    for (const std::string& item : src) dst.push_back(item);
+    for (const std::string& item : src) {
+      if (std::find(dst.begin(), dst.end(), item) == dst.end()) dst.push_back(item);
+    }
   }
 
   // ---------- 可见名字查询（从最内层往外走） ----------
@@ -90,6 +93,18 @@ class Generator {
       for (const Scope::Proc& proc : env_[i - 1].procs) out.push_back(proc);
     }
     return out;
+  }
+
+  std::string declaration_name(char prefix, int index,
+                               std::vector<std::string> Scope::*category) {
+    if (opt_.shadow && index == 0 && env_.size() > 1) {
+      auto outer = env_[env_.size() - 2].*category;
+      if (!outer.empty()) {
+        fisher_yates_shuffle(outer, rng_);
+        return outer.front();
+      }
+    }
+    return next_name(prefix);
   }
 
   // ---------- 表达式 ----------
@@ -146,7 +161,9 @@ class Generator {
 
   std::string condition(int depth) {
     if (chance(25)) return "odd ( " + exp(depth) + " )";
-    return exp(depth) + " " + relop() + " " + exp(depth);
+    std::string lhs = exp(depth);
+    const std::string op = relop();
+    return lhs + " " + op + " " + exp(depth);
   }
 
   // ---------- 语句 ----------
@@ -203,12 +220,15 @@ class Generator {
       case 2: return read_statement();
       case 3: return call_statement(depth);
       case 4: {
-        std::string out = "if " + condition(depth) + " then " + nested_statement(depth);
+        const std::string test = condition(depth);
+        std::string out = "if " + test + " then " + nested_statement(depth);
         if (chance(50)) out += " else " + nested_statement(depth);
         return out;
       }
-      case 5:
-        return "while " + condition(depth) + " do " + nested_statement(depth);
+      case 5: {
+        const std::string test = condition(depth);
+        return "while " + test + " do " + nested_statement(depth);
+      }
       default: {
         std::string out = "begin\n";
         out += statements(depth + 1);
@@ -265,7 +285,7 @@ class Generator {
     if (consts > 0) {
       std::vector<std::string> items;
       for (int i = 0; i < consts; ++i) {
-        const std::string name = next_name('c');
+        const std::string name = declaration_name('c', i, &Scope::consts);
         items.push_back(name + " := " + std::to_string(pick(1, static_cast<int>(opt_.max_integer))));
         env_.back().consts.push_back(name);
       }
@@ -277,7 +297,7 @@ class Generator {
     if (vars > 0) {
       std::vector<std::string> names;
       for (int i = 0; i < vars; ++i) {
-        const std::string name = next_name('v');
+        const std::string name = declaration_name('v', i, &Scope::vars);
         names.push_back(name);
         env_.back().vars.push_back(name);
       }
@@ -311,7 +331,7 @@ class Generator {
   }
 
   RandomProgramOptions opt_;
-  std::mt19937 rng_;
+  SplitMix64 rng_;
   std::vector<Scope> env_;
   int name_counter_ = 0;
   int statement_budget_ = 60;
@@ -324,4 +344,4 @@ std::string generate_program(const RandomProgramOptions& options) {
   return Generator(options).run();
 }
 
-}  // namespace pl0::grammar
+}  // namespace pl0::fuzz

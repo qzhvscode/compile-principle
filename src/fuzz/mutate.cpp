@@ -8,13 +8,14 @@
 
 #include <algorithm>
 #include <array>
-#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-namespace pl0::grammar {
+#include "../core/random.hpp"
+
+namespace pl0::fuzz {
 namespace {
 
 bool is_space(char ch) noexcept {
@@ -36,19 +37,24 @@ constexpr std::array<std::string_view, 34> kVocabulary{
     "-",       "*",          "/",    "0",         "7",     "42",   "zz",
 };
 
-std::size_t random_index(std::mt19937& rng, std::size_t bound) {
-  std::uniform_int_distribution<std::size_t> dist(0, bound - 1);
-  return dist(rng);
+std::size_t random_index(SplitMix64& rng, std::size_t bound) {
+  return static_cast<std::size_t>(rng.next_bounded(bound));
 }
 
-/// 拼一份替换后的文本：把 [begin, end) 换成 replacement。
+/// 两侧源文本与新单词之间保持分隔，避免重组成一个新单词。
 std::string splice(std::string_view text, std::size_t begin, std::size_t end,
                    std::string_view replacement) {
-  std::string out;
-  out.reserve(text.size() - (end - begin) + replacement.size());
-  out.append(text.substr(0, begin));
+  std::string out{text.substr(0, begin)};
+  const auto suffix = text.substr(end);
+  if (!out.empty() && !is_space(out.back()) &&
+      (!replacement.empty() || (!suffix.empty() && !is_space(suffix.front())))) {
+    out.push_back(' ');
+  }
   out.append(replacement);
-  out.append(text.substr(end));
+  if (!replacement.empty() && !suffix.empty() && !is_space(suffix.front())) {
+    out.push_back(' ');
+  }
+  out.append(suffix);
   return out;
 }
 
@@ -100,15 +106,14 @@ std::vector<WordSpan> split_words(std::string_view text) {
 }
 
 Mutant mutate_once(std::string_view text, std::uint32_t seed) {
-  std::mt19937 rng(seed);
-  std::uniform_int_distribution<int> kind_dist(0, 3);
-  const auto kind = static_cast<MutationKind>(kind_dist(rng));
+  SplitMix64 rng(seed);
+  const auto kind = static_cast<MutationKind>(rng.next_bounded(4));
   return mutate_once(text, seed, kind);
 }
 
 Mutant mutate_once(std::string_view text, std::uint32_t seed, MutationKind kind) {
   const std::vector<WordSpan> words = split_words(text);
-  std::mt19937 rng(seed ^ 0x9E3779B9U);
+  SplitMix64 rng(seed ^ 0x9E3779B9U);
 
   Mutant result;
   result.kind = kind;
@@ -148,25 +153,21 @@ Mutant mutate_once(std::string_view text, std::uint32_t seed, MutationKind kind)
     case MutationKind::Insert: {
       const std::size_t at = random_index(rng, words.size() + 1);  // == size 表示追加到末尾
       const std::string_view word = kVocabulary[random_index(rng, kVocabulary.size())];
-      // 前后都补空格：否则 `1` 前面插 `0` 会粘成 `10`、`zz` 后面粘上标识符会合成一个单词，
-      // 变异的「只改一处、只多一个单词」就不成立了。
-      if (at == words.size()) {
-        result.text = std::string{text};
-        if (!result.text.empty() && !is_space(result.text.back())) result.text.push_back(' ');
-        result.text.append(word);
-      } else {
-        result.text = splice(text, words[at].begin, words[at].begin, " " + std::string{word});
-      }
+      const std::size_t offset = at == words.size() ? text.size() : words[at].begin;
+      result.text = splice(text, offset, offset, word);
       result.index = at;
       result.detail = "在第 " + std::to_string(at) + " 个单词之前插入 " + std::string{word};
       break;
     }
     case MutationKind::Swap: {
-      if (words.size() < 2) {
-        // 少于两个单词时交换没有意义，退化成插入，保证变体一定与原文本不同。
-        return mutate_once(text, seed, MutationKind::Insert);
+      std::vector<std::size_t> pairs;
+      for (std::size_t j = 1; j < words.size(); ++j) {
+        const auto lhs = text.substr(words[j - 1].begin, words[j - 1].end - words[j - 1].begin);
+        const auto rhs = text.substr(words[j].begin, words[j].end - words[j].begin);
+        if (lhs != rhs) pairs.push_back(j - 1);
       }
-      const std::size_t i = random_index(rng, words.size() - 1);
+      if (pairs.empty()) return mutate_once(text, seed, MutationKind::Insert);
+      const std::size_t i = pairs[random_index(rng, pairs.size())];
       const std::string_view first = text.substr(words[i].begin, words[i].end - words[i].begin);
       const std::string_view second =
           text.substr(words[i + 1].begin, words[i + 1].end - words[i + 1].begin);
@@ -198,4 +199,4 @@ std::vector<Mutant> mutate_many(std::string_view text, std::uint32_t seed, int c
   return out;
 }
 
-}  // namespace pl0::grammar
+}  // namespace pl0::fuzz
