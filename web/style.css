@@ -1,0 +1,269 @@
+/*
+ * 程序名：style.css
+ * 所属模块：在线工作台（C 负责）
+ * 功能：工作台的样式。整页一屏：左边固定源程序和运行，右边一排标签和两个窗口。
+ * 作者：刘通良（C）    日期：2026-12-15
+ */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 13px;
+  color: #1f2328;
+  background: #f3f4f6;
+}
+
+textarea, .list, .stack, .registers, .output, .gutter, .backdrop, .frame-card .vars {
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+}
+
+/* ---------- 顶部工具条 ---------- */
+.toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  background: #24292f;
+  color: #fff;
+}
+.toolbar h1 { font-size: 16px; margin: 0 8px 0 0; }
+.toolbar select, .toolbar input { font-size: 13px; padding: 2px 4px; }
+.toolbar #example { max-width: 280px; }
+button {
+  font-size: 13px;
+  padding: 3px 10px;
+  border: 1px solid #8c959f;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover { background: #eef1f4; }
+button.primary { background: #1f883d; color: #fff; border-color: #1a7f37; }
+button.primary:hover { background: #1a7f37; }
+button:disabled { opacity: 0.45; cursor: default; }
+.status { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d0d7de; } /* 文字长了截断，不把工具条挤成两行 */
+.status.bad { color: #ff9b9b; }
+
+/* ---------- 整体布局：左边固定两栏，右边标签 + 两个窗口 ---------- */
+.layout {
+  flex: 1;
+  min-height: 460px;
+  display: grid;
+  grid-template-columns: 46% 8px 1fr; /* 拖动中间的竖条时由 app.js 改写 */
+  padding: 8px;
+}
+.splitter { cursor: col-resize; border-radius: 4px; }
+.splitter:hover, .dragging .splitter { background: #c8d1dc; }
+.dragging { cursor: col-resize; user-select: none; }
+.fixed, .views { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.views { container-type: inline-size; } /* 下面按右边的宽度决定两个窗口左右排还是上下排 */
+.fixed { gap: 8px; }
+.source-panel { flex: 1; }
+.run-panel { flex: none; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.tab { background: #fff; border-color: #d0d7de; }
+.tab.on { background: #0969da; border-color: #0969da; color: #fff; }
+
+.slots {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@container (max-width: 700px) {
+  .slots { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.panel h2 { display: flex; align-items: center; font-size: 14px; margin: 0 0 4px; }
+.slot.empty { background: #fafbfc; border-style: dashed; }
+.slot.empty h2 { display: none; }
+.slot h2 .slot-title { flex: 1; }
+.slot h2 .close { border: none; background: none; font-size: 16px; line-height: 16px; padding: 0 4px; color: #6e7781; }
+.slot h2 .close:hover { color: #cf222e; }
+.slot-body, .view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.store { display: none; }
+
+/* ---------- 源程序编辑区：行号 + 背景高亮层 + 文本框 ---------- */
+.editor {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  border: 1px solid #d0d7de;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.gutter {
+  width: 40px;
+  overflow: hidden;
+  background: #f6f8fa;
+  color: #8c959f;
+  text-align: right;
+  padding: 6px 6px 6px 0;
+  font-size: 13px;
+  line-height: 19px;
+  user-select: none;
+}
+.gutter div { height: 19px; cursor: pointer; }
+.gutter div:hover { color: #0969da; }
+.edit-area { position: relative; flex: 1; min-width: 0; }
+.backdrop, .edit-area textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 19px;
+  white-space: pre;
+  tab-size: 4;
+  overflow: auto;
+}
+.backdrop { color: transparent; overflow: hidden; pointer-events: none; }
+.backdrop div { height: 19px; }
+.edit-area textarea {
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #1f2328;
+}
+.backdrop .linked { background: #fff1a8; }
+.backdrop .exec { background: #cfe5ff; }
+.backdrop .linked.exec { background: #d8ecc4; }
+.backdrop .error { background: #ffd8d3; }
+
+.source-panel h2 .filename { flex: 1; margin-left: 8px; font-weight: normal; color: #57606a; font-size: 13px; }
+.file-buttons { display: flex; gap: 4px; }
+.file-buttons button { font-size: 12px; padding: 1px 8px; }
+
+dialog { border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
+dialog p { margin: 0 0 8px; }
+dialog input { font-size: 13px; padding: 3px 6px; width: 100%; }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+
+.diagnostics { max-height: 90px; overflow: auto; font-size: 12px; }
+.diagnostics div { padding: 1px 2px; cursor: pointer; }
+.diagnostics .error { color: #cf222e; }
+.diagnostics .warning { color: #9a6700; }
+
+/* ---------- 四元式、P-code、优化备注 ---------- */
+.list { position: relative; flex: 1; overflow: auto; min-height: 0; font-size: 12.5px; line-height: 18px; }
+.list .fhead {
+  position: sticky;
+  top: 0;
+  background: #eaeef2;
+  color: #57606a;
+  font-family: "Microsoft YaHei", sans-serif;
+  padding: 1px 4px;
+  z-index: 1;
+}
+.list .row { padding: 0 4px; white-space: pre; cursor: pointer; border-left: 3px solid transparent; }
+.list .row:hover { background: #f3f4f6; }
+.list .row .idx { display: inline-block; width: 30px; color: #8c959f; text-align: right; margin-right: 6px; }
+.list .row .note { color: #8c959f; margin-left: 8px; }
+.list .row .op { color: #8250df; font-weight: bold; }
+.list .row.linked { background: #fff1a8; }
+.list .row.exec { background: #cfe5ff; border-left-color: #0969da; }
+.list .row.exec-soft { border-left-color: #0969da; }
+.list .row.linked.exec { background: #d8ecc4; }
+
+.remarks { font-family: "Microsoft YaHei", sans-serif; }
+.remarks .row { white-space: normal; padding: 2px 4px; border-bottom: 1px dashed #eaeef2; }
+.remarks .tag { display: inline-block; min-width: 38px; color: #fff; background: #1f883d; border-radius: 3px; text-align: center; font-size: 11px; margin-right: 4px; }
+.remarks .tag.missed { background: #9a6700; }
+
+/* ---------- 运行 ---------- */
+.buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.slider { width: 100%; margin: 6px 0; }
+.registers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px 8px;
+  background: #f6f8fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.registers .wide { grid-column: span 4; }
+.registers b { color: #0550ae; }
+.output-row { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+.output-row .label { color: #57606a; padding-top: 4px; }
+.output {
+  flex: 1;
+  min-height: 26px;
+  max-height: 80px;
+  overflow: auto;
+  background: #f6f8fa;
+  border-radius: 4px;
+  padding: 4px 6px;
+  word-break: break-all;
+}
+.output .err { color: #cf222e; display: block; }
+.check { margin-top: 6px; font-size: 12px; min-height: 17px; }
+.check.ok { color: #1a7f37; }
+.check.bad { color: #cf222e; }
+
+/* ---------- 运行栈 ---------- */
+.stack-scroll { flex: 1; overflow: auto; min-height: 0; }
+.stack-inner { position: relative; padding-right: 130px; min-width: 360px; } /* 再窄就横向滚动，免得箭头压住文字 */
+.stack { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.stack td { padding: 1px 6px; height: 20px; white-space: nowrap; border-bottom: 1px solid #eef0f2; }
+.stack td.addr { width: 40px; color: #8c959f; text-align: right; }
+.stack td.val { width: 80px; text-align: right; font-weight: bold; }
+.stack td.what { color: #57606a; }
+.stack td.ptr { width: 44px; color: #0550ae; font-weight: bold; }
+.stack tr.fhead td {
+  background: #eaeef2;
+  color: #24292f;
+  font-family: "Microsoft YaHei", sans-serif;
+  font-weight: bold;
+  height: 22px;
+}
+.stack tr.fhead.current td { background: #d6e8ff; }
+.stack tr.frame0 td.val, .stack tr.frame0 td.addr { background: #f7fbff; }
+.stack tr.frame1 td.val, .stack tr.frame1 td.addr { background: #f8fdf5; }
+.stack tr.frame2 td.val, .stack tr.frame2 td.addr { background: #fffaf2; }
+.stack tr.frame3 td.val, .stack tr.frame3 td.addr { background: #fbf7ff; }
+.stack tr.link td.what { color: #0550ae; }
+.stack tr.gone td { color: #b1b8c0; font-weight: normal; }
+.stack tr.written td.val { background: #fff1a8; }
+.stack tr.accessed td.val { outline: 2px solid #0969da; outline-offset: -2px; }
+.links { position: absolute; top: 0; right: 0; width: 130px; overflow: visible; pointer-events: none; }
+.links path { fill: none; stroke-width: 1.6; }
+.links path.sl { stroke: #0969da; }
+.links path.dl { stroke: #d1661c; stroke-dasharray: 4 3; }
+.links text { font-size: 11px; font-family: Consolas, monospace; }
+.links text.sl { fill: #0969da; }
+.links text.dl { fill: #d1661c; }
+
+/* ---------- 活动记录 ---------- */
+.frames { flex: 1; overflow: auto; min-height: 0; }
+.chain { background: #f6f8fa; border-radius: 4px; padding: 4px 6px; margin-bottom: 6px; line-height: 18px; }
+.chain .sl { color: #0969da; }
+.chain .dl { color: #d1661c; }
+.frame-card { border: 1px solid #d0d7de; border-radius: 4px; padding: 4px 6px; margin-bottom: 4px; }
+.frame-card.current { border-color: #0969da; box-shadow: 0 0 0 1px #0969da inset; }
+.frame-card .title { font-weight: bold; }
+.frame-card .meta { color: #57606a; font-size: 12px; }
+.frame-card .vars { margin-top: 2px; }
+.frame-card .vars span { display: inline-block; margin-right: 10px; }

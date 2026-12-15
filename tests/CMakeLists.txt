@@ -93,3 +93,18 @@ if(Python3_Interpreter_FOUND)
            "${CMAKE_CURRENT_SOURCE_DIR}/cminus_cli.py" $<TARGET_FILE:pl0>)
   set_tests_properties(cminus.cli PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
 endif()
+
+# ---------- C 在线工作台 ----------
+# web.server：本地服务的接口（编译、逐步轨迹、示例列表，静态文件不能跳出 web/）。
+# web.vm：工作台里的 JS 解释器和 D 的虚拟机逐步核对 P、B、T 和输出（全部运行用例，-O0 和 -O2）。
+if(Python3_Interpreter_FOUND)
+  add_test(NAME web.server COMMAND Python3::Interpreter
+           "${PROJECT_SOURCE_DIR}/web/tests/test_server.py" $<TARGET_FILE:pl0>)
+  set_tests_properties(web.server PROPERTIES TIMEOUT 120 ENVIRONMENT "PYTHONUTF8=1")
+endif()
+find_program(PL0_NODE_EXECUTABLE node)
+if(PL0_NODE_EXECUTABLE)
+  add_test(NAME web.vm COMMAND "${PL0_NODE_EXECUTABLE}"
+           "${PROJECT_SOURCE_DIR}/web/tests/check_vm.js" $<TARGET_FILE:pl0> --levels=0,2)
+  set_tests_properties(web.vm PROPERTIES TIMEOUT 600)
+endif()
