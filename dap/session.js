@@ -8,7 +8,7 @@ class Session {
     const args = ['session', program, '--input=' + input.join(',')];
     if (optimize) args.push('-O2');
     if (mode === 'display') args.push('--nonlocal=display');
-    this.child = spawn(binary, args, {cwd, stdio: ['pipe', 'pipe', 'pipe']});
+    this.child = spawn(binary, args, {cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe']});
     this.pending = [];
     this.stderr = '';
     const lines = readline.createInterface({input: this.child.stdout});
