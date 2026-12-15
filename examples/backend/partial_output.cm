@@ -1,0 +1,8 @@
+void main(void) {
+  int a[2];
+  int i;
+  i = input();
+  output(7);
+  a[i] = 10;
+  output(a[i]);
+}
