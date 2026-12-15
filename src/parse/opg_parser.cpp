@@ -32,12 +32,14 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "../grammar/opg.hpp"
+#include "../grammar/syntax_error.hpp"
 #include "pl0/diag.hpp"
 #include "pl0/event.hpp"
 #include "pl0/token.hpp"
@@ -55,8 +57,8 @@ using A = ActionId;
 class Analyzer {
  public:
   Analyzer(EventSink& sink, DiagSink& diags, std::vector<Token>* scanned,
-           const grammar::OpgTable& table)
-      : sink_(sink), diags_(diags), scanned_(scanned), table_(table) {}
+           const grammar::OpgTable& table, const grammar::Grammar& grammar)
+      : sink_(sink), errors_(sink, diags), scanned_(scanned), grammar_(grammar), table_(table) {}
 
   void run(TokenStream& stream) {
     stream_ = &stream;
@@ -100,21 +102,24 @@ class Analyzer {
     sink_.on_event({EventKind::Action, static_cast<std::uint16_t>(id), nullptr, last_});
   }
 
-  void fail(DiagCode code, std::string_view expected) {
-    const Token& token = look();
-    Diag diag;
-    diag.code = code;
-    diag.range = token.range;
-    diag.message = "期待 " + std::string(expected) + "，读到 " + std::string(token_kind_name(token.kind));
-    diags_.report(std::move(diag));
-    sink_.on_event({EventKind::Error, code, nullptr, token.range});
+  void fail(const grammar::SyntaxExpectation& expected) {
+    if (!alive_) return;
+    errors_.report(expected, look());
     alive_ = false;
+  }
+
+  void fail(N role) { fail(grammar::expect_rule(grammar_, role)); }
+
+  void recover_statement() {
+    if (alive_) return;
+    while (!grammar::statement_sync(grammar_, look().kind)) next_.reset();
+    alive_ = true;
   }
 
   bool expect(K kind) {
     if (!alive_) return false;
     if (look().kind != kind) {
-      fail(grammar::expected_token_code(kind), token_kind_name(kind));
+      fail(grammar::expect_terminal(kind));
       return false;
     }
     take();
@@ -280,19 +285,26 @@ class Analyzer {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::Body);
     expect(K::KwBegin);
-    if (alive_) statement();
-    if (alive_) statementTail();
-    if (alive_) expect(K::KwEnd);
+    if (alive_) {
+      statement();
+      const bool recovering = !alive_;
+      recover_statement();
+      statementTail(recovering);
+      if (!(recovering && look().kind == K::KwElse)) expect(K::KwEnd);
+    }
     leave(N::Body, before, entry);
   }
 
-  void statementTail() {
+  void statementTail(bool recovering) {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::StatementTail);
-    if (alive_ && look().kind == K::Semicolon) {
-      expect(K::Semicolon);
-      if (alive_) statement();
-      if (alive_) statementTail();
+    if (look().kind == K::Semicolon ||
+        (recovering && grammar::starts_statement(grammar_, look().kind))) {
+      if (!expect(K::Semicolon)) alive_ = true;
+      statement();
+      const bool damaged = !alive_;
+      recover_statement();
+      statementTail(damaged);
     }
     leave(N::StatementTail, before, entry);
   }
@@ -309,9 +321,7 @@ class Analyzer {
         break;
       case K::KwIf:
         expect(K::KwIf);
-        if (alive_) condition();
-        if (alive_) expect(K::KwThen);
-        if (alive_) action(A::IfThen);
+        condition_keyword(K::KwThen, A::IfThen);
         if (alive_) statement();
         if (alive_) elseOpt();
         if (alive_) action(A::IfEnd);
@@ -319,9 +329,7 @@ class Analyzer {
       case K::KwWhile:
         expect(K::KwWhile);
         if (alive_) action(A::WhileHead);
-        if (alive_) condition();
-        if (alive_) expect(K::KwDo);
-        if (alive_) action(A::WhileDo);
+        condition_keyword(K::KwDo, A::WhileDo);
         if (alive_) statement();
         if (alive_) action(A::WhileEnd);
         break;
@@ -349,7 +357,7 @@ class Analyzer {
         if (alive_) expect(K::RParen);
         break;
       default:
-        fail(diag_code::kExpectedStatement, "语句");
+        fail(N::Statement);
         break;
     }
     leave(N::Statement, before, entry);
@@ -435,6 +443,17 @@ class Analyzer {
     leave(N::WriteTail, before, entry);
   }
 
+  void condition_keyword(K keyword, A marker) {
+    condition();
+    const bool valid_condition = alive_;
+    if (!alive_ && look().kind == keyword) alive_ = true;
+    const bool matched = alive_ && expect(keyword);
+    if (matched && valid_condition) action(marker);
+    if (!matched && valid_condition && grammar::starts_statement(grammar_, look().kind)) {
+      alive_ = true;
+    }
+  }
+
   void condition() {
     const std::size_t before = consumed_;
     const SourceRange entry = enter(N::Condition);
@@ -464,7 +483,7 @@ class Analyzer {
         take();
         break;
       default:
-        fail(diag_code::kExpectedRelation, "关系运算符");
+        fail(N::RelOp);
         break;
     }
     leave(N::RelOp, before, entry);
@@ -507,7 +526,7 @@ class Analyzer {
   void exp() {
     if (!alive_) return;
     TreeNode tree = buildExp();
-    EventReplayer replayer(sink_);
+    EventReplayer replayer(sink_, errors_);
     // 边界超前词 = 表达式之后的第一个词（peek 的结果），供空的 ε 节点（空
     // MulTail/AddTail）的 Enter 锚点使用——它们应锚在「树外下一个词」的起点，
     // 与递归下降的 look() 一致。
@@ -653,13 +672,21 @@ class Analyzer {
     return term;
   }
 
+  TreeNode expression_error(grammar::SyntaxExpectation expected) {
+    alive_ = false;
+    TreeNode error;
+    error.kind = TreeNode::Kind::Error;
+    error.token = peek();
+    error.recovery = std::make_shared<SyntaxRecovery>(SyntaxRecovery{error.token, std::move(expected)});
+    return error;
+  }
+
   /// 一次归约：弹出栈顶运算符与两个运算数，合成一个更高层的运算数。
   void reduce_once(std::vector<Token>& ops, std::vector<Operand>& operands) {
     const Token op = ops.back();
     ops.pop_back();
     if (operands.size() < 2) {
-      fail(diag_code::kExpectedExpression, "表达式");
-      return;
+      throw std::logic_error("算符优先归约缺少操作数");
     }
     Operand right = std::move(operands.back());
     operands.pop_back();
@@ -681,19 +708,32 @@ class Analyzer {
   Operand precedence_parse() {
     std::vector<Token> ops;
     std::vector<Operand> operands;
-    operands.push_back(Operand{buildFactor(), Level::Factor});
+    auto push_factor = [&](std::optional<K> left_op) {
+      const auto kind = peek().kind;
+      const auto factor = static_cast<std::uint16_t>(N::Factor);
+      if (!grammar_.first(factor).contains(kind) ||
+          (left_op && table_.relation(*left_op, kind) != grammar::OpgRelation::Less)) {
+        TreeNode invalid = nonterm(factor);
+        invalid.children.push_back(expression_error(grammar::expect_rule(grammar_, N::Factor)));
+        operands.push_back({std::move(invalid), Level::Factor});
+      } else {
+        operands.push_back({buildFactor(), Level::Factor});
+      }
+    };
+    push_factor(std::nullopt);
 
     while (alive_ && is_binary(peek().kind)) {
-      const Token op = consume();
+      const Token op = peek();
+      consume();
       // ⋗ 就先把栈顶运算符归约掉（可能连续归约几个），再做移进。
       while (alive_ && !ops.empty() &&
              table_.relation(ops.back().kind, op.kind) == grammar::OpgRelation::Greater) {
         reduce_once(ops, operands);
       }
       ops.push_back(op);
-      operands.push_back(Operand{buildFactor(), Level::Factor});
+      push_factor(op.kind);
     }
-    while (alive_ && !ops.empty()) reduce_once(ops, operands);
+    while (!ops.empty()) reduce_once(ops, operands);
 
     if (operands.empty()) return Operand{nonterm(static_cast<std::uint16_t>(N::Factor)), Level::Factor};
     return std::move(operands.back());
@@ -740,13 +780,14 @@ class Analyzer {
     } else if (t.kind == K::LParen) {
       f.children.push_back(termNode(consume()));   // '('
       f.children.push_back(buildExp());            // 递归 Exp
+      if (!alive_) return f;
       if (peek().kind == K::RParen) {
         f.children.push_back(termNode(consume()));  // ')'
       } else {
-        fail(diag_code::kExpectedRParen, ")");
+        f.children.push_back(expression_error(grammar::expect_terminal(K::RParen)));
       }
     } else {
-      fail(diag_code::kExpectedExpression, "表达式");
+      f.children.push_back(expression_error(grammar::expect_rule(grammar_, N::Factor)));
     }
     return f;
   }
@@ -757,8 +798,9 @@ class Analyzer {
 
   TokenStream* stream_ = nullptr;
   EventSink& sink_;
-  DiagSink& diags_;
+  grammar::SyntaxErrors errors_;
   std::vector<Token>* scanned_;
+  const grammar::Grammar& grammar_;
   const grammar::OpgTable& table_;  ///< 优先关系表（由 src/grammar/opg 算出）
   std::optional<Token> next_;
   std::size_t consumed_ = 0;
@@ -798,7 +840,7 @@ void OPGParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
     diags.report(std::move(diag));
     return;
   }
-  Analyzer analyzer(sink, diags, scanned_, impl_->table);
+  Analyzer analyzer(sink, diags, scanned_, impl_->table, grammar_);
   analyzer.run(stream);
 }
 

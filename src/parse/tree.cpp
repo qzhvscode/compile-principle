@@ -20,7 +20,7 @@ std::uint16_t action_id_of(const std::string& name) noexcept {
 }
 
 void EventReplayer::collect_tokens(const TreeNode& node) {
-  if (node.kind == TreeNode::Kind::Terminal) {
+  if (node.kind == TreeNode::Kind::Terminal || node.kind == TreeNode::Kind::Error) {
     tokens_.push_back(node.token);
     return;
   }
@@ -40,11 +40,12 @@ SourceRange EventReplayer::lookahead_anchor() const {
   return last_;
 }
 
-void EventReplayer::replay_node(const TreeNode& node) {
+bool EventReplayer::replay_node(const TreeNode& node) {
   const std::size_t before = consumed_;
   const SourceRange entry = lookahead_anchor();
   sink_.on_event({EventKind::Enter, node.nonterm, nullptr, entry});
 
+  bool damaged = false;
   for (const TreeNode& child : node.children) {
     switch (child.kind) {
       case TreeNode::Kind::Terminal:
@@ -54,16 +55,22 @@ void EventReplayer::replay_node(const TreeNode& node) {
         ++token_index_;
         break;
       case TreeNode::Kind::Action:
-        sink_.on_event({EventKind::Action, action_id_of(child.action), nullptr, last_});
+        if (!damaged) sink_.on_event({EventKind::Action, action_id_of(child.action), nullptr, last_});
         break;
       case TreeNode::Kind::Nonterminal:
-        replay_node(child);
+        damaged = replay_node(child) || damaged;
+        break;
+      case TreeNode::Kind::Error:
+        errors_.report(child.recovery->expected, child.recovery->actual);
+        damaged = true;
+        ++token_index_;
         break;
     }
   }
 
   const SourceRange anchor = consumed_ == before ? entry : last_;
   sink_.on_event({EventKind::Exit, node.nonterm, nullptr, anchor});
+  return damaged;
 }
 
 void EventReplayer::replay(const TreeNode& root) {
