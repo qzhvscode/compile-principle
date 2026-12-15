@@ -61,16 +61,16 @@ int cmd_fmt(std::string_view, const std::vector<std::string>& args) {
 }
 
 constexpr Command kCommands[] = {
-    {"run",     "pl0 run <file> [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
+    {"run",     "pl0 run <file> [--lang=pl0|cminus] [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
                 "编译并在假想机上运行（编译无错时自动执行）", "D", "M1", run_backend_command},
-    {"build",   "pl0 build <file> --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", run_backend_command},
+    {"build",   "pl0 build <file> [--lang=pl0|cminus] --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", run_backend_command},
     {"exec",    "pl0 exec <file.pcode>", "直接执行 P-code 文件", "D", "M2", run_backend_command},
-    {"dump",    "pl0 dump <file.pl0> --what=<视图>[,<视图>...] [--profile=basic|advanced] [--json] [-o 文件]",
+    {"dump",    "pl0 dump <file> [--lang=pl0|cminus] --what=<视图>[,<视图>...] [--profile=basic|advanced] [--json] [-o 文件]",
                 "常用视图为 tokens、events、symtab、xref、quad、backpatch、prov、pcode。高级档可查 reductions、backpatch_bottom_up、bottom_up_equal。", "全组", "M1", run_backend_command},
-    {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
+    {"trace",   "pl0 trace <file> [--lang=pl0|cminus]", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
     {"fmt",     "pl0 fmt <file> [--check] [--write]", "格式化源程序", "A", "M5", cmd_fmt},
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
-    {"explain", "pl0 explain <file> --at 行:列 [--input=3] [--json] | pl0 explain E2003", "按源码位置查四元式、指令与实际访问地址，或查询诊断编号", "B/D", "M4", run_course_command},
+    {"explain", "pl0 explain <file> [--lang=pl0|cminus] --at 行:列 [--input=3] [--json] | pl0 explain E2003", "按源码位置查四元式、指令与实际访问地址，或查询诊断编号", "B/D", "M4", run_course_command},
     {"quiz",    "pl0 quiz <file> [--topic frame|backpatch|all] [--kinds 题型] [--seed N] [--count K] [--answers | --grade 作答.json] [--json]", "答辩自测出题与判题", "B/D", "M4", run_course_command},
     {"check",   "pl0 check <file> --what=quad|backpatch|symtab|xref|frame|forms --answer 文件 [--base N] [--bottom-up] [--json]", "逐项核对手算结果并定位首个差异", "B/D", "M4", run_course_command},
     {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", cmd_grammar},

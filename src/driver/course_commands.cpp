@@ -58,11 +58,11 @@ std::vector<quiz::QuestionKind> topics(string_view list) {
 }
 
 struct Options {
-  string file, engine{kDefaultParser}, method = "quad", answer, grade;
+  string file, engine{kDefaultParser}, method = "quad", answer, grade, lang;
   std::optional<Profile> profile;
   std::optional<std::pair<std::uint32_t, std::uint32_t>> at;
   std::optional<string> input;
-  bool as_json = false, keys = false;
+  bool as_json = false, keys = false, explicit_parser = false;
   quiz::QuizOptions quiz;
   quiz::HandcheckOptions check;
 };
@@ -90,8 +90,11 @@ Options parse_options(string_view cmd, const std::vector<string>& args) {
     else if (name == "--profile") {
       o.profile = parse_profile(value());
       if (!o.profile) throw std::invalid_argument("--profile 取 basic 或 advanced");
-    } else if (name == "--parser")
+    } else if (name == "--parser") {
       o.engine = value();
+      o.explicit_parser = true;
+    } else if (name == "--lang")
+      o.lang = value();
     else if (cmd == "explain" && name == "--at") {
       const auto pos = value();
       const auto colon = pos.find(':');
@@ -160,7 +163,7 @@ int explain_code(const Options& o) {
   return 0;
 }
 
-int explain_at(const Options& o, pipeline::CompileResult& result) {
+int explain_at(const Options& o, pipeline::CompileResult& result, bool is_cminus = false) {
   const auto [line, col] = *o.at;
   std::vector<explain::DownstreamRecord> records;
   backend::Program program;
@@ -177,7 +180,8 @@ int explain_at(const Options& o, pipeline::CompileResult& result) {
            source.range ? std::optional{source.range->begin.line} : std::nullopt, true});
     }
   }
-  auto report = pipeline::ExplainIndex(result, records).explain_at(line, col);
+  auto report = is_cminus ? pipeline::explain_cminus_at(result, line, col, records)
+                          : pipeline::ExplainIndex(result, records).explain_at(line, col);
   bool ok = result.executable;
   if (ok && o.input) {
     // 先定位与本次查询相关的指令。长循环只保留前 2048 条匹配记录，VM 仍继续运行。
@@ -227,6 +231,26 @@ int course(string_view cmd, const Options& o) {
     if (o.file.size() < 2 || o.file[0] != 'E' || o.input)
       throw std::invalid_argument("源码讲解需要 --at 行:列，查询错误码可用 pl0 explain E2003");
     return explain_code(o);
+  }
+  const auto lang = detect_lang(o.file, o.lang);
+  if (lang == SourceLang::CMinus) {
+    if (cmd == "quiz" || cmd == "check") {
+      std::cerr << "C− 暂不支持出题与手算核对。\n";
+      return 2;
+    }
+    if (o.profile == Profile::Advanced) {
+      std::cerr << "C− 暂不支持 --profile=advanced 档位。\n";
+      return 2;
+    }
+    if (o.explicit_parser && o.engine != kDefaultParser) {
+      std::cerr << "C− 仅支持内置递归下降前端，不支持 --parser=" << o.engine << "。\n";
+      return 2;
+    }
+    std::ifstream in(input_path(o.file), std::ios::binary);
+    if (!in) throw std::runtime_error("打不开源文件 " + o.file);
+    auto result = compile_cminus_input(in, {.profile = Profile::Basic});
+    report_diags(result.diags, o.as_json);
+    return explain_at(o, result, /*is_cminus=*/true);
   }
   if (cmd == "check" && o.answer.empty()) throw std::invalid_argument("核对手算需要 --answer 文件");
   const auto profile = o.profile.value_or(cmd == "explain" || o.check.bottom_up ? Profile::Advanced
