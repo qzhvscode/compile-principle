@@ -15,6 +15,7 @@
 #include <string_view>
 #include <vector>
 
+#include "../../src/core/random.hpp"
 #include "../../src/grammar/grammar.hpp"
 #include "../../src/grammar/ll1.hpp"
 #include "check.hpp"
@@ -204,4 +205,39 @@ TEST_CASE("内嵌文法与源文法逐字节同步（更新时运行 python3 too
   std::string source{std::istreambuf_iterator<char>{input}, {}};
   std::erase(source, '\r');
   CHECK_EQ(std::string_view{source}, embedded_pl0_grammar());
+}
+
+TEST_CASE("文法 %terminal 只在当前文法内生效，PL/0 集合和产生式指纹固定") {
+  Grammar grammar;
+  std::string error;
+  CHECK(Grammar::load_text("%terminal '==' Eq\n%terminal '!=' Ne\n%terminal '=' Assign\n"
+                           "Example -> '==' '!=' '='\n", grammar, error));
+  CHECK_EQ(grammar.productions().size(), std::size_t{1});
+  if (grammar.productions().size() != 1 || grammar.productions()[0].rhs.size() != 3) return;
+  const auto& rhs = grammar.productions()[0].rhs;
+  CHECK(rhs[0].id == static_cast<std::uint16_t>(TokenKind::Eq));
+  CHECK(rhs[1].id == static_cast<std::uint16_t>(TokenKind::Ne));
+  CHECK(rhs[2].id == static_cast<std::uint16_t>(TokenKind::Assign));
+  CHECK(!Grammar::load_text("Example -> '=='\n", grammar, error));
+  CHECK(!Grammar::load_text("%terminal '=' Unknown\nExample -> '='\n", grammar, error));
+  CHECK(!Grammar::load_text("%terminal '=' Eq\n%terminal '=' Assign\nExample -> '='\n",
+                            grammar, error));
+
+  CHECK(Grammar::load_text(embedded_pl0_grammar(), grammar, error));
+  CHECK_EQ(grammar.productions().size(), std::size_t{69});
+  CHECK_EQ(grammar.terminals().size(), std::size_t{33});
+  std::string signature;
+  for (std::uint16_t id = 1; id <= grammar.nonterminals().size(); ++id) {
+    signature += grammar.nonterminals()[id - 1] + grammar.first(id).to_string() +
+                 grammar.follow(id).to_string() + "\n";
+  }
+  for (const auto& rule : grammar.productions()) {
+    signature += rule.lhsName + " ->";
+    for (const auto& symbol : rule.rhs) signature += " " + symbol.text;
+    signature += grammar.select(rule).to_string() + "\n";
+  }
+  CHECK_EQ(fnv1a_64(signature), std::string("5e437e25afbee12f"));
+  CHECK_EQ(static_cast<unsigned>(TokenKind::Semicolon), 33U);
+  CHECK_EQ(static_cast<unsigned>(TokenKind::KwInt), 34U);
+  CHECK_EQ(static_cast<unsigned>(TokenKind::RBrace), 40U);
 }

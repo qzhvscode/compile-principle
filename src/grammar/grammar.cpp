@@ -20,6 +20,7 @@
 #include "grammar.hpp"
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -27,6 +28,23 @@
 namespace pl0::grammar {
 
 namespace {
+
+std::optional<TokenKind> directive_kind(std::string_view name) {
+  using namespace std::string_view_literals;
+  constexpr std::array names{
+      "Eof"sv, "Error"sv, "Ident"sv, "Integer"sv, "KwProgram"sv, "KwConst"sv,
+      "KwVar"sv, "KwProcedure"sv, "KwBegin"sv, "KwEnd"sv, "KwIf"sv, "KwThen"sv,
+      "KwElse"sv, "KwWhile"sv, "KwDo"sv, "KwCall"sv, "KwRead"sv, "KwWrite"sv,
+      "KwOdd"sv, "Plus"sv, "Minus"sv, "Star"sv, "Slash"sv, "Eq"sv, "Ne"sv,
+      "Lt"sv, "Le"sv, "Gt"sv, "Ge"sv, "Assign"sv, "LParen"sv, "RParen"sv,
+      "Comma"sv, "Semicolon"sv, "KwInt"sv, "KwVoid"sv, "KwReturn"sv, "LBracket"sv,
+      "RBracket"sv, "LBrace"sv, "RBrace"sv,
+  };
+  static_assert(names.size() == static_cast<std::size_t>(TokenKind::Count_));
+  const auto it = std::find(names.begin(), names.end(), name);
+  if (it != names.end()) return static_cast<TokenKind>(it - names.begin());
+  return token_kind_from_name(name);
+}
 
 /// 文法文件里表示空串的几种写法。
 bool is_epsilon(const std::string& text) {
@@ -117,10 +135,24 @@ bool Grammar::load_text(std::string_view source, Grammar& out, std::string& erro
   std::vector<std::pair<std::string, std::string>> raw;  // (左部, 右部原文)
   std::vector<std::size_t> raw_lines;
   std::string current_lhs;
+  std::map<std::string, TokenKind> aliases;
 
   for (std::size_t i = 0; i < lines.size(); ++i) {
     const std::string text = trim(strip_comment(lines[i]));
     if (text.empty()) continue;
+    if (text.starts_with("%terminal ") || text.starts_with("%terminal\t") || text == "%terminal") {
+      std::istringstream directive(text);
+      std::string command, spelling, name, trailing;
+      directive >> command >> spelling >> name;
+      const auto kind = directive_kind(name);
+      if (!kind || spelling.size() < 3 || spelling.front() != '\'' ||
+          spelling.back() != '\'' || (directive >> trailing) ||
+          !aliases.emplace(spelling.substr(1, spelling.size() - 2), *kind).second) {
+        error = "第 " + std::to_string(i + 1) + " 行：无效或重复的 %terminal 指令";
+        return false;
+      }
+      continue;
+    }
     if (text.rfind("%start", 0) == 0) {
       const std::string name = trim(text.substr(6));
       if (name.empty()) {
@@ -172,6 +204,11 @@ bool Grammar::load_text(std::string_view source, Grammar& out, std::string& erro
     return std::find(nonterminals.begin(), nonterminals.end(), name) != nonterminals.end();
   };
 
+  const auto terminal = [&](const std::string& spelling) -> std::optional<TokenKind> {
+    const auto alias = aliases.find(spelling);
+    return alias == aliases.end() ? token_kind_from_name(spelling) : alias->second;
+  };
+
   // ---- 第二遍：切分候选式与符号 ----
   std::vector<Production> productions;
   std::vector<std::string> actions;
@@ -218,7 +255,7 @@ bool Grammar::load_text(std::string_view source, Grammar& out, std::string& erro
         } else if (word.front() == '\'' && word.back() == '\'' && word.size() >= 2) {
           symbol.kind = Symbol::Kind::Terminal;
           symbol.text = word.substr(1, word.size() - 2);
-          const auto kind = token_kind_from_name(symbol.text);
+          const auto kind = terminal(symbol.text);
           if (!kind) {
             error = "第 " + std::to_string(production.line) + " 行：未知终结符 '" + symbol.text + "'";
             return false;
@@ -230,7 +267,7 @@ bool Grammar::load_text(std::string_view source, Grammar& out, std::string& erro
           symbol.id = nonterm_ids[word];
         } else {
           // 裸名称但不是左部出现过的：只能是词法类别。
-          const auto kind = token_kind_from_name(word);
+          const auto kind = terminal(word);
           if (!kind) {
             error = "第 " + std::to_string(production.line) + " 行：未知符号 '" + word + "'";
             return false;
@@ -259,6 +296,7 @@ bool Grammar::load_text(std::string_view source, Grammar& out, std::string& erro
       used.emplace(symbol.id, static_cast<TokenKind>(symbol.id));
     }
   }
+  out.terminals_.clear();
   for (const auto& [code, kind] : used) {
     (void)code;
     out.terminals_.push_back(kind);
