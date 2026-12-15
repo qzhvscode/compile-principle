@@ -1,0 +1,20 @@
+{
+  "title": "能做：循环中的 i * 3、2 * i 改成递推加法，控制条件 i <= 10 改成 t0 <= 30，删除 i",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "275"
+    }
+  ]
+}

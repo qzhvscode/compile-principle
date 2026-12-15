@@ -1,0 +1,10 @@
+program ivodd;
+var i
+begin
+  read(i);
+  while i <> 100 do
+  begin
+    write(i * 3);
+    i := i + 1
+  end
+end

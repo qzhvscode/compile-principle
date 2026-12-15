@@ -1,0 +1,20 @@
+{
+  "title": "能做：i 每轮减 2、乘数为 -3，控制条件 i > 0 改成同族变量 < 0（比较方向反过来）",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "-60\n-54\n-48\n-42\n-36\n-30\n-24\n-18\n-12\n-6"
+    }
+  ]
+}

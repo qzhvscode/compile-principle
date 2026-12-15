@@ -1,0 +1,20 @@
+{
+  "title": "必须拒绝：循环里的 call 会改 i，i 不是基本归纳变量，i * 3 不能削弱",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "0\n18\n36\n54"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "必须拒绝：上界 n 是读入的，无法证明 4 * n 不溢出，不删除归纳变量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "5",
+      "output": "40"
+    },
+    {
+      "input": "0",
+      "output": "0"
+    },
+    {
+      "input": "-3",
+      "output": "0"
+    },
+    {
+      "input": "1",
+      "output": "0"
+    }
+  ]
+}

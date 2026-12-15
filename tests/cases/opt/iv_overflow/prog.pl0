@@ -1,0 +1,12 @@
+program ivwrap;
+var i, s
+begin
+  i := 2147483000;
+  s := 0;
+  while i < 2147483640 do
+  begin
+    s := s + i * 2;
+    i := i + 1
+  end;
+  write(s)
+end
