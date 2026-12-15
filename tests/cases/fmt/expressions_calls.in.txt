@@ -1,0 +1,1 @@
+program calc;var a,b,c procedure sum3(x,y,z);begin write(x+y+z) end begin read(a,b,c);a:=-(a+b+2)*3;b:=a*(b-c/2);call sum3(a+b*c,(a-b)*2,-c);write(a,b,c);if a<>b then begin a:=+a end end
