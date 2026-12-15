@@ -1,7 +1,16 @@
-// 强度削弱与删除归纳变量的单元测试（课件第十章总结 S25–S33，例 10.9、10.10）。
-// 课件例 10.9 的流图（去掉数组，改成输出 T3、T7）原样写成四元式，检查削弱后的四元式和备注；
-// 再给出课件例 10.10 的 R := 100 + T1 在 32 位回绕下真的会算错的输入，证明拒绝是必要的。
-// 每个“能做”配一个“必须拒绝”；所有改写都交给 D 的后端和 VM 实际运行，比较 -O0 / -O1 / -O2 的输出。
+/*
+ * 程序名：test_iv.cpp
+ * 所属模块：代码优化——单元测试（C 负责）
+ * 功能：强度削弱与删除归纳变量的单元测试。课件例 10.9 的流图（去掉数组，改成输出 T3、T7）
+ *       原样写成四元式，检查削弱后的四元式和备注；再给出课件例 10.10 的 R := 100 + T1
+ *       在 32 位回绕下真的会算错的输入，证明拒绝是必要的。每个“能做”配一个“必须拒绝”；
+ *       最后用 500 个随机计数循环程序比较 -O0 / -O1 / -O2 的输出。
+ * 对应课件：第 10 章 10.3.2 强度削弱、10.3.3 删除归纳变量；第十章总结 S25–S33，例 10.9、10.10
+ * 主要内容：课件流图的四元式；IvProgram 随机计数循环生成器；各个 TEST_CASE
+ * 输入：无
+ * 输出：测试结果（失败时打印出错的位置和原因）
+ * 作者：刘通良（C）    日期：2026-12-14
+ */
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -15,28 +24,23 @@
 
 namespace {
 using namespace opt_fixture;
-using V = Operand;
 
-const auto c = V::constant;
-const auto s = V::sym;
-const auto t = V::temp;
-const auto j = V::quad_index;
 
-/// 主程序 iv，变量依次是 names（SymId 从 1 起）。
+// 主程序 iv，变量依次是 names（SymId 从 1 起）。
 Module program(const std::vector<std::string>& names, std::vector<Quad> code) {
   Module m;
   m.symbols = {main_symbol("iv")};
   for (std::size_t k = 0; k < names.size(); ++k)
-    m.symbols.push_back(variable(static_cast<SymId>(k + 1), names[k], 0, static_cast<int>(3 + k)));
-  m.functions = {{0, 0, std::move(code)}};
+    m.symbols.push_back(variable((SymId)(k + 1), names[k], 0, (int)(3 + k)));
+  m.functions = {{0, 0, code}};
   return m;
 }
 
-/// 只跑 iv 一个 pass，返回是否改动。
+// 只跑 iv 一个 pass，返回是否改动。
 bool iv_only(Module& m, std::vector<Remark>& remarks) { return run_iv(m, remarks); }
 
 std::size_t count_remarks(const std::vector<Remark>& remarks, RemarkKind kind,
-                          std::string_view text) {
+                          const std::string& text) {
   std::size_t n = 0;
   for (const Remark& r : remarks)
     if (r.kind == kind && r.pass == "iv" && r.message.find(text) != std::string::npos) ++n;
@@ -45,7 +49,8 @@ std::size_t count_remarks(const std::vector<Remark>& remarks, RemarkKind kind,
 
 // ---------- 课件例 10.9、10.10 ----------
 
-enum : SymId { kI = 1, kJ };
+const SymId kI = 1;
+const SymId kJ = 2;
 
 // 课件 S28 左图：代码外提之后的流图。T1 := 2 * J、T5 := 2 * J 已在前置结点 B2'；
 // 数组运算 T9 := T8[T7]、T4[T3] := T9 + 1 换成输出 T3、T7（同样是在 I := I + 1 之前引用）。
@@ -331,7 +336,7 @@ TEST_CASE("删除归纳变量：i 的递归赋值在内层循环中，每轮加 
   CHECK(has_remark(remarks, RemarkKind::Missed, "iv", "i 的递归赋值在内层循环中，每轮可能加好几次"));
   const Outcome expected = execute(m);
   CHECK(expected.output == std::vector<int>{2147483630});
-  CHECK(execute(o) == expected);
+  CHECK(same_outcome(execute(o), expected));
 }
 
 TEST_CASE("删除归纳变量：优先用本来就要递推的 t1 = 2 * i + 7，不为控制条件让 t0 多递推一次") {
@@ -464,10 +469,10 @@ TEST_CASE("强度削弱：二重循环，内层削弱 j * 4，外层削弱外提
 // 链、读写全局变量、嵌套循环、偶尔 call；循环后偶尔还引用计数器。上下界保证循环会结束。
 class IvProgram {
  public:
-  explicit IvProgram(unsigned seed) : rng_(seed) {}
+  IvProgram(unsigned seed) : rng_(seed) {}
 
   Module build() {
-    enum : SymId { kP = 8 };
+    const SymId kP = 8;  // 过程 p
     Module m;
     m.symbols = {main_symbol("rnd"),     variable(1, "v0", 0, 3), variable(2, "v1", 0, 4),
                  variable(3, "v2", 0, 5), variable(4, "v3", 0, 6), variable(5, "c0", 0, 7),
@@ -482,7 +487,7 @@ class IvProgram {
                               {QOp::Add, s(1), c(1), t(0)},
                               {QOp::Assign, t(0), {}, s(1)},
                               {QOp::Ret}};
-    m.functions = {{0, 0, std::move(top)}, {kP, 1, p}};
+    m.functions = {{0, 0, top}, {kP, 1, p}};
     return m;
   }
 
@@ -493,12 +498,12 @@ class IvProgram {
     code_->push_back(q);
     return code_->size() - 1;
   }
-  std::uint32_t here() const { return static_cast<std::uint32_t>(code_->size()); }
+  std::uint32_t here() const { return (std::uint32_t)code_->size(); }
   void patch(std::size_t at) { (*code_)[at].res = j(here()); }
 
   void loop() {
     if (depth_ >= 3) return;
-    const SymId counter = static_cast<SymId>(5 + depth_);
+    const SymId counter = (SymId)(5 + depth_);
     // 初值：多数是常数，少数先给全局变量赋常数再复写过来（编译时看不出初值）
     const int init = pick(21) - 10;
     if (pick(4) == 0) {
@@ -513,23 +518,26 @@ class IvProgram {
     const int rounds = pick(6);
     QOp rel;
     int bound;
-    switch (pick(3)) {
-      case 0: rel = per_round > 0 ? QOp::JLt : QOp::JGt, bound = init + rounds * per_round; break;
-      case 1: rel = per_round > 0 ? QOp::JLe : QOp::JGe, bound = init + rounds * per_round - per_round / std::abs(per_round); break;
-      default: rel = QOp::JNe, bound = init + rounds * per_round; break;
+    int kind = pick(3);
+    if (kind == 0) {  // 计数器 < 上界（步长为负时是 >）
+      rel = per_round > 0 ? QOp::JLt : QOp::JGt;
+      bound = init + rounds * per_round;
+    } else if (kind == 1) {  // 计数器 <= 上界（步长为负时是 >=）
+      rel = per_round > 0 ? QOp::JLe : QOp::JGe;
+      bound = init + rounds * per_round - per_round / std::abs(per_round);
+    } else {  // 计数器 <> 上界
+      rel = QOp::JNe;
+      bound = init + rounds * per_round;
     }
     const std::size_t head = here();
     std::size_t leave;
     const bool swap = pick(2);
-    auto test = [&](QOp op) -> Quad {
-      return swap ? Quad{mirror_of(op), c(bound), s(counter), {}} : Quad{op, s(counter), c(bound), {}};
-    };
     if (pick(2)) {  // B 的写法：条件真跳进循环体，否则跳出
-      const std::size_t truth = emit(test(rel));
+      const std::size_t truth = emit(test_quad(rel, swap, counter, bound));
       leave = emit({QOp::Jmp});
       patch(truth);
     } else {  // 课件的写法：条件不成立时跳出，顺序流入循环体
-      leave = emit(test(negate(rel)));
+      leave = emit(test_quad(negate(rel), swap, counter, bound));
     }
     ++depth_;
     for (int n = 1 + pick(4); n-- > 0;) statement(counter);
@@ -543,7 +551,7 @@ class IvProgram {
         emit({QOp::Add, s(counter), c(step), s(counter)});
       }
     }
-    emit({QOp::Jmp, {}, {}, j(static_cast<std::uint32_t>(head))});
+    emit({QOp::Jmp, {}, {}, j((std::uint32_t)head)});
     patch(leave);
     if (pick(4) == 0) emit({QOp::Write, s(counter)});  // 循环后还引用计数器
   }
@@ -552,7 +560,7 @@ class IvProgram {
     switch (pick(depth_ < 3 ? 6 : 5)) {
       case 0:
       case 1: {  // 计数器乘常数（偶尔是大常数，制造溢出），可能再加一个不变量
-        static constexpr int kFactors[] = {2, 3, 4, 5, -3, 7, 10, 100000000};
+        static const int kFactors[] = {2, 3, 4, 5, -3, 7, 10, 100000000};
         const Operand prod = fresh();
         const Operand factor = c(kFactors[pick(8)]);
         if (pick(2))
@@ -588,6 +596,12 @@ class IvProgram {
     }
   }
 
+  // 控制条件：swap 为假时是 (op, 计数器, 上界)，为真时把两边对调写成 (op', 上界, 计数器)
+  static Quad test_quad(QOp op, bool swap, SymId counter, int bound) {
+    if (swap) return Quad{mirror_of(op), c(bound), s(counter), {}};
+    return Quad{op, s(counter), c(bound), {}};
+  }
+
   static QOp mirror_of(QOp op) {
     switch (op) {
       case QOp::JLt: return QOp::JGt;
@@ -610,7 +624,7 @@ class IvProgram {
 
   std::mt19937 rng_;
   std::vector<Quad>* code_ = nullptr;
-  std::int64_t next_temp_ = 0;
+  long long next_temp_ = 0;
   int depth_ = 0;
 };
 
@@ -620,7 +634,7 @@ TEST_CASE("强度削弱与删除归纳变量：500 个随机计数循环程序�
     const Module m = IvProgram(seed).build();
     const Outcome expected = execute(m);
     CHECK(!expected.timeout && !expected.trapped);
-    for (int level : {1, 2}) {
+    for (int level = 1; level <= 2; level++) {
       std::vector<Remark> remarks;
       const Module o = optimized(m, level, &remarks);
       Outcome got;
@@ -632,14 +646,14 @@ TEST_CASE("强度削弱与删除归纳变量：500 个随机计数循环程序�
                           " 优化结果无法生成代码：" + e.what());
         continue;
       }
-      if (!(got == expected))
+      if (!same_outcome(got, expected))
         ::check::fail(__FILE__, __LINE__,
                       "种子 " + std::to_string(seed) + " -O" + std::to_string(level) +
                           " 与 -O0 不一致\n优化前：" + listing(m) + "\n优化后：" + listing(o));
       if (level != 2) continue;
-      reduced += count_remarks(remarks, RemarkKind::Applied, "强度削弱") > 0;
-      eliminated += count_remarks(remarks, RemarkKind::Applied, "删除归纳变量") > 0;
-      refused += count_remarks(remarks, RemarkKind::Missed, "不删除归纳变量") > 0;
+      if (count_remarks(remarks, RemarkKind::Applied, "强度削弱") > 0) reduced++;
+      if (count_remarks(remarks, RemarkKind::Applied, "删除归纳变量") > 0) eliminated++;
+      if (count_remarks(remarks, RemarkKind::Missed, "不删除归纳变量") > 0) refused++;
     }
   }
   // 随机程序确实走到了削弱、删除、拒绝删除三条路，测试才有意义

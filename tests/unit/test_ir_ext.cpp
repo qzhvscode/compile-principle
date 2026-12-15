@@ -681,36 +681,36 @@ TEST_CASE("扩展四元式：C 优化器保守跳过、use_def 精确标注、ir
     const auto ud_storeidx = opt::use_def(m, main_fn, Quad{QOp::StoreIdx, s(1), s(2), t(0)});
     CHECK(ud_storeidx.use.count(opt::Var{false, 2}) == 1);
     CHECK(ud_storeidx.use.count(opt::Var{true, 0}) == 1);
-    CHECK(!ud_storeidx.def.has_value());
+    CHECK(!ud_storeidx.has_def);
 
     const auto ud_loadidx = opt::use_def(m, main_fn, Quad{QOp::LoadIdx, s(1), s(2), t(3)});
     CHECK(ud_loadidx.use.count(opt::Var{false, 2}) == 1);
-    CHECK(ud_loadidx.def.has_value());
-    CHECK(*ud_loadidx.def == (opt::Var{true, 3}));
+    CHECK(ud_loadidx.has_def);
+    CHECK(ud_loadidx.def == (opt::Var{true, 3}));
 
     const auto ud_addrof = opt::use_def(m, main_fn, Quad{QOp::AddrOf, s(1), {}, t(1)});
     CHECK(ud_addrof.use.empty());
-    CHECK(ud_addrof.def.has_value());
-    CHECK(*ud_addrof.def == (opt::Var{true, 1}));
+    CHECK(ud_addrof.has_def);
+    CHECK(ud_addrof.def == (opt::Var{true, 1}));
 
     const auto ud_call = opt::use_def(m, main_fn, Quad{QOp::Call, s(3), c(1), t(2)});
-    CHECK(ud_call.def.has_value());
-    CHECK(*ud_call.def == (opt::Var{true, 2}));
+    CHECK(ud_call.has_def);
+    CHECK(ud_call.def == (opt::Var{true, 2}));
     CHECK(ud_call.use.count(opt::Var{false, 2}) == 1);
 
     const auto ud_loadind = opt::use_def(m, helper_fn, Quad{QOp::LoadInd, s(4), {}, t(0)});
     CHECK(ud_loadind.use.count(opt::Var{false, 4}) == 1);
-    CHECK(ud_loadind.def.has_value());
-    CHECK(*ud_loadind.def == (opt::Var{true, 0}));
+    CHECK(ud_loadind.has_def);
+    CHECK(ud_loadind.def == (opt::Var{true, 0}));
 
     const auto ud_storeind = opt::use_def(m, helper_fn, Quad{QOp::StoreInd, s(4), t(1)});
     CHECK(ud_storeind.use.count(opt::Var{false, 4}) == 1);
     CHECK(ud_storeind.use.count(opt::Var{true, 1}) == 1);
-    CHECK(!ud_storeind.def.has_value());
+    CHECK(!ud_storeind.has_def);
 
     const auto ud_retval = opt::use_def(m, helper_fn, Quad{QOp::RetVal, t(1)});
     CHECK(ud_retval.use.count(opt::Var{true, 1}) == 1);
-    CHECK(!ud_retval.def.has_value());
+    CHECK(!ud_retval.has_def);
   }
 
   // 3. 验证 ir::quad_json 可正常导出含全部 6 个新操作的 Module。
