@@ -85,9 +85,9 @@
 | 25 | `LoadName` | `@load_name` | 查找因子名称，记录读取引用并返回 `Sym` 或常量值 |
 | 26 | `LoadInteger` | `@load_integer` | 把整数因子属性作为 `Const` 操作数 |
 
-### 解析引擎接入（草案）
+### 解析引擎接入
 
-接口位于 `include/pl0/parser_engine.hpp` 的 `pl0` 命名空间，请 @lyk060312 审阅接入草案。
+接口位于 `include/pl0/parser_engine.hpp` 的 `pl0` 命名空间，四个 A 侧解析引擎已由 A3（PR #30）统一接入。
 
 ```cpp
 class TokenStream {
@@ -140,7 +140,7 @@ C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001
   - 函数形参（`SymKind::Param` / `SymKind::RefParam`）自偏移 3 起依次分配，函数内所有局部变量与局部数组（含嵌套复合语句块内声明）均分配在当前函数帧内并紧接形参递增（块作用域仅约束名字查找，不复用帧槽）；全局与局部数组均携带 `ArrayInfo{dimensions=[{0, N-1}], element_size=1}`；
   - 全局作用域预置内置函数 `int input(void)` 与 `void output(int x)`（不占 `Module.symbols` 的 `Proc`/`Func` 项）：`input()` 直接翻译为 `(Read, -, -, %t)`（经核实 `compile_module`/`backend` 直接为临时量目标分配槽位并发射 `RED`），`output(e)` 翻译为 `(Write, e, -, -)`；
   - 命令行入口默认将 `.cm` 扩展名识别为 C−，也可通过 `--lang=pl0|cminus` 显式指定源语言；端到端用例 `meta.json` 支持可选字段 `"lang": "pl0" | "cminus"`（默认 `"pl0"`）。
-- Pass 输入输出均为 `Module`。若重排或删除四元式，必须重映射全部跳转下标并保持入口与出口语义。保持可观察副作用及陷阱顺序，尤其是 `Call`、`Read`、`Write` 与可能除零的 `Div`/`Mod`。对 `Call` 保守地视所有非局部变量失效。当函数包含任意扩展操作（24–29）或带结果 `Call` 时，优化器对该函数保守跳过优化并记录 `RemarkKind::Missed`，不改变既有 PL/0 的 `-O1/-O2` 行为。三元式/间接三元式/逆波兰式多形态导出当前仅支持 PL/0 基础四元式，遇到扩展操作或带结果 `Call` 时明确报错；`quad_json` 支持导出全部操作。具体 pass 签名与 remark 格式由 C 带到契约会。
+- Pass 输入输出均为 `Module`。若重排或删除四元式，必须重映射全部跳转下标并保持入口与出口语义。保持可观察副作用及陷阱顺序，尤其是 `Call`、`Read`、`Write` 与可能除零的 `Div`/`Mod`。对 `Call` 保守地视所有变量失效，包括调用者自身的形参和局部变量，因为内层嵌套过程可以改写它们。已知值和以变量为运算对象的公共子表达式在 `Call` 之后都不得沿用。临时量只属于当前活动记录，不受影响；带返回值的 `Call` 同时对 `res` 定值。当函数包含任意扩展操作（24–29）或带结果 `Call` 时，优化器对该函数保守跳过优化并记录 `RemarkKind::Missed`，不改变既有 PL/0 的 `-O1/-O2` 行为。三元式/间接三元式/逆波兰式多形态导出当前仅支持 PL/0 基础四元式，遇到扩展操作或带结果 `Call` 时明确报错；`quad_json` 支持导出全部操作。具体 pass 签名与 remark 格式由 C 带到契约会。
 - 三个共享手写样例见 [算术](../tests/cases/m0/arithmetic/expected-quads.md)、[分支循环](../tests/cases/m0/branch_loop/expected-quads.md)、[嵌套调用](../tests/cases/m0/nested_call/expected-quads.md)。
 
 ## §7 溯源
@@ -165,20 +165,20 @@ C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001
 
 现阶段由 D 的 driver 从 `backend::Program` 构造 `DownstreamRecord` 传入 `pipeline::explain_at`。P-code 项使用指令下标、反汇编文本、`instr.prov` 和已知的 `instr.line`。开启 VM 历史时可追加 Run 项，填步号、`pc=... 指令` 文本及该指令的 `prov`。指令下标和运行步号各自在同一报告内唯一。
 
-下一阶段建议给 D 的 `compile_module(..., ProvRegistry*)` 增加可选注册表参数，以四元式 `prov` 为父节点、以 `source_of` 回溯的区间登记 PCode 节点。Run 节点可关联 PCode。按位置讲解通过溯源图自动纳入这两类节点，直接传入的同阶段同编号明细优先。指令沿用四元式编号的兼容约定保留至 D 完成切换。
+`compile_module` 的可选参数 `ProvRegistry*` 以四元式 `prov` 为父节点登记 PCode 节点。`pl0 explain` 使用该参数；不传时指令沿用四元式编号。
 
-CLI 草案为 `pl0 explain --at L:C [--json] [--profile=advanced] file.pl0` 和 `pl0 explain E3001`。前者由 driver 打开事件录制，A 的 LSP 悬停复用同一个 `pipeline::explain_at` API。JSON 见[讲解视图](schema.md#explain)。
+CLI 为 `pl0 explain --at L:C [--json] [--profile=advanced] file.pl0` 和 `pl0 explain E3001`。前者由 driver 打开事件录制（C− 源文件走 `pipeline::explain_cminus_at`），A 的 LSP 悬停复用 `pipeline::ExplainIndex::explain_at`。JSON 见[讲解视图](schema.md#explain)。
 
 ## §8 指令与调用约定（编号已按大纲锁定）
 
-**指令**：`LIT OPR LOD STO CAL INT JMP JPC RED WRT` 十条，顺序与大纲一致；`LDA LDI STI` 为扩展指令，仅在 `--ext=array,ref` 时出现，反汇编标注“[扩展]”。
+**指令**：`LIT OPR LOD STO CAL INT JMP JPC RED WRT` 十条，顺序与大纲一致；`LDA LDI STI` 为扩展指令，仅在使用扩展四元式时出现，目前来自 C−，反汇编标注“[扩展]”。
 
 **OPR 子码**：0 返回，1 取负，2 加，3 减，4 乘，5 除，6 odd，7 mod（扩展），8 =，9 <>，10 <，11 >=，12 >，13 <=；14–16 保留。
 
 **活动记录**（相对基址 B）：
 
 ```
-B−1   返回值槽（仅 --ext=func）
+B−1   返回值槽（仅在使用扩展四元式时出现，目前来自 C−）
 B+0   SL 静态链
 B+1   DL 动态链
 B+2   RA 返回地址
@@ -194,7 +194,7 @@ INT 0,-(3+k)       ; 退回栈顶，值仍在内存里
 CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 ```
 
-被调过程入口 `INT 0,帧大小`；返回 `OPR 0,0`（令 `T := B−1`）。主程序 B=0，SL=DL=0，RA=−1。
+被调过程入口 `INT 0,帧大小`；返回 `OPR 0,0`（令 `T := B−1`）。主程序 B=0，SL=DL=0，RA=−1。调用带返回值的函数而忽略结果时，同样要预留并回收返回值槽（PR #42）。
 
 ## §9 运行语义
 
@@ -242,3 +242,4 @@ CAL L,入口          ; L = 调用点所在层 − 被调过程名的声明层
 | 日期 | 节 | 变更 | Issue/PR |
 |---|---|---|---|
 | | | 初稿 | |
+| 2026-12-15 | §4, §6, §7, §8 | 同步 §6 `Call` 失效范围（含调用者形参与局部变量）、§7 溯源注册表与 explain 接口、§8 扩展四元式/返回值槽及 §4 解析引擎已接入状态 | Issue #46 |
