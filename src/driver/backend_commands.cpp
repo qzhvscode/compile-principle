@@ -73,9 +73,10 @@ void write_instructions(std::ostream& o, const Program& p) {
 }
 string state(const Program& p, const VM& vm, const string& error) {
   std::ostringstream o;
-  o << "{\"pc\":" << vm.p << ",\"b\":" << vm.b << ",\"t\":" << vm.t << ",\"step\":" << vm.steps
-    << ",\"halted\":" << (vm.halted() ? "true" : "false") << ",\"output\":" << numbers(vm.output)
-    << ",\"writes\":" << numbers(vm.writes) << ",\"error\":" << quote(error) << ",\"frames\":[";
+  o << "{\"pc\":" << vm.p << ",\"i\":" << vm.i << ",\"b\":" << vm.b << ",\"t\":" << vm.t
+    << ",\"step\":" << vm.steps << ",\"halted\":" << (vm.halted() ? "true" : "false")
+    << ",\"output\":" << numbers(vm.output) << ",\"writes\":" << numbers(vm.writes)
+    << ",\"error\":" << quote(error) << ",\"frames\":[";
   for (auto it = vm.frames.rbegin(); it != vm.frames.rend(); ++it) {
     if (it != vm.frames.rbegin()) o << ',';
     auto f = procAt(p, it->entry);
@@ -662,17 +663,25 @@ int run(std::string_view command, const std::vector<string>& args) {
       const auto& s = p.code[vm.p];
       std::cerr << "step=" << vm.steps << " PC=" << vm.p << " B=" << vm.b << " T=" << vm.t << " "
                 << s.name() << ' ' << s.l << ',' << s.a << " line=" << s.line << " quad=" << s.quad
-                << '\n';
+                << " I=" << vm.i << '\n';
     }
     auto count = vm.output.size();
-    vm.step();
+    try {
+      vm.step();
+    } catch (const std::runtime_error& e) {
+      if (!o.json) throw;
+      // 运行失败也要能检查出错前的输入输出顺序，诊断仍只写到 stderr。
+      std::cerr << "{\"error\":" << quote(e.what()) << ",\"output\":" << numbers(vm.output)
+                << ",\"inputsRead\":" << vm.inputs_read() << "}\n";
+      return 1;
+    }
     if (!o.json && !profile && count != vm.output.size())
       std::cout << vm.output.back() << std::endl;
   }
   if (o.json || profile) {
     std::cout << "{\"output\":" << numbers(vm.output) << ",\"steps\":" << vm.steps
               << ",\"calls\":" << vm.calls << ",\"linkHops\":" << vm.linkHops
-              << ",\"peakStack\":" << vm.peakStack;
+              << ",\"peakStack\":" << vm.peakStack << ",\"inputsRead\":" << vm.inputs_read();
     if (profile) {
       std::cout << ",\"lines\":{";
       bool first = true;

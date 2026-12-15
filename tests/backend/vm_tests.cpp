@@ -125,8 +125,12 @@ int main() {
       VM vm(pg, input, opt);
       vector<int> bases, sl, dl, ra, addresses, ks;
       std::set<string> opcodes;
+      // C17：I 记录刚执行的 CODE 下标，P 指向下一条。乘法只用 STACK 栈顶两格。
+      check(vm.i == -1 && vm.p == 0 && vm.b == 0 && vm.t == -1, "初始寄存器");
+      vector<int> products;
       while (!vm.halted()) {
-        opcodes.emplace(pg.code[vm.p].name());
+        const int pc = vm.p;
+        opcodes.emplace(pg.code.at(pc).name());
         if (vm.p == 2) {
           bases.push_back(vm.b);
           sl.push_back(vm.cell(vm.b));
@@ -135,8 +139,21 @@ int main() {
           addresses.push_back(vm.b + 3);
           ks.push_back(vm.cell(vm.b + 3));
         }
-        vm.step();
+        if (pc == 17) {
+          const int top = vm.t;
+          check(vm.b == (products.empty() ? 9 : 5) && top == vm.b + 5, "乘法前 B、T");
+          const int product = vm.cell(top - 1) * vm.cell(top);
+          vm.step();
+          check(vm.p == 18 && vm.t == top - 1 && vm.cell(vm.t) == product, "乘法后 P、T 与栈顶");
+          products.push_back(vm.cell(vm.t));
+        } else {
+          vm.step();
+        }
+        check(vm.i == pc, "I 对应刚执行的 CODE 下标");
       }
+      check(products == vector<int>{2, 6}, "两次乘法的栈顶结果");
+      check(vm.inputs_read() == 1, "RED 成功一次");
+      check(vm.i == 35 && vm.p == -1 && vm.b == 0 && vm.t == -1, "停机寄存器");
       check(bases == vector<int>{5, 9, 13}, "活动记录基址");
       check(sl == vector<int>{0, 0, 0} && dl == vector<int>{0, 5, 9}, "SL 与 DL");
       check(ra == vector<int>{33, 15, 15}, "RA");
@@ -146,8 +163,12 @@ int main() {
       int end = vm.steps;
       while (vm.back()) {
       }
-      check(vm.p == 0 && vm.t == -1 && vm.b == 0 && vm.calls == 0 && vm.output.empty(), "完整回退");
+      check(vm.inputs_read() == 0, "回退恢复输入位置");
+      check(
+          vm.i == -1 && vm.p == 0 && vm.t == -1 && vm.b == 0 && vm.calls == 0 && vm.output.empty(),
+          "完整回退");
       vm.seek(end);
+      check(vm.inputs_read() == 1, "重放不重复计数");
       check(vm.output == vector<int>{6} && vm.frames.size() == 1, "输入回放、Display 恢复");
     }
     auto ref = program({{"INT", 0, 4},

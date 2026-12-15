@@ -3,7 +3,7 @@
   "owner": "全组",
   "milestone": "M2",
   "status": "active",
-  "compliance": ["C01", "C11", "C12", "C15", "C16", "C18", "C19"],
+  "compliance": ["C01", "C11", "C12", "C15", "C16", "C17", "C18", "C19"],
   "expect": "run",
   "args": [],
   "runs": [
