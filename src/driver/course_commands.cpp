@@ -58,7 +58,7 @@ std::vector<quiz::QuestionKind> topics(string_view list) {
 }
 
 struct Options {
-  string file, engine = "strict", method = "quad", answer, grade;
+  string file, engine{kDefaultParser}, method = "quad", answer, grade;
   std::optional<Profile> profile;
   std::optional<std::pair<std::uint32_t, std::uint32_t>> at;
   std::optional<string> input;
