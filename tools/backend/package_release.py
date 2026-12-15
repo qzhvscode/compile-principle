@@ -119,6 +119,9 @@ def verify_archive(path):
         if check.returncode or b"3/3 PASS" not in check.stdout.splitlines():
             raise ValueError(f"解压自检失败 {check.stdout!r}")
         print("解压自检 3/3 PASS")
+        if windows:
+            test = root / "tests/backend/windows_demo.py"
+            subprocess.run([sys.executable, str(test), temp], check=True, timeout=120)
 
 
 demo = build_demo()
@@ -142,13 +145,19 @@ def write_files(archive):
     archive.write(loop, "examples/licm_header.pl0")
     archive.write(ignored, "examples/ignored_result.ir")
     add_self_check(archive)
+    if windows:
+        script = Path(__file__).with_name("demo.cmd").read_text(encoding="utf-8")
+        archive.writestr("DEMO.cmd", script.replace("\n", "\r\n"))
     archive.writestr("演示.html", demo)
     archive.writestr(".vscode/launch.json", json.dumps(
         {"version": "0.2.0", "configurations": [launch]}, ensure_ascii=False, indent=2))
     archive.writestr("README.txt",
         "PL/0 课程设计 · D 后端（金正扬）\n\n"
         + ("本包交叉编译，Windows 实机运行待核对。演示数据由本机版生成。\n" if args.windows_exe else "")
-        + ("双击 self-check.cmd 用系统 PowerShell 自检。\n" if windows else "运行 ./self-check.command 自检。\n")
+        + ("请先全部解压。双击 DEMO.cmd，按 1，输入 3 回车，得到 6。按任意键返回菜单，按 0 退出。\n"
+           "按 2 看参数地址，3 对比静态链和 Display，4 对比优化，5 故意越界，6 离线回放。\n"
+           "如需检查环境，双击 self-check.cmd 用系统 PowerShell 自检。\n"
+           if windows else "运行 ./self-check.command 自检。\n")
         + "自检依次核对阶乘、循环优化和忽略函数返回值，成功显示 3/3 PASS。\n"
         "双击「演示.html」查看三种寻址方法与循环优化。可直接离线运行。\n"
         "要在终端复现，请进入同时含有 bin 和 examples 的目录。\n"

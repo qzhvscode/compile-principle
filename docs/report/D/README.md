@@ -36,6 +36,10 @@ Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数�
 
 在本机先构建 Release，然后执行 `python3 tools/backend/package_release.py build/release/bin/pl0 build/pl0.zip`。Windows 原生构建传入 `pl0.exe`。已有同版本的 Windows 交叉编译文件时可加 `--windows-exe 路径/pl0.exe`，这时演示数据由本机版生成，需在 Windows 再复测。
 
+Windows 课堂演示先完整解压，双击 `DEMO.cmd`。按 1 后键入 3 并回车，看到阶乘结果 6。按任意键返回，再按 2 看三个实际地址 8、12、16。3 对比静态链与 Display，4 对比循环优化，5 演示错误定位，6 打开离线回放，0 退出。前五项现场调用 `bin\pl0.exe`，不依赖 Python、Node 或 VS Code。
+
+Windows 原生打包时会从包外调用 `DEMO.cmd --test`，通过标准输入传 3，核对五组结果。有 Node 时再从包内 VSIX 提取适配器并运行调试协议测试。只用脚本不能覆盖 VS Code 窗口里的 F5 操作。
+
 进入解压后的目录。macOS / Linux 执行 `./self-check.command`，Windows 双击 `self-check.cmd`。依次检查 5 的阶乘为 120、优化后的循环输出 6、两次忽略函数返回值后原变量仍为 7。成功显示 `3/3 PASS`。这三项便于现场检查，完整回归见[测试与性能](13-test.md)。
 
 原生打包会额外解压到含中文和空格的临时目录，在该目录执行自检。交叉打包只校验压缩包完整性。现场可用下列输入复测，Windows 把 `./bin/pl0` 换成 `.\bin\pl0.exe`。
