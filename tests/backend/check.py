@@ -52,17 +52,41 @@ with tempfile.TemporaryDirectory() as d:
     # 与方案 §9.5 的 36 条手算 P-code 逐个地址核对。
     expected_code = """JMP 0 20;INT 0 4;LOD 0 3;LIT 0 1;OPR 0 13;JPC 0 9;LIT 0 1;STO 1 4;JMP 0 19;INT 0 3;LOD 0 3;LIT 0 1;OPR 0 3;INT 0 -4;CAL 1 1;LOD 1 4;LOD 0 3;OPR 0 4;STO 1 4;OPR 0 0;INT 0 5;RED 0 3;LOD 0 3;LIT 0 10;OPR 0 12;JPC 0 29;LIT 0 0;WRT 0 0;JMP 0 35;INT 0 3;LOD 0 3;INT 0 -4;CAL 0 1;LOD 0 4;WRT 0 0;OPR 0 0"""
     check(raw == [s.split() for s in expected_code.split(";")], raw)
+    # C17 用例要和 VM 单步测试执行同一份 CODE，不能只比较最终输出。
+    case = ROOT / "tests/cases/runtime/fact_recursive/prog.pl0"
+    source_code = invoke("build", case, "-O0").stdout
+    check([s.split()[:3] for s in source_code.splitlines() if not s.startswith(".")] == raw,
+          "递归阶乘源码与 36 条 P-code 不一致")
     for file in (ROOT / "examples/fact.pl0", fact, code):
         for n, ans in [(0,1),(1,1),(3,6),(5,120),(10,3628800),(11,0)]:
             output(file,[ans],str(n))
-    st = invoke("session",fact,"--input=3",data="state\n"+"step\n"*55+"back\nseek 55\n").stdout
+    st = invoke("session",case,"--input=3",data="state\n"+"step\n"*55+"back\nseek 55\n").stdout
     states = [json.loads(s) for s in st.splitlines()]
+    check(len(states) == 58 and states[0]["i"] == -1
+          and all(a["pc"] == b["i"] for a, b in zip(states, states[1:56])),
+          "C17 每步执行后 I 等于执行前 P")
     frames = [(s["b"],s["frames"][0]["sl"],s["frames"][0]["dl"],s["frames"][0]["ra"],
                s["frames"][0]["vars"][0]["address"]) for s in states if s["pc"] == 2]
     check(frames == [(5,0,0,33,8),(9,0,5,15,12),(13,0,9,15,16)],frames)
     check(states[-1]["halted"] and not states[-2]["halted"] and states[-1]["output"]==[6],states[-1])
     output(EX / "captures.ir",[3,6])
     output(EX / "references.ir",[20])
+    # 函数作为语句调用时，返回值不能覆盖主调帧的最后一个变量，返回后也不能漏退栈。
+    ignored = ROOT / "tests/backend/ignored_result.ir"
+    for level in ("-O0", "-O2"):
+        output(ignored, [7], "", level, "--max-stack=9")
+    q.write_text("proc p main\n1 1 ret - - -\nend\nproc main -\n"
+                 "2 2 call p 0 %x\n3 3 ret - - -\nend\n", encoding="utf-8")
+    check("no return value" in invoke("build", q, ok=False).stderr, "无返回值的过程不能取结果")
+    ir(q, "1 1 retval 8 - -\n2 2 ret - - -")
+    check("main cannot return" in invoke("build", q, ok=False).stderr, "主程序没有返回槽")
+    check(json.loads(invoke("run", case, "--json", data="3 99").stdout)["inputsRead"] == 1,
+          "未使用的输入不能计入读取数")
+    fail_input = ROOT / "tests/cases/runtime/err_read_exhausted/prog.pl0"
+    failed_run = invoke("run", fail_input, "--json", data="1", ok=False)
+    detail = json.loads(failed_run.stderr.splitlines()[-1])
+    check(not failed_run.stdout and detail["output"] == [7] and detail["inputsRead"] == 1
+          and "E5000" in detail["error"], "读取失败前的输出及已读个数")
     output(EX / "loop.pl0",[5050],"100")
     source_cases = [
         ("var n begin n := 2147483647; write(n+1,(-7)/3,7/(-3),(-7)/(-3)) end",[-2147483648,-2,-2,2]),

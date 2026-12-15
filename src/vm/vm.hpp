@@ -21,6 +21,7 @@ class VM {
  public:
   VM(const Program& program, std::istream& input, VMOptions options = {});
   bool halted() const { return p == -1; }
+  int inputs_read() const { return consumed; }  // 已成功读入的整数个数，回退时同步恢复
   // 调试方可取回本步实际访问的变量地址，其余指令写入 -1。
   void step(int* accessed_address = nullptr);
   bool back();
