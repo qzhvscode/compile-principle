@@ -222,7 +222,7 @@ keys 项为 `{question,answer,explanation}`。question 关联题目 id，answer 
 
 ## handcheck
 
-手算核对 JSON 为 `{"version":1,"profile":"basic","handcheck":{...}}`，`profile` 为实际档位。内置六类核对项：`quad`、`backpatch`（默认自顶向下；自底向上仅限 `advanced`）、`symtab`、`xref`、`frame` 与 `forms`，并预留 `first_follow` 插件扩展点。
+手算核对 JSON 为 `{"version":1,"profile":"basic","handcheck":{...}}`，`profile` 为实际档位。内置九类核对项：`quad`、`backpatch`（默认自顶向下；自底向上仅限 `advanced`）、`symtab`、`xref`、`frame`、`forms`，以及文法核对 `first_follow`、`select`、`ll1_table`。文法核对均为 `basic` 档位，不依赖编译产物中的四元式，证据视图固定为 `grammar`。
 
 | handcheck 顶层字段 | 类型及含义 |
 |---|---|
@@ -240,3 +240,9 @@ keys 项为 `{question,answer,explanation}`。question 关联题目 id，answer 
 | `evidence` | 与 `quiz` 相同的 `{view,keys,ranges,prov}` 数组 |
 
 宽容规则：允许通过 `--base` 或首条编号自动识别 `100` / `99+` 起始编号并同步换算跳转目标与回填下标；临时量允许改名但必须满足严格一一对应（双射），不得将两个不同程序临时量映射到同一学生临时量；四元式操作符按别名表等价（如 `j<`/`JLt`/`<`、`:=`/`Assign`、`j`/`Jmp`、`jz`/`jf`/`Jz`、`+`/`Add`、`-`/`Sub`（一元负号上下文对应 `Neg`）、`*`/`Mul`、`/`/`Div`）；标识符同时接受源码真实名称与对应 `sN`。四元式条数、顺序、操作数语义、换算后目标、回填顺序、偏移、层差与帧大小均须严格匹配。
+
+文法核对（`first_follow` / `select` / `ll1_table`）按行解析，忽略空行及 `#`、`//` 开头的注释行，兼容 CRLF 与 UTF-8 BOM；同一集合内重复元素去重且不判错，仅在 `explanation` 中提示“重复写了 x”。终结符可带或不带单引号，`IDENT` 接受 `id`/`ident`/`identifier`，`INTEGER` 接受 `num`/`number`/`integer`（均大小写不敏感），`EOF` 接受 `EOF`/`$`/`#`，`ε` 接受 `ε`/`eps`/`epsilon`/`@`/`''`；非终结符名区分大小写。`item` 形如 `FIRST(Block)`、`FOLLOW(Block)`、`SELECT(#12)`、`M[ElseOpt, else]`、`冲突数`，`expected` 为种别码升序且 `ε` 置末的规范集合；缺失项为 `missing`，未知非终结符、越界编号、未知终结符与填写空格子为 `extra`，无法解析的行为 `mismatch` 且 `item` 为 `第 N 行`、`explanation` 以 `格式错误：` 开头并附正确示例。三项说明如下：
+
+- `first_follow`：行格式 `FIRST(X) = {a, b, ε}` 或 `FOLLOW(X) = {a, $}`，花括号可省、逗号或空白分隔，也接受 `FIRST X: a b` 简写；规范答案为 35 个非终结符各一条 `FIRST` 与一条 `FOLLOW`（共 70 项），`FIRST` 在可空时含 `ε`，`FOLLOW` 含 `EOF` 且写 `ε` 判 `mismatch`；支持 `%only FIRST`、`%only FOLLOW` 或 `%only Block, Exp` 过滤范围。证据键为 `first:X` / `follow:X`。
+- `select`：行格式 `SELECT(#12) = {...}` 或 `SELECT(VarTail -> ',' VarItem VarTail) = {...}`；产生式编号从 1 起（即 `productions()` 下标 + 1，共 69 条），按右部匹配时忽略 `@动作` 并规范化 `ε` 与空白，须唯一匹配；规范答案为 69 条产生式的 `select(p)`，不含 `ε`，右部可空漏并 `FOLLOW(左部)` 时给出提示；支持 `%only #3, #12`。证据键为 `select:#k`。
+- `ll1_table`：行格式 `M[X, a] = #k` 或 `M[X, a] = X -> α`，冲突格写 `M[ElseOpt, else] = #k | #m`（顺序不限，允许尾随 `（冲突）` 或 `conflict` 注释）；规范答案为全部非空格子（`LL1Table::entry() >= 0`）并把冲突格补全为两条候选，末尾附加一项 `item` 为 `冲突数`（期望 `"1"`，用 `%conflicts 1` 作答）；支持 `%rows Statement, ElseOpt` 仅核对指定行。证据键为 `ll1:X,a`（冲突数为 `ll1:conflicts`）。
