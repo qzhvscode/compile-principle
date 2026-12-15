@@ -1,7 +1,12 @@
 """将零依赖调试适配器封装为标准 VSIX（只使用 Python 标准库）。"""
 import json
 from pathlib import Path
+import sys
 from zipfile import ZipFile, ZIP_DEFLATED
+
+# 保留重定向日志中的中文目录名。
+if not sys.stdout.isatty():
+    sys.stdout.reconfigure(encoding="utf-8")
 
 base = Path(__file__).resolve().parent
 pkg = json.loads((base / "package.json").read_text(encoding="utf-8"))
