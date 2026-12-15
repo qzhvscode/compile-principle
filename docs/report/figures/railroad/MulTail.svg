@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="324" height="156" viewBox="0 0 324 156">
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="159" viewBox="0 0 360 159">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,40 +15,40 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="324" height="156"/>
+  <rect class="bg" x="0" y="0" width="360" height="159"/>
   <g class="rule-panel" data-rule="MulTail">
     <text class="title" x="24" y="20">MulTail</text>
     <text class="subtitle" x="24" y="37">MulTail ::= { MulOp Factor }</text>
-    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
-    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <line class="track" x1="28" y1="103" x2="42" y2="103"/>
+    <circle class="endpoint" cx="24" cy="103" r="4"/>
     <g data-ebnf="optional">
-    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
-    <line class="track" x1="262" y1="100" x2="282" y2="100"/>
-    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 262 72 A 10 10 0 0 1 272 82 L 272 90 A 10 10 0 0 0 282 100"/>
-    <polygon class="arrow" points="158,69 164,72 158,75"/>
+    <line class="track" x1="42" y1="103" x2="62" y2="103"/>
+    <line class="track" x1="262" y1="103" x2="282" y2="103"/>
+    <path class="track bypass" d="M 42 103 A 10 10 0 0 0 52 93 L 52 85 A 10 10 0 0 1 62 75 L 262 75 A 10 10 0 0 1 272 85 L 272 93 A 10 10 0 0 0 282 103"/>
+    <polygon class="arrow" points="158,72 164,75 158,78"/>
     <g data-ebnf="loop">
-    <line class="track" x1="62" y1="100" x2="82" y2="100"/>
-    <line class="track" x1="242" y1="100" x2="262" y2="100"/>
-    <path class="track" d="M 242 100 A 10 10 0 0 1 252 110 L 252 118 A 10 10 0 0 1 242 128"/>
-    <path class="track" d="M 82 128 A 10 10 0 0 1 72 118 L 72 110 A 10 10 0 0 1 82 100"/>
-    <polygon class="arrow" points="249,110 252,116 255,110"/>
-    <polygon class="arrow" points="69,118 72,112 75,118"/>
-    <line class="track" x1="82" y1="128" x2="242" y2="128"/>
-    <polygon class="arrow" points="166,125 160,128 166,131"/>
+    <line class="track" x1="62" y1="103" x2="82" y2="103"/>
+    <line class="track" x1="242" y1="103" x2="262" y2="103"/>
+    <path class="track" d="M 242 103 A 10 10 0 0 1 252 113 L 252 121 A 10 10 0 0 1 242 131"/>
+    <path class="track" d="M 82 131 A 10 10 0 0 1 72 121 L 72 113 A 10 10 0 0 1 82 103"/>
+    <polygon class="arrow" points="249,113 252,119 255,113"/>
+    <polygon class="arrow" points="69,121 72,115 75,121"/>
+    <line class="track" x1="82" y1="131" x2="242" y2="131"/>
+    <polygon class="arrow" points="166,128 160,131 166,134"/>
     <g class="node-nonterm">
-      <rect class="nonterm" x="82" y="86" width="68" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="116" y="105">MulOp</text>
+      <rect class="nonterm" x="82" y="89" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="116" y="108">MulOp</text>
     </g>
-    <line class="track" x1="150" y1="100" x2="166" y2="100"/>
-    <polygon class="arrow" points="154,97 160,100 154,103"/>
+    <line class="track" x1="150" y1="103" x2="166" y2="103"/>
+    <polygon class="arrow" points="154,100 160,103 154,106"/>
     <g class="node-nonterm">
-      <rect class="nonterm" x="166" y="86" width="76" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="204" y="105">Factor</text>
+      <rect class="nonterm" x="166" y="89" width="76" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="204" y="108">Factor</text>
     </g>
     </g>
     </g>
-    <line class="track" x1="282" y1="100" x2="296" y2="100"/>
-    <circle class="endpoint" cx="300" cy="100" r="5"/>
-    <circle class="endpoint-end" cx="300" cy="100" r="2.2"/>
+    <line class="track" x1="282" y1="103" x2="296" y2="103"/>
+    <circle class="endpoint" cx="300" cy="103" r="5"/>
+    <circle class="endpoint-end" cx="300" cy="103" r="2.2"/>
   </g>
 </svg>
