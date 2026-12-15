@@ -57,6 +57,21 @@ bool ends_with_ascii_case(std::string_view text, std::string_view suffix) {
   return text.size() >= suffix.size() && iequals(text.substr(text.size() - suffix.size()), suffix);
 }
 
+std::optional<std::string> environment_value(const char* name) {
+#ifdef _MSC_VER
+  char* buffer = nullptr;
+  std::size_t length = 0;
+  if (_dupenv_s(&buffer, &length, name) != 0 || buffer == nullptr) return std::nullopt;
+  std::string value(buffer);
+  std::free(buffer);
+  return value;
+#else
+  const char* value = std::getenv(name);
+  if (value == nullptr) return std::nullopt;
+  return std::string(value);
+#endif
+}
+
 // 保留原始行号（从 1 起），按 \n 切分并去掉行尾 \r，兼容 CRLF。
 std::vector<std::string_view> lines_of(std::string_view answer) {
   if (answer.size() >= 3 && static_cast<unsigned char>(answer[0]) == 0xEF &&
@@ -1349,8 +1364,8 @@ bool load_course_grammar(grammar::Grammar& out, std::string& error) {
   // A2 合入后把此函数体改为 Grammar::load_text(embedded_pl0_grammar(), ...) 即可，其余代码不变。
   // 查找顺序：环境变量 PL0_GRAMMAR，否则从当前目录逐级向上最多 8 层找 grammar/pl0.grammar。
   std::string path;
-  if (const char* env = std::getenv("PL0_GRAMMAR"); env != nullptr && *env != '\0') {
-    path = env;
+  if (const auto env = environment_value("PL0_GRAMMAR"); env && !env->empty()) {
+    path = *env;
   } else {
     std::error_code ec;
     auto directory = std::filesystem::current_path(ec);

@@ -366,6 +366,21 @@ struct CwdGuard {
   }
 };
 
+std::optional<std::string> environment_value(const char* name) {
+#ifdef _MSC_VER
+  char* buffer = nullptr;
+  std::size_t length = 0;
+  if (_dupenv_s(&buffer, &length, name) != 0 || buffer == nullptr) return std::nullopt;
+  std::string value(buffer);
+  std::free(buffer);
+  return value;
+#else
+  const char* value = std::getenv(name);
+  if (value == nullptr) return std::nullopt;
+  return std::string(value);
+#endif
+}
+
 void set_env(const char* name, const std::string& value) {
 #ifdef _WIN32
   _putenv_s(name, value.c_str());
@@ -384,9 +399,7 @@ void unset_env(const char* name) {
 
 struct EnvGuard {
   std::optional<std::string> previous;
-  explicit EnvGuard(const char* name) {
-    if (const char* value = std::getenv(name); value != nullptr) previous = std::string(value);
-  }
+  explicit EnvGuard(const char* name) { previous = environment_value(name); }
   ~EnvGuard() {
     if (previous) {
       set_env("PL0_GRAMMAR", *previous);
