@@ -31,3 +31,9 @@ Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数�
 分发包内双击 **演示.html**，可切换阶乘输入，比较静态链、Display 和 λ 提升。前两种展示打包时 VM 的实际输出与静态链跳数，λ 提升由浏览器就地执行 Wasm。第二个例子展示 C 的循环优化在 D 的 VM 上的收益。输入 3 时三档都输出 6，`-O0/-O1/-O2` 的 VM 步数依次为 94、94、70。乘法移到循环前，四元式总数仍是 11。
 
 `evidence` 的覆盖率、模糊测试和性能文件以及 Word 报告记录 12 月 12 日个人版实测，报告中的短路径沿用当时的目录。当前仓库以本页路径、PR 的测试记录和 CI 检查为准。CI 通过的 Windows / Linux 构建在 Actions 运行页可以下载包含 CLI、样例、调试扩展与离线面板的压缩包。
+
+## 验收版运行包
+
+在本机先构建 Release，然后执行 `python3 tools/backend/package_release.py build/release/bin/pl0 build/pl0.zip`。Windows 原生构建传入 `pl0.exe`。已有同版本的 Windows 交叉编译文件时可加 `--windows-exe 路径/pl0.exe`，这时演示数据由本机版生成，需在 Windows 再复测。
+
+进入解压后的目录。macOS / Linux 执行 `./self-check.command`，Windows 双击 `self-check.cmd`。依次检查 5 的阶乘为 120、优化后的循环输出 6、两次忽略函数返回值后原变量仍为 7。成功显示 `3/3 PASS`。这三项便于现场检查，完整回归见[测试与性能](13-test.md)。
