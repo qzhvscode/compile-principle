@@ -28,7 +28,9 @@ static vector<int> run(const Program& pg, const string& data = "", VMOptions opt
 static Program expression(int x, int op, int y) {
   vector<Instruction> code = {{"INT", 0, 3}, {"LIT", 0, x}};
   if (op != 1 && op != 6) code.push_back({"LIT", 0, y});
-  code.insert(code.end(), {{"OPR", 0, op}, {"WRT"}, {"OPR"}});
+  code.push_back({"OPR", 0, op});
+  code.push_back({"WRT"});
+  code.push_back({"OPR"});
   return program(code);
 }
 static void bad(const Program& pg, const string& why, const string& input = "",

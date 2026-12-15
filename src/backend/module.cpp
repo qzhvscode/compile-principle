@@ -24,10 +24,10 @@ int int32(std::int64_t value) {
   return static_cast<int>(value);
 }
 string proc_key(SymId id) {
-  return "p" + std::to_string(id);
+  return string{"p"} + std::to_string(id);
 }
 string var_key(SymId id) {
-  return "v" + std::to_string(id);
+  return string{"v"} + std::to_string(id);
 }
 const char* quad_name(QOp op) {
   switch (op) {
