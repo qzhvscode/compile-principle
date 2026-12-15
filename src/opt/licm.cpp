@@ -20,11 +20,8 @@
 #include <utility>
 #include <vector>
 
-#include "cfg.hpp"
-#include "liveness.hpp"
-#include "loops.hpp"
+#include "loop_rewrite.hpp"
 #include "passes.hpp"
-#include "reaching.hpp"
 
 namespace pl0::opt {
 
@@ -32,50 +29,13 @@ namespace {
 
 constexpr int kMaxMotions = 64;
 
-struct Analysis {
-  FlowGraph g;
-  Dominators dom;
-  ReachingDefs rd;
-  Liveness lv;
-  std::vector<UseDef> ud;
-
-  Analysis(const Module& m, const Function& f)
-      : g(build_flow_graph(f)), dom(dominators(g)), rd(reaching_definitions(m, f, g)),
-        lv(live_variables(m, f, g)) {
-    ud.reserve(f.code.size());
-    for (const Quad& q : f.code) ud.push_back(use_def(m, f, q));
-  }
-};
-
-std::string block_name(std::size_t b) { return "B" + std::to_string(b); }
-
 class LoopMotion {
  public:
-  LoopMotion(const Module& m, const Function& f, const Analysis& a, const Loop& loop)
-      : m_(m), f_(f), a_(a), loop_(loop) {
-    for (std::size_t b : loop.blocks)
-      for (std::size_t i = a.g.blocks[b].begin; i < a.g.blocks[b].end; ++i) quads_.push_back(i);
-  }
+  LoopMotion(const Module& m, const Function& f, const LoopAnalysis& a, const Loop& loop)
+      : m_(m), f_(f), a_(a), loop_(loop), quads_(a.loop_quads(loop)) {}
 
-  /// 入口四元式下标。
-  std::size_t header_quad() const { return a_.g.blocks[loop_.header].begin; }
-
-  bool in_loop(std::size_t i) const {
-    const std::size_t b = a_.g.block_of[i];
-    return b != kNoBlock && loop_.contains[b];
-  }
-
-  /// 能不能在入口前放前置结点；不能时返回原因。
-  std::optional<std::string> cannot_place_preheader() const {
-    const std::size_t h = header_quad();
-    if (h == 0) return "循环入口是过程的第一条四元式，前面放不下前置结点";
-    for (std::size_t i : quads_)
-      if (f_.code[i].op == QOp::Ret) return "循环中有 ret，暂不处理";
-    const QOp prev = f_.code[h - 1].op;
-    if (in_loop(h - 1) && prev != QOp::Jmp && prev != QOp::Ret)
-      return "入口前一条在循环中且顺序流入入口，前置结点会被每轮循环执行，暂不处理";
-    return std::nullopt;
-  }
+  std::size_t header_quad() const { return a_.header_quad(loop_); }
+  bool in_loop(std::size_t i) const { return a_.in_loop(loop_, i); }
 
   /// 第 1 步：按课件 S23 标记不变运算，返回标记顺序。
   std::vector<std::size_t> find_invariants() {
@@ -135,10 +95,7 @@ class LoopMotion {
       }
     }
     // A 离开 L 后是否活跃：看每条出循环的边的目标结点入口
-    bool live_after = false;
-    for (std::size_t b : loop_.blocks)
-      for (std::size_t t : a_.g.blocks[b].succ)
-        if (!loop_.contains[t] && a_.lv.in[t].count(a)) live_after = true;
+    const bool live_after = a_.live_after(loop_, a);
     // 除数可能为 0
     bool may_trap = false;
     if (q.op == QOp::Div || q.op == QOp::Mod) {
@@ -218,59 +175,16 @@ class LoopMotion {
 
   const Module& m_;
   const Function& f_;
-  const Analysis& a_;
+  const LoopAnalysis& a_;
   const Loop& loop_;
-  std::vector<std::size_t> quads_;  ///< 循环中的四元式下标，按块升序
+  std::vector<std::size_t> quads_;  ///< 循环中的四元式下标，升序
   std::vector<bool> invariant_;
 };
-
-// 在入口 h 之前插入前置结点 pre，并删除 is_moved 标记的四元式。
-// 循环外跳到入口的跳转改跳前置结点；循环内的（回边）仍跳入口。Label 目标一并改成下标。
-void hoist(Function& f, std::size_t h, const std::vector<Quad>& pre,
-           const std::vector<bool>& is_moved, const std::vector<bool>& in_loop) {
-  const std::size_t n = f.code.size();
-  std::vector<std::optional<std::size_t>> target(n);
-  for (std::size_t i = 0; i < n; ++i) target[i] = jump_target(f, f.code[i]);
-
-  std::vector<Quad> code;
-  code.reserve(n + pre.size());
-  std::vector<std::size_t> where(n + 1, 0);
-  std::size_t preheader = 0;
-  for (std::size_t i = 0; i < n; ++i) {
-    if (i == h) {
-      preheader = code.size();
-      code.insert(code.end(), pre.begin(), pre.end());
-    }
-    if (is_moved[i]) continue;
-    where[i] = code.size();
-    code.push_back(f.code[i]);
-  }
-  where[n] = code.size();
-  for (std::size_t i = n; i-- > 0;)
-    if (is_moved[i]) where[i] = where[i + 1];
-
-  for (std::size_t i = 0; i < n; ++i) {
-    if (is_moved[i] || !target[i]) continue;
-    const std::size_t t = *target[i];
-    const std::size_t to = t == h && !in_loop[i] ? preheader : where[t];
-    code[where[i]].res = Operand::quad_index(static_cast<std::uint32_t>(to));
-  }
-  f.code = std::move(code);
-}
-
-// 本函数还没用过的最小临时量编号。
-std::int64_t first_free_temp(const Function& f) {
-  std::int64_t next = 0;
-  for (const Quad& q : f.code)
-    for (const Operand* x : {&q.a1, &q.a2, &q.res})
-      if (x->kind == Operand::Kind::Temp) next = std::max(next, x->value + 1);
-  return next;
-}
 
 // 找一个能外提的循环做一次外提。什么都提不了时把“未优化”备注放进 missed。
 bool motion_once(const Module& m, Function& f, std::vector<Remark>& applied,
                  std::vector<Remark>& missed) {
-  const Analysis a(m, f);
+  const LoopAnalysis a(m, f);
   const auto loops = natural_loops(a.g, a.dom);
   auto remark = [&](std::vector<Remark>& out, RemarkKind kind, std::size_t i, std::string text) {
     out.push_back(Remark{kind, "licm", f.proc, static_cast<std::uint32_t>(i), f.code[i].prov,
@@ -280,7 +194,7 @@ bool motion_once(const Module& m, Function& f, std::vector<Remark>& applied,
     LoopMotion lm(m, f, a, loop);
     const auto order = lm.find_invariants();
     if (order.empty()) continue;
-    if (const auto reason = lm.cannot_place_preheader()) {
+    if (const auto reason = preheader_obstacle(f, a, loop)) {
       remark(missed, RemarkKind::Missed, lm.header_quad(),
              "循环（入口 " + block_name(loop.header) + "）有不变运算，但" + *reason);
       continue;
@@ -315,7 +229,7 @@ bool motion_once(const Module& m, Function& f, std::vector<Remark>& applied,
     std::vector<bool> in_loop(f.code.size());
     for (std::size_t i = 0; i < f.code.size(); ++i) in_loop[i] = lm.in_loop(i);
     for (auto& [s, q] : rewrites) f.code[s] = q;
-    hoist(f, lm.header_quad(), pre, moved, in_loop);
+    rewrite_loop(f, lm.header_quad(), pre, in_loop, moved);
     return true;
   }
   return false;
