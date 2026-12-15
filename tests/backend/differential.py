@@ -128,9 +128,14 @@ def check_case(opts, folder, meta, work):
                 cmd = [native]
             targets[kind + "/" + mode] = cmd
 
+    # C− 的对照组执行导出的指令，工作台使用的 run 路径也要单独核对。
     def execute(level, mode, data):
-        cmd = ["exec", work / (level + ".pcode")] if cm else ["run", src, *args, level]
-        return vm_result(run(opts.pl0, *cmd, "--nonlocal=" + mode, "--json", data=data))
+        flags = ["--nonlocal=" + mode, "--json"]
+        got = vm_result(run(opts.pl0, "run", src, *args, level, *flags, data=data))
+        if cm:
+            exported = vm_result(run(opts.pl0, "exec", work / (level + ".pcode"), *flags, data=data))
+            require(got == exported, f"{level}/{mode} 直接运行 {got}，导出后执行 {exported}")
+        return got
 
     runs = meta.get("runs") or [{}]
     for row in runs:

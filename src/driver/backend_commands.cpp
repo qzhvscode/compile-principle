@@ -435,6 +435,76 @@ int compile_cminus(std::istream& in, const Options& o, bool dump, std::istream* 
   return finish_compiled(result, o, json_dump, views, rules, p);
 }
 
+// PL/0、C− 和已导出的 P-code 共用解释循环，保证轨迹和运行错误的输出一致。
+int run_vm(std::string_view command, const Program& p, const Options& o) {
+  const bool debug = command == "session" || command == "debug";
+  auto vm_options = o.vm;
+  vm_options.history = debug;
+  std::istringstream supplied(o.input);
+  VM vm(p, (o.haveInput || debug) ? static_cast<std::istream&>(supplied) : std::cin, vm_options);
+  if (debug) {
+    session(p, vm, command == "debug");
+    return 0;
+  }
+  bool profile = command == "profile", trace = (command == "trace" || o.trace);
+  std::map<int, int> perLine;
+  std::map<string, int> stacks;
+  while (!vm.halted()) {
+    if (profile) {
+      ++perLine[p.code[vm.p].line];
+      string path;
+      for (const auto& f : vm.frames) {
+        if (!path.empty()) path += '/';
+        auto info = procAt(p, f.entry);
+        path += info ? info->name : "frame";
+      }
+      ++stacks[path];
+    }
+    if (trace) {
+      const auto& s = p.code[vm.p];
+      std::cerr << "step=" << vm.steps << " PC=" << vm.p << " B=" << vm.b << " T=" << vm.t << " "
+                << s.name() << ' ' << s.l << ',' << s.a << " line=" << s.line << " quad=" << s.quad
+                << " I=" << vm.i << '\n';
+    }
+    auto count = vm.output.size();
+    try {
+      vm.step();
+    } catch (const std::runtime_error& e) {
+      if (!o.json) throw;
+      // 运行失败也要能检查出错前的输入输出顺序，诊断仍只写到 stderr。
+      std::cerr << "{\"error\":" << quote(e.what()) << ",\"output\":" << numbers(vm.output)
+                << ",\"inputsRead\":" << vm.inputs_read() << "}\n";
+      return 1;
+    }
+    if (!o.json && !profile && count != vm.output.size())
+      std::cout << vm.output.back() << std::endl;
+  }
+  if (o.json || profile) {
+    std::cout << "{\"output\":" << numbers(vm.output) << ",\"steps\":" << vm.steps
+              << ",\"calls\":" << vm.calls << ",\"linkHops\":" << vm.linkHops
+              << ",\"peakStack\":" << vm.peakStack << ",\"inputsRead\":" << vm.inputs_read();
+    if (profile) {
+      std::cout << ",\"lines\":{";
+      bool first = true;
+      for (auto [n, c] : perLine) {
+        if (!first) std::cout << ',';
+        first = false;
+        std::cout << quote(std::to_string(n)) << ':' << c;
+      }
+      std::cout << "},\"callPaths\":{";
+      first = true;
+      for (auto& [name, c] : stacks) {
+        if (!first) std::cout << ',';
+        first = false;
+        std::cout << quote(name) << ':' << c;
+      }
+      std::cout << '}';
+    }
+    std::cout << "}\n";
+  }
+  return 0;
+}
+
 int run(std::string_view command, const std::vector<string>& args) {
   auto o = options(args);
   if (o.file.empty()) {
@@ -508,63 +578,7 @@ int run(std::string_view command, const std::vector<string>& args) {
       write_output(o, contents.str());
       return 0;
     }
-    bool debug = command == "session" || command == "debug";
-    o.vm.history = debug;
-    std::istringstream supplied(o.input);
-    VM vm(p, (o.haveInput || debug) ? static_cast<std::istream&>(supplied) : std::cin, o.vm);
-    if (debug) {
-      session(p, vm, command == "debug");
-      return 0;
-    }
-    bool profile = command == "profile", trace = (command == "trace" || o.trace);
-    std::map<int, int> perLine;
-    std::map<string, int> stacks;
-    while (!vm.halted()) {
-      if (profile) {
-        ++perLine[p.code[vm.p].line];
-        string path;
-        for (const auto& f : vm.frames) {
-          if (!path.empty()) path += '/';
-          auto info = procAt(p, f.entry);
-          path += info ? info->name : "frame";
-        }
-        ++stacks[path];
-      }
-      if (trace) {
-        const auto& s = p.code[vm.p];
-        std::cerr << "step=" << vm.steps << " PC=" << vm.p << " B=" << vm.b << " T=" << vm.t << " "
-                  << s.name() << ' ' << s.l << ',' << s.a << " line=" << s.line << " quad=" << s.quad
-                  << '\n';
-      }
-      auto count = vm.output.size();
-      vm.step();
-      if (!o.json && !profile && count != vm.output.size())
-        std::cout << vm.output.back() << std::endl;
-    }
-    if (o.json || profile) {
-      std::cout << "{\"output\":" << numbers(vm.output) << ",\"steps\":" << vm.steps
-                << ",\"calls\":" << vm.calls << ",\"linkHops\":" << vm.linkHops
-                << ",\"peakStack\":" << vm.peakStack;
-      if (profile) {
-        std::cout << ",\"lines\":{";
-        bool first = true;
-        for (auto [n, c] : perLine) {
-          if (!first) std::cout << ',';
-          first = false;
-          std::cout << quote(std::to_string(n)) << ':' << c;
-        }
-        std::cout << "},\"callPaths\":{";
-        first = true;
-        for (auto& [name, c] : stacks) {
-          if (!first) std::cout << ',';
-          first = false;
-          std::cout << quote(name) << ':' << c;
-        }
-        std::cout << '}';
-      }
-      std::cout << "}\n";
-    }
-    return 0;
+    return run_vm(command, p, o);
   }
 
   if (o.delegated) {
@@ -637,71 +651,7 @@ int run(std::string_view command, const std::vector<string>& args) {
     write_output(o, contents.str());
     return 0;
   }
-  bool debug = command == "session" || command == "debug";
-  o.vm.history = debug;
-  std::istringstream supplied(o.input);
-  VM vm(p, (o.haveInput || debug) ? static_cast<std::istream&>(supplied) : std::cin, o.vm);
-  if (debug) {
-    session(p, vm, command == "debug");
-    return 0;
-  }
-  bool profile = command == "profile", trace = (command == "trace" || o.trace);
-  std::map<int, int> perLine;
-  std::map<string, int> stacks;
-  while (!vm.halted()) {
-    if (profile) {
-      ++perLine[p.code[vm.p].line];
-      string path;
-      for (const auto& f : vm.frames) {
-        if (!path.empty()) path += '/';
-        auto info = procAt(p, f.entry);
-        path += info ? info->name : "frame";
-      }
-      ++stacks[path];
-    }
-    if (trace) {
-      const auto& s = p.code[vm.p];
-      std::cerr << "step=" << vm.steps << " PC=" << vm.p << " B=" << vm.b << " T=" << vm.t << " "
-                << s.name() << ' ' << s.l << ',' << s.a << " line=" << s.line << " quad=" << s.quad
-                << " I=" << vm.i << '\n';
-    }
-    auto count = vm.output.size();
-    try {
-      vm.step();
-    } catch (const std::runtime_error& e) {
-      if (!o.json) throw;
-      // 运行失败也要能检查出错前的输入输出顺序，诊断仍只写到 stderr。
-      std::cerr << "{\"error\":" << quote(e.what()) << ",\"output\":" << numbers(vm.output)
-                << ",\"inputsRead\":" << vm.inputs_read() << "}\n";
-      return 1;
-    }
-    if (!o.json && !profile && count != vm.output.size())
-      std::cout << vm.output.back() << std::endl;
-  }
-  if (o.json || profile) {
-    std::cout << "{\"output\":" << numbers(vm.output) << ",\"steps\":" << vm.steps
-              << ",\"calls\":" << vm.calls << ",\"linkHops\":" << vm.linkHops
-              << ",\"peakStack\":" << vm.peakStack << ",\"inputsRead\":" << vm.inputs_read();
-    if (profile) {
-      std::cout << ",\"lines\":{";
-      bool first = true;
-      for (auto [n, c] : perLine) {
-        if (!first) std::cout << ',';
-        first = false;
-        std::cout << quote(std::to_string(n)) << ':' << c;
-      }
-      std::cout << "},\"callPaths\":{";
-      first = true;
-      for (auto& [name, c] : stacks) {
-        if (!first) std::cout << ',';
-        first = false;
-        std::cout << quote(name) << ':' << c;
-      }
-      std::cout << '}';
-    }
-    std::cout << "}\n";
-  }
-  return 0;
+  return run_vm(command, p, o);
 }
 }  // namespace
 int run_backend_command(std::string_view command, const std::vector<std::string>& args) {

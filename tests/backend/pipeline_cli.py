@@ -41,6 +41,19 @@ if attribute_case.is_file():
 
 with TemporaryDirectory() as temp:
     directory = Path(temp)
+    # 工作台直接执行 .cm。数组越界前已执行的输入、输出不能随错误一起丢失。
+    sample = directory / "partial.cm"
+    sample.write_text("void main(void) {\n  int a[2]; int i;\n  i = input();\n"
+                      "  output(7);\n  a[i] = 10;\n  output(a[i]);\n}\n", encoding="utf-8")
+    bad = invoke("run", sample, "--input=2", "--json", status=1)
+    error = json.loads(bad.stderr)
+    assert not bad.stdout and "E5000" in error["error"] and "line=5 " in error["error"]
+    assert error.get("output") == [7] and error.get("inputsRead") == 1, error
+    good = invoke("trace", sample, "--input=1", "--json")
+    result = json.loads(good.stdout)
+    assert result["output"] == [7, 10] and result["inputsRead"] == 1
+    assert b" I=-1" in good.stderr.splitlines()[0]
+
     src = directory / "自定义.pl0"
     source = b"program custom;\r\nvar total\r\nbegin total := 4; write(total*3) end"
     src.write_bytes(source)
