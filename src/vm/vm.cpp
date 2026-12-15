@@ -103,7 +103,8 @@ static int binary(int op, int x, int y) {
   }
 }
 
-void VM::step() {
+void VM::step(int* accessed_address) {
+  if (accessed_address) *accessed_address = -1;
   if (halted()) return;
   target(p);
   if (steps >= opt.maxSteps) fail("执行步数超限");
@@ -150,6 +151,7 @@ void VM::step() {
       top(newTop);
     } else if (s.f == Op::LOD || s.f == Op::LDA || s.f == Op::RED || s.f == Op::STO) {
       int addr = variable(s.l, s.a);
+      if (accessed_address) *accessed_address = addr;
       if (s.f == Op::LOD)
         push(cell(addr));
       else if (s.f == Op::LDA)
@@ -166,6 +168,7 @@ void VM::step() {
       need(count);
       int addr = stack[t - count + 1];
       if (addr < 0 || addr > t - count) fail("间接地址越界");
+      if (accessed_address) *accessed_address = addr;
       if (s.f == Op::LDI)
         put(d, t, stack[addr]);
       else {

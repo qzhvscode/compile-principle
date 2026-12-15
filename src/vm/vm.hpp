@@ -21,7 +21,8 @@ class VM {
  public:
   VM(const Program& program, std::istream& input, VMOptions options = {});
   bool halted() const { return p == -1; }
-  void step();
+  // 调试方可取回本步实际访问的变量地址，其余指令写入 -1。
+  void step(int* accessed_address = nullptr);
   bool back();
   void seek(int n);  // 跳到已记录的第 n 步
   int cell(int absolute) const;

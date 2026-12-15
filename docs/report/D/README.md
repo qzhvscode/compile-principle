@@ -25,6 +25,8 @@ Windows 在相同目录使用 `pl0.exe`。常规 `run` 从标准输入读整数�
 
 严格 PL/0 源码已接入小组的词法、语义和四元式管线。`run`、`build` 和源码调试从同一个 `Module` 生成 P-code。用 `dump --what=symtab,xref,quad,backpatch --json` 可以重现四份 M0 工作台基准。高级档用 `--what=bottom_up_equal` 查看两种翻译的对拍结果。完整命令见[命令行用法](../../../src/driver/README.md)。
 
-无档位的 `dump --what=quad` 输出 D 的文本四元式。B 的原型也可以导出带 PC 和源位置的 P-code，直接交给 `pl0 exec`。数组、引用和函数通过 `.ir` 演示，`-O1/-O2` 打开 D 的窥孔优化。[原型对拍步骤](../../../src/backend/README.md)
+无档位的纯文本 `dump --what=quad` 输出 D 的文本四元式。B 的原型也可以导出带 PC 和源位置的 P-code，直接交给 `pl0 exec`。数组、引用和函数通过 `.ir` 演示。`.ir` 入口的 `-O1/-O2` 打开 D 的窥孔优化。严格 `.pl0` 源码还会在生成指令前运行 C 的四元式优化器。[原型对拍步骤](../../../src/backend/README.md)
+
+分发包内双击 **演示.html**，可切换阶乘输入，比较静态链、Display 和 λ 提升。前两种展示打包时 VM 的实际输出与静态链跳数，λ 提升由浏览器就地执行 Wasm。第二个例子展示 C 的循环优化在 D 的 VM 上的收益。输入 3 时三档都输出 6，`-O0/-O1/-O2` 的 VM 步数依次为 94、94、70。乘法移到循环前，四元式总数仍是 11。
 
 `evidence` 的覆盖率、模糊测试和性能文件以及 Word 报告记录 12 月 12 日个人版实测，报告中的短路径沿用当时的目录。当前仓库以本页路径、PR 的测试记录和 CI 检查为准。CI 通过的 Windows / Linux 构建在 Actions 运行页可以下载包含 CLI、样例、调试扩展与离线面板的压缩包。

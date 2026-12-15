@@ -29,6 +29,23 @@ build/debug/bin/pl0 dump examples/fact.pl0 --profile=advanced --what=bottom_up_e
 
 默认 `basic` 可导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`postfix`、`triples`、`indirect_triples`、`pcode`。`advanced` 增加 `reductions`、`backpatch_bottom_up` 和对拍结果 `bottom_up_equal`。`events[].token` 是 `tokens` 数组下标，有来源的 P-code 用 `prov` 关联本次编译中的四元式。编译失败时命令返回 1，`--json` 把诊断写到标准错误，已请求的 `quad` 和 `pcode` 返回空数组。运行时统计使用单独的 `pl0 profile` 子命令。
 
-常规 `.pl0` 命令通过 `StrictParser` 将公共产生式转成解析事件，交给 `pipeline::compile_source`。入口可按 `ParserEngine` 接口换成 A 的分析器。`--parser=rd` 保留 D 的独立递归下降演示。无档位、无 `--json` 的 `dump --what=quad` 仍输出可重新输入的文本 `.ir`。`.ir` 和 `.pcode` 继续使用原来的后端入口。
+常规 `.pl0` 命令默认用 `StrictParser` 生成解析事件，交给 `pipeline::compile_source`。切换 A 的四种分析器可选 `--parser=rd-a|ll1-a|slr-a|opg-a`。表驱动引擎从工作目录读取 `grammar/pl0.grammar`。`--parser=rd` 用于 D 的独立递归下降演示。无档位的纯文本 `dump --what=quad` 可导出能重新输入的 `.ir`。
 
 合入中端的语法树导出后，`--what=parse_tree,ast` 会自动录制所需事件。高级档还支持 `--what=annotated_tree,attribute_graph`。[B 的语法树与属性视图](https://github.com/qzhvscode/compile-principle/pull/16)
+
+## 优化、讲解与手算
+
+```sh
+build/debug/bin/pl0 run tests/cases/opt/licm_header/prog.pl0 --input=3 -O2 --remarks
+build/debug/bin/pl0 dump tests/cases/opt/licm_header/prog.pl0 --what=quad,opt_quad -O2 --json
+build/debug/bin/pl0 explain examples/fact.pl0 --at 6:8 --input=3
+build/debug/bin/pl0 explain E2003
+build/debug/bin/pl0 quiz examples/fact.pl0 --seed 1 --count 3 --answers
+build/debug/bin/pl0 check examples/fact.pl0 --what=quad --answer tests/cases/m0/fact_recursive/expected-quads.md
+```
+
+严格源码的 `-O0` 直接生成 P-code。`-O1` 在四元式上做局部优化和死代码删除，`-O2` 还会化简分支并尝试循环不变运算外提。两档随后都走后端的窥孔优化。`quad` 和回填账本保留原始编号，`opt_quad` 使用优化后的编号。`--remarks` 将备注写到标准错误。配合 `--json`，每行一个完整 JSON 对象，优化统计含 `level`、`quads_before`、`quads_after`、`remarks`。另有源码诊断时单独占一行。程序结果写到标准输出。
+
+按位置讲解默认开启高级档。加 `--input` 后还会运行 VM，把与该处有关的实际步号、指令、帧基址和访问地址一同显示。长循环最多展示 2048 条匹配步，超过时显示实际匹配数。阶乘输入 3 时，在第 6 行第 8 列可以看到同一条 `LOD 0,3` 三次读到地址 8、12、16。
+
+自测默认只显示题面。判题用出题时相同的源码、种子、题数与题型，将 `--answers` 换为 `--grade 作答.json`。作答格式为 `{"题号":["B"]}`，题号取自题面。手算支持 `quad|backpatch|symtab|xref|frame|forms`。用 `--what=backpatch --bottom-up` 自动开启高级档。`--answer -` 和 `--grade -` 从标准输入读取，判错时返回 1 并给出差异。

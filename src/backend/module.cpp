@@ -5,6 +5,7 @@
 #include <sstream>
 #include <stdexcept>
 
+#include "../explain/prov_registry.hpp"
 #include "backend.hpp"
 
 namespace pl0::backend {
@@ -57,7 +58,7 @@ const char* quad_name(QOp op) {
 }  // namespace
 
 Program compile_module(const Module& module, const ModuleLayout& layout, bool optimize,
-                       std::istream* rules) {
+                       std::istream* rules, explain::ProvRegistry* registry) {
   if (module.functions.empty() || module.functions.front().proc != 0 ||
       module.functions.front().level != 0)
     invalid("首个函数应是主程序");
@@ -192,6 +193,11 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
       const auto& origin = origins.at(static_cast<size_t>(ins.quad));
       ins.prov = origin.prov;
       ins.line = origin.line;
+      if (registry && origin.prov != kNoProv) {
+        const auto range = registry->source_of(origin.prov);
+        if (!ins.line && range) ins.line = int32(range->begin.line);
+        ins.prov = registry->add(Stage::PCode, range, std::span(&origin.prov, 1));
+      }
     } else
       ins.line = 0;
   }
