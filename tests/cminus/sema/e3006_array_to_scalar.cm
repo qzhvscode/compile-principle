@@ -1,0 +1,7 @@
+void show(int x) {
+  output(x);
+}
+void main(void) {
+  int a[4];
+  show(a);
+}

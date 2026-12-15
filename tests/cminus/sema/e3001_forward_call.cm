@@ -1,0 +1,6 @@
+void main(void) {
+  output(helper());
+}
+int helper(void) {
+  return 1;
+}

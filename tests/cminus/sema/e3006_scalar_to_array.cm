@@ -1,0 +1,8 @@
+void fill(int a[]) {
+  a[0] = 1;
+}
+void main(void) {
+  int x;
+  x = 0;
+  fill(x);
+}
