@@ -1,7 +1,7 @@
 # 第 6 章 语义分析与属性文法
 
 - **负责人**：钱梓恒（B）
-- **对应合规条目**：`C06`（符号表设计与实现）、`C07`（静态语义检查与诊断）、`C08`（说明—引用对照表）、`C11`（声明与作用域处理）、`C12`（属性文法与依赖图）、`C13`（表达式与控制流语义属性计算）
+- **对应合规条目**：`C06`（说明与引用的联系）、`C07`（高效符号表）、`C08`（出错处理）、`C11`（非局部变量访问）、`C12`（参数匹配与传递）、`C13`（语法制导翻译）
 
 本章说明 PL/0 Lens 中端语义分析模块的设计与实现，涵盖分层符号表、说明—引用对照表（`xref`）、静态语义检查矩阵（`S01`–`S12` 与 `E3001`–`E3012`）、属性文法形式化定义，以及基于贯穿例 `examples/fact.pl0` 的带注释分析树、属性依赖图与运行时对齐校验机制。核心源码位于 `src/sema/`、`src/explain/attribute_graph.{hpp,cpp}` 与 `src/pipeline/pipeline.cpp`。
 
@@ -77,7 +77,7 @@ PL/0 支持过程嵌套定义与词法静态作用域，内层过程可以访问
 | `S04` | `E3004` | 错误 | PL/0、C− | **已实现** | `call` 或函数调用目标不是过程/函数（如变量、常量、数组） | `tests/cases/errors/e3004_not_callable`；`tests/cminus/sema/e3004_*.cm` |
 | `S05` | `E3005` | 错误 | PL/0、C− | **已实现** | 过程名或 `void` 函数调用结果用于值表达式/条件表达式 | `tests/cases/errors/e3005_not_a_value`；`tests/cminus/sema/e3005_*.cm` |
 | `S06` | `E3006` | 错误 | PL/0、C− | **已实现** | 实参数量不匹配，或 C− 中标量/数组传递方式不匹配 | `tests/cases/errors/e3006_argument_mismatch`；`tests/cminus/sema/e3006_*.cm` |
-| `S07` | `E3007` | 警告 | PL/0、C− | **已实现** | 编译期已知除数（含常量折叠/直接字面量 `0`）为零；不改变运行语义，仍保留 `Div` 交运行时报 `E5000` | `tests/cases/errors/e3007_div_zero`；`tests/cminus/sema/e3007_*.cm` |
+| `S07` | `E3007` | 警告 | PL/0、C− | **已实现** | 编译期已知除数为零：PL/0 仅检查除数是否为直接字面量 `0`（不折叠如 `4 / (1 - 1)`，留待运行时报 `E5000`）；C− 支持常量折叠判零；两者均不改变运行语义，仍保留 `Div` 交运行时报 `E5000` | `tests/cases/errors/e3007_div_zero`；`tests/cminus/sema/e3007_*.cm` |
 | `S08` | `E3008` | 警告 | PL/0 | **已实现** | 作用域结束时符号无引用、变量只写不读或过程从未被外部调用 | `tests/cases/errors/e3008_unused` |
 | `S09` | 未登记 | 警告 | PL/0 | **尚未实现** | 变量可能未赋值即使用（依赖 C 侧 CFG 与到达定值数据流分析） | 缺（跨阶段接口约定见 `docs/error-codes.md`） |
 | `S10`（PL/0 扩展） | 未登记 | 错误 | PL/0 `--ext=array` | **尚未实现** | PL/0 数组扩展的常量下标越界与维数检查（PL/0 侧暂无 `--ext=array` 语法） | 缺（C− 侧同类检查已通过 `E3010` 独立实现） |
@@ -188,6 +188,7 @@ pl0 build tests/cases/errors/e3007_div_zero/prog.pl0
 pl0 build --lang=cminus tests/cminus/sema/e3010_const_oob.cm
 pl0 build --lang=cminus tests/cminus/sema/e3012_no_main.cm
 
-# 5. 使用手算核对工具校验符号表与说明—引用对照表
+# 5. 使用手算核对工具核对阶乘贯穿例标准答案（实测 21/21 通过），并查看 symtab/xref 等核对帮助
+pl0 check examples/fact.pl0 --what=quad --answer tests/cases/m0/fact_recursive/expected-quads.md
 pl0 help check
 ```

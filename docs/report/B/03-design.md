@@ -46,16 +46,16 @@ PL/0 Lens 以 **`include/pl0/*.hpp` 公共契约**为骨干，自上而下分为
 
 ## 3.3 核心模块边界与接口契约
 
-四个小组通过 [docs/contracts.md](../../contracts.md) 与 `include/pl0/*.hpp` 零循环依赖对接，各层边界清晰：
+四位成员通过 [docs/contracts.md](../../contracts.md) 与 `include/pl0/*.hpp` 零循环依赖对接，各层边界清晰：
 
 | 层次与目录 | 负责人 | 核心公共接口 / 数据类型 | 职责与依赖边界 |
 |---|---|---|---|
 | 公共契约 `include/pl0/` | 全组 | `SourceRange`、`Token`、`DiagSink`、`EventSink`、`ParserEngine`、`Symbol`、`Module`/`Quad`、`ProvId`、`Instr` | 仅声明纯数据结构与抽象接口，编号由 `test_contracts.cpp` 锁定 |
 | 前端 `src/lex`、`src/grammar`、`src/parse`、`src/fuzz`、`src/format`、`src/lsp`、`src/incremental` | A（后由 B 接手推进） | `Lexer`、`DfaLexer`、`Grammar`、`RecursiveDescentParser`/`LL1Parser`/`SLRParser`/`OPGParser`、`build_railroad_collection` | 实现 `TokenStream` 与 `ParserEngine`，向 `EventSink` 发规范事件、向 `DiagSink` 报 `E1xxx`/`E2xxx` 诊断 |
 | 中端与教学 `src/sema`、`src/ir`、`src/explain`、`src/pipeline`、`src/quiz` | B | `SymbolTable`、`QuadBuilder`、`Translator`、`BottomUpTranslator`、`ProvRegistry`、`ExplainIndex`、`compile_source`、`compile_cminus` | 消费事件流产出未优化 `Module`、多形式 IR、分析树/AST/属性图、讲解报告、自测题与手算核对结果；不反向依赖优化器或 VM |
-| 第二语言 `src/cminus/` | A 前端 + B 语义/翻译 | `cminus::Lexer`/`Parser`、`cminus::Translator` | 独立词法/语法发 `CmNontermId`/`CmActionId`（1001 起）事件，B 侧直接产出共享扩展 `Module` |
-| 优化与验证 `src/opt/`、`oracle/` | C | `opt::run_passes(Module, OptLevel)`、`oracle/pl0ref` | 输入输出同构为 `Module`；含扩展四元式的函数保守跳过；`oracle/pl0ref` 独立解释源码执行三方差分 |
-| 后端与驱动 `src/backend`、`src/vm`、`src/wasm`、`src/llvm`、`src/driver`、`dap/` | D | `backend::compile_module(Module, ..., ProvRegistry*)`、`vm::run`、`wasm::emit`、`llvm::emit` | 消费 `Module` 生成 P-code/Wasm/LLVM IR 并运行/调试；驱动层负责 CLI 路由与多目标切换 |
+| 第二语言 `src/cminus/` | A 前端 + B 语义/翻译 | `cminus::CMinusLexer`、`cminus::CMinusParser`、`cminus::CMinusTranslator` | 独立词法/语法发 `CmNontermId`/`CmActionId`（1001 起）事件，B 侧直接产出共享扩展 `Module` |
+| 优化与验证 `src/opt/`、`oracle/` | C | `opt::optimize(Module&, int level, std::vector<Remark>* = nullptr)`、`oracle/pl0ref` | 在原地修改同构 `Module`（见 `include/pl0/opt.hpp`）；含扩展四元式的函数保守跳过；`oracle/pl0ref` 独立解释源码执行三方差分 |
+| 后端与驱动 `src/backend`、`src/vm`、`src/wasm`、`src/llvm`、`src/driver`、`dap/` | D | `backend::compile_module(Module, ..., ProvRegistry*)`、`pl0::backend::VM`（经 `step()` 等方法驱动）、`backend::emit_target`（`src/backend/targets.hpp`，内部调用 `backend::target::emit_wasm` 与 `emit_llvm`） | 消费 `Module` 生成 P-code/Wasm/LLVM IR 并运行/调试；驱动层负责 CLI 路由与多目标切换 |
 
 ## 3.4 全局溯源 DAG（`ProvRegistry`）架构设计
 
@@ -66,7 +66,7 @@ PL/0 Lens 以 **`include/pl0/*.hpp` 公共契约**为骨干，自上而下分为
 3. **广度优先源码回溯**：`source_of(id)` 优先返回节点自身携带的 `SourceRange`，否则按父节点顺序执行 BFS 找到最近的源码区间；后端 `compile_module` 接收可选 `ProvRegistry*` 以四元式 `prov` 为父登记 `PCode` 节点，运行历史再以 `PCode` 为父关联 `Run` 节点；
 4. **索引化按位置查询（`ExplainIndex`）**：`src/explain/query.cpp` 将词法、语法路径、AST 路径、符号绑定、直接/语句级关联四元式、回填序号及下游 `PCode`/`Run` 明细（直接传入的同阶段同编号明细优先于注册表自动占位）统一组装为 `ExplainReport`，同时供 `pl0 explain --at` 与 `pl0 lsp` 悬停复用。
 
-在 `examples/fact.pl0` 第 6 行第 5 列（`if` 关键字）实跑 `pl0 explain examples/fact.pl0 --at 6:5 --input=3` 的真实输出节选如下（完整四元式与回填联动细节见第 7 章）：
+在 `examples/fact.pl0` 第 6 行第 5 列（`if` 关键字）实跑 `pl0 explain examples/fact.pl0 --at 6:5 --input=3` 的原样逐字输出如下（可见递归 3 层活动记录基址 `B=5/9/13`、参数 `k` 位于 `addr=8/12/16`；完整四元式与回填联动细节见第 7 章）：
 
 ```text
 位置与单词
@@ -80,17 +80,78 @@ Block 5:3-8:6
 Body 5:3-8:6
 Statement 6:5-7:48
 AST 路径
-48 -> 47 -> 31 -> 30 -> 29 -> 28
-四元式与回填（共 9 条，节选前 4 条）
+48
+47
+31
+30
+29
+28
+符号与引用
+四元式与回填
 s4 #1 (JLe, s5, 1, 3) statement 回填 0 2
 s4 #2 (Jmp, -, -, 5) statement 回填 1 4
 s4 #3 (Assign, 1, -, s3) statement
 s4 #4 (Jmp, -, -, 10) statement 回填 3 5
-P-code 与运行（节选：可见递归 3 层活动记录基址 B=5/9/13、参数 k 地址 8/12/16）
+s4 #5 (Sub, s5, 1, t0) statement
+s4 #6 (Param, t0, -, -) statement
+s4 #7 (Call, s4, 1, -) statement
+s4 #8 (Mul, s3, s5, t1) statement
+s4 #9 (Assign, t1, -, s3) statement
+P-code 与运行
 pcode 158 PC=2 LOD 0,3 行 6
+pcode 159 PC=3 LIT 0,1 行 6
+pcode 160 PC=4 OPR 0,13 行 6
+pcode 161 PC=5 JPC 0,9 行 6
+pcode 162 PC=6 LIT 0,1 行 6
+pcode 163 PC=7 STO 1,4 行 6
+pcode 164 PC=8 JMP 0,19 行 7
+pcode 165 PC=9 INT 0,3 行 7
+pcode 166 PC=10 LOD 0,3 行 7
+pcode 167 PC=11 LIT 0,1 行 7
+pcode 168 PC=12 OPR 0,3 行 7
+pcode 169 PC=13 INT 0,-4 行 7
+pcode 170 PC=14 CAL 1,1 行 7
+pcode 171 PC=15 LOD 1,4 行 7
+pcode 172 PC=16 LOD 0,3 行 7
+pcode 173 PC=17 OPR 0,4 行 7
+pcode 174 PC=18 STO 1,4 行 7
 run 191 step=13 PC=2 LOD 0,3 B=5 addr=8 行 6
+run 192 step=14 PC=3 LIT 0,1 B=5 行 6
+run 193 step=15 PC=4 OPR 0,13 B=5 行 6
+run 194 step=16 PC=5 JPC 0,9 B=5 行 6
+run 195 step=17 PC=9 INT 0,3 B=5 行 7
+run 196 step=18 PC=10 LOD 0,3 B=5 addr=8 行 7
+run 197 step=19 PC=11 LIT 0,1 B=5 行 7
+run 198 step=20 PC=12 OPR 0,3 B=5 行 7
+run 199 step=21 PC=13 INT 0,-4 B=5 行 7
+run 200 step=22 PC=14 CAL 1,1 B=5 行 7
 run 201 step=24 PC=2 LOD 0,3 B=9 addr=12 行 6
+run 202 step=25 PC=3 LIT 0,1 B=9 行 6
+run 203 step=26 PC=4 OPR 0,13 B=9 行 6
+run 204 step=27 PC=5 JPC 0,9 B=9 行 6
+run 205 step=28 PC=9 INT 0,3 B=9 行 7
+run 206 step=29 PC=10 LOD 0,3 B=9 addr=12 行 7
+run 207 step=30 PC=11 LIT 0,1 B=9 行 7
+run 208 step=31 PC=12 OPR 0,3 B=9 行 7
+run 209 step=32 PC=13 INT 0,-4 B=9 行 7
+run 210 step=33 PC=14 CAL 1,1 B=9 行 7
 run 211 step=35 PC=2 LOD 0,3 B=13 addr=16 行 6
+run 212 step=36 PC=3 LIT 0,1 B=13 行 6
+run 213 step=37 PC=4 OPR 0,13 B=13 行 6
+run 214 step=38 PC=5 JPC 0,9 B=13 行 6
+run 215 step=39 PC=6 LIT 0,1 B=13 行 6
+run 216 step=40 PC=7 STO 1,4 B=13 addr=4 行 6
+run 217 step=41 PC=8 JMP 0,19 B=13 行 7
+run 218 step=43 PC=15 LOD 1,4 B=9 addr=4 行 7
+run 219 step=44 PC=16 LOD 0,3 B=9 addr=12 行 7
+run 220 step=45 PC=17 OPR 0,4 B=9 行 7
+run 221 step=46 PC=18 STO 1,4 B=9 addr=4 行 7
+run 222 step=48 PC=15 LOD 1,4 B=5 addr=4 行 7
+run 223 step=49 PC=16 LOD 0,3 B=5 addr=8 行 7
+run 224 step=50 PC=17 OPR 0,4 B=5 行 7
+run 225 step=51 PC=18 STO 1,4 B=5 addr=4 行 7
+诊断
+说明
 ```
 
 ## 3.5 双档位控制与 PL/0 / C− 合龙架构
@@ -99,7 +160,7 @@ run 211 step=35 PC=2 LOD 0,3 B=13 addr=16 行 6
 
 - **`Profile::Basic`**：仅挂载自顶向下 `ir::Translator`，按需串联 `EventRecorder` 与 `EventValidator`；
 - **`Profile::Advanced`**：额外实例化 `ir::BottomUpTranslator` 与 `explain::AttributeGraph`，经 `TeeEventSink` 把同一份事件流并行送入两条翻译路径；解析结束后自动调用 `record_ir_comparison` 做逐条四元式语义对拍（记录 `bottom_up_equal`）并调用 `validate_attribute_alignment` 校验属性节点归属合法性；
-- **多前端共享后端**：`compile_cminus`（`src/pipeline/cminus.cpp`）使用独立 C− 词法/语法与 `cminus::Translator`，最终返回同样的 `CompileResult`（含 `Module` 与 `ProvRegistry`），使 D 侧 `compile_module`、栈式 VM、Wasm 与 LLVM 后端无需关心源语言即可直接生成目标代码并执行。
+- **多前端共享后端**：`compile_cminus`（`src/pipeline/cminus.cpp`）使用独立 C− 词法/语法（`cminus::CMinusLexer`、`cminus::CMinusParser`）与 `cminus::CMinusTranslator`，最终返回同样的 `CompileResult`（含 `Module` 与 `ProvRegistry`），使 D 侧 `compile_module`、栈式 VM、Wasm 与 LLVM 后端无需关心源语言即可直接生成目标代码并执行。
 
 ## 可复现命令
 

@@ -52,7 +52,7 @@
 
 ## 1.3 四人分工与真实贡献统计
 
-下表统计基于主干 `514f0a1` 的真实 Git 历史（共 **141 条提交**、**44 个已合并 PR**），区分成员原定职责与实际接手推进情况：
+下表统计基于主干基线提交 `514f0a1` 的真实 Git 历史（共 **141 条提交**）与 **截至 PR #50（不含尚未合并的契约 PR #48）的 44 个已合并 PR**，区分成员原定职责与实际接手推进情况：
 
 | 角色 | 成员（Git 作者 / GitHub 账号） | 负责模块与核心产出 | 主干提交数 | 已合并 PR 归属 |
 |---|---|---|---:|---|
@@ -62,7 +62,7 @@
 | C | 刘通良（`刘通良` / `fox-114514`） | 基本块与 DAG 局部优化、活跃变量与清理、必经结点/自然循环/代码外提、强度削弱与 32 位回绕不溢出归纳变量删除、Python 参考解释器与三方差分、81 个端到端用例、优化收益表脚本、第 8/9 章初稿与 C 工作日志 | 25 | 10 个 PR（`#4, #19, #21, #23, #24, #29, #31, #41, #45, #50`） |
 | D | 金正扬（`金正扬` 15 + `YYY0702` 2） | P-code 代码生成与扩展指令、假想栈式机 VM（静态链/Display/可逆调试）、WebAssembly（λ 提升）与 LLVM IR 多目标后端、DAP 调试适配器与离线面板、主 CLI 接入、55 个后端运行时用例、修复 `StatementTail` 栈溢出（#39）、第 10/11/13 章初稿 | 17 | 5 个 PR（`#5, #17, #27, #39, #42`） |
 
-> 复现 Git 统计命令：`git rev-list --count main` 与 `git shortlog -sn main`；PR 归属见 `gh pr list --state merged --limit 80`。四位成员的详细日志分别见 [A.md](../../worklog/A.md)、[B.md](../../worklog/B.md)、[C.md](../../worklog/C.md)、[D.md](../../worklog/D.md)，无计时依据的工时统一标为「未记录」，不估填。
+> 复现 Git 统计命令（锁定基线提交 `514f0a1`）：`git rev-list --count 514f0a1` 与 `git shortlog -sn 514f0a1`；PR 归属（截至 PR #50，不含尚未合并的契约 PR #48）见 `gh pr list --state merged --limit 80`。四位成员的详细日志分别见 [A.md](../../worklog/A.md)、[B.md](../../worklog/B.md)、[C.md](../../worklog/C.md)、[D.md](../../worklog/D.md)，无计时依据的工时统一标为「未记录」，不估填。
 
 ## 1.4 诚实边界与未实现项声明
 
@@ -74,17 +74,19 @@
 | 未实现静态检查 | `S09`（可能未赋值使用）、`S10`（PL/0 数组扩展）、`S11`（PL/0 函数返回检查）、`S12`（不可达语句） | 仅在 [../../error-codes.md](../../error-codes.md) 登记设计草案，尚未编码实现（注：C− 复用 `E3010`/`E3011` 检查自身数组与函数返回） |
 | 未实现前沿优化与验证 | `src/ssa`（SSA / SCCP / GVN）、`src/egraph`（等价饱和）、Z3 翻译确认 | `pl0 doctor` 标为 `[未开始]`，仓库中无对应实现 |
 | 未实现在线界面 | `web/` 在线 WebAssembly 工作台 | `pl0 doctor` 标为 `[未开始]`（D 侧另提供离线演示面板 `dap/panel/index.html`） |
-| 工程记录缺口 | `docs/meetings/` 真实会议纪要 | 仓库无 `docs/meetings/` 目录，协作记录以 GitHub Issue/PR 评审与 `docs/worklog/` 为准 |
+| 工程记录缺口 | `docs/meetings/` 真实会议纪要 | `docs/meetings/` 目录存在（内含说明纪要格式的 `README.md`），但目录下尚无真实会议纪要；协作记录以 GitHub Issue/PR 评审与 `docs/worklog/` 为准 |
 | 性能与优化边界 | 增量分析、C− 优化、`-O2` 加速幅度 | 增量分析当前总耗时未低于全量（见 [../A/09-incremental.md](../A/09-incremental.md)）；C 侧优化器对含扩展四元式的函数（含全部 C− 函数）整体保守跳过；`-O2` 在 144 程序/275 组输入上总执行步数变化为 **−0.4%**（`1268527 → 1264008`），不主张整体显著提速 |
 | 外部环境未实测项 | LLVM 产物本机实跑、VS Code 扩展图形界面启动 | Windows 环境下未配置 Clang ≥ 17 实跑 `.ll`（由 D 侧在 macOS 环境复测）；`vscode/` 扩展仅完成 `tools/lsp_smoke.py` 真实 stdio 协议冒烟与 JSON 校验，未在 VS Code 桌面图形界面中实机启动验证 |
+
+> 注：`pl0 doctor` 读取的 `src/core/modules.cpp` 当前仍将顶层 `lsp` 与 `vscode` 标为「未开始」（两者实际已在 PR #38 落地；该文件属四人共审路径，留待后续独立代码 PR 更正）。
 
 ## 1.5 AI 辅助开发与人工审核说明
 
 本小组在开发、测试与文档整理过程中合理使用了 AI 编程助手（如代码起草、单测构造、回归脚本核对、文档排版与交叉审查），并严格遵守以下人工把关边界：
 
-1. **架构与契约由人工拍板**：公共头文件 `include/pl0/*.hpp`、事件流语义、错误编号、模块边界及取舍决策均由成员经 Issue/PR 讨论定稿；
-2. **所有产出经机器实测与多人复核**：每条合并提交均通过 GitHub Actions 全部 5 项 CI（Linux GCC、Linux Clang + ASan、Linux Flex + Bison、Windows MSVC、Windows MinGW g++），核心算法（符号表层差、回填账本、四引擎对拍、DAG/循环优化、VM 执行）均配备手算标准样例与差分测试；
-3. **如实记录**：B 侧与钱梓恒接手 A 侧的每条 PR 在 [../../worklog/A.md](../../worklog/A.md) 与 [../../worklog/B.md](../../worklog/B.md) 中均如实标注了 AI 辅助环节，不虚报工时。
+1. **架构与契约由人工拍板**：公共头文件 `include/pl0/*.hpp`、事件流语义、错误编号、模块边界及核心契约与重大接口经 Issue/PR 同步与确认（如契约同步 Issue #46 与 PR #48 仍在等待成员确认）；
+2. **所有产出经机器实测与审阅把关**：各 PR 在合并前均通过当时启用的全部 GitHub Actions CI（早期为 4 项矩阵，自 PR #44 起新增独立 Linux · Flex + Bison 任务扩展为 5 项；私有库月度额度短暂耗尽期间个案在转公开库后已补跑主干 4 平台全量 CI 核验）。截至 PR #50 共 44 个已合并 PR 中，GitHub 上有正式 Review 记录的 13 个均为 `qzhvscode` 审阅队友 PR，且开发过程中辅以 AI 独立审查；核心算法（符号表层差、回填账本、四引擎对拍、DAG/循环优化、VM 执行）均配备手算标准样例与差分测试；
+3. **如实记录**：各主要研发与文档 PR 均在 [../../worklog/A.md](../../worklog/A.md) 与 [../../worklog/B.md](../../worklog/B.md) 中如实标注 AI 辅助环节，不虚报工时。
 
 ## 可复现命令
 
@@ -92,6 +94,6 @@
 pl0 help
 pl0 doctor
 python3 tests/run_cases.py --pl0 <pl0> --coverage
-git rev-list --count main
-git shortlog -sn main
+git rev-list --count 514f0a1
+git shortlog -sn 514f0a1
 ```
