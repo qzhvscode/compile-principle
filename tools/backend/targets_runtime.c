@@ -7,6 +7,17 @@
 #include <ctype.h>
 
 extern int32_t pc;
+static int count;
+
+#ifdef PL0_TEST_STATS
+/* 仅供四方差分使用，正常构建不输出统计。 */
+static void report_inputs(void) {
+    fprintf(stderr, "{\"inputsRead\":%d}\n", count);
+}
+__attribute__((constructor)) static void init_stats(void) {
+    atexit(report_inputs);
+}
+#endif
 
 void rt_fail(int32_t code, int32_t line) {
     const char *messages[] = {
@@ -17,8 +28,7 @@ void rt_fail(int32_t code, int32_t line) {
     exit(1);
 }
 int32_t rt_read(int32_t line) {
-    static int count;
-    if (++count > 100000) rt_fail(5, line);
+    if (count >= 100000) rt_fail(5, line);
     int c;
     char token[128];
     size_t n = 0;
@@ -35,6 +45,7 @@ int32_t rt_read(int32_t line) {
     errno = 0;
     intmax_t x = strtoimax(token, &end, 10);
     if (!n || end != token + n || errno || x < INT32_MIN || x > INT32_MAX) rt_fail(5, line);
+    ++count;
     return (int32_t)x;
 }
 void rt_write(int32_t n) {

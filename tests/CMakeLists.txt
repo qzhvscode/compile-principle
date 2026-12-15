@@ -64,6 +64,10 @@ if(Python3_Interpreter_FOUND)
   if(PL0_NODE_EXECUTABLE)
     add_test(NAME backend.dap COMMAND Python3::Interpreter
              "${CMAKE_CURRENT_SOURCE_DIR}/backend/debug_protocol.py" $<TARGET_FILE:pl0>)
+    # 同时检查正常输出、出错前的输出、成功读入数和错误位置。LLVM 可用 --llvm 单独复测。
+    add_test(NAME backend.differential COMMAND Python3::Interpreter
+             "${CMAKE_CURRENT_SOURCE_DIR}/backend/differential.py" $<TARGET_FILE:pl0>)
+    set_tests_properties(backend.differential PROPERTIES TIMEOUT 600 ENVIRONMENT "PYTHONUTF8=1")
     # LLVM 导出的 opaque pointers 需要较新的 Clang，用脚本在对应工具链复测。
     if(UNIX)
       find_program(PL0_CLANG_EXECUTABLE clang)
