@@ -138,7 +138,8 @@ C− 复用 `Event` 与 `EventKind`。`CmNontermId` 和 `CmActionId` 各从 1001
   - 合成主程序函数（`proc 0`，`level 0`，合成符号 `SymId = 0`）持有全部全局变量与全局数组（`scope = 0, level = 0`），四元式固定为 `Enter`、`Call main 0`、`Ret`；
   - 每个 C− 函数声明在第 0 层（`int` 函数为 `SymKind::Func`，`void` 函数为 `SymKind::Proc`，`scope = 0, level = 0`），函数体为第 1 层（`level = 1`）；
   - 函数形参（`SymKind::Param` / `SymKind::RefParam`）自偏移 3 起依次分配，函数内所有局部变量与局部数组（含嵌套复合语句块内声明）均分配在当前函数帧内并紧接形参递增（块作用域仅约束名字查找，不复用帧槽）；全局与局部数组均携带 `ArrayInfo{dimensions=[{0, N-1}], element_size=1}`；
-  - 全局作用域预置内置函数 `int input(void)` 与 `void output(int x)`（不占 `Module.symbols` 的 `Proc`/`Func` 项）：`input()` 直接翻译为 `(Read, -, -, %t)`（经核实 `compile_module`/`backend` 直接为临时量目标分配槽位并发射 `RED`），`output(e)` 翻译为 `(Write, e, -, -)`。
+  - 全局作用域预置内置函数 `int input(void)` 与 `void output(int x)`（不占 `Module.symbols` 的 `Proc`/`Func` 项）：`input()` 直接翻译为 `(Read, -, -, %t)`（经核实 `compile_module`/`backend` 直接为临时量目标分配槽位并发射 `RED`），`output(e)` 翻译为 `(Write, e, -, -)`；
+  - 命令行入口默认将 `.cm` 扩展名识别为 C−，也可通过 `--lang=pl0|cminus` 显式指定源语言；端到端用例 `meta.json` 支持可选字段 `"lang": "pl0" | "cminus"`（默认 `"pl0"`）。
 - Pass 输入输出均为 `Module`。若重排或删除四元式，必须重映射全部跳转下标并保持入口与出口语义。保持可观察副作用及陷阱顺序，尤其是 `Call`、`Read`、`Write` 与可能除零的 `Div`/`Mod`。对 `Call` 保守地视所有非局部变量失效。当函数包含任意扩展操作（24–29）或带结果 `Call` 时，优化器对该函数保守跳过优化并记录 `RemarkKind::Missed`，不改变既有 PL/0 的 `-O1/-O2` 行为。三元式/间接三元式/逆波兰式多形态导出当前仅支持 PL/0 基础四元式，遇到扩展操作或带结果 `Call` 时明确报错；`quad_json` 支持导出全部操作。具体 pass 签名与 remark 格式由 C 带到契约会。
 - 三个共享手写样例见 [算术](../tests/cases/m0/arithmetic/expected-quads.md)、[分支循环](../tests/cases/m0/branch_loop/expected-quads.md)、[嵌套调用](../tests/cases/m0/nested_call/expected-quads.md)。
 
