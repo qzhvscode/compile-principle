@@ -360,10 +360,11 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
   };
 
   std::optional<grammar::SyntaxExpectation> first_problem;
+  std::optional<SourceRange> announced;
   auto replay_partial = [&] {
     PrefixStream recovery(prefix, stream, scanned_);
     analyze_predictive(recovery, sink, diags, grammar_, impl_->predictive, nullptr,
-                       first_problem ? &*first_problem : nullptr);
+                       first_problem ? &*first_problem : nullptr, announced);
   };
 
   std::vector<int> states{0};
@@ -468,6 +469,10 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
       return;
     }
     const auto actual = token;
+    // 取后续单词可能立即产生新的词法诊断。先发布当前语法诊断，
+    // 之后在规范事件重放时只补它的 Error 事件。
+    diags.report(grammar::syntax_diagnostic(*first_problem, actual));
+    announced = actual.range;
     const auto discarded = symbols.size() >= depth
         ? symbols[depth - 1].node.token
         : actual;
@@ -500,7 +505,7 @@ void SLRParser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
 
   // 树完整才重放。
   if (have_root) {
-    grammar::SyntaxErrors errors(sink, diags);
+    grammar::SyntaxErrors errors(sink, diags, announced);
     EventReplayer replayer(sink, errors);
     replayer.replay(root);
   }

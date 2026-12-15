@@ -92,11 +92,7 @@ SyntaxExpectation expect_rule(const Grammar& grammar, N rule) {
   return expected;
 }
 
-void SyntaxErrors::report(const SyntaxExpectation& expected, const Token& actual) {
-  const SourceRange range = actual.range;
-  if (last_ && last_->file == range.file && last_->begin.offset == range.begin.offset) return;
-  last_ = range;
-
+Diag syntax_diagnostic(const SyntaxExpectation& expected, const Token& actual) {
   auto terminals = expected.terminals.list();
   // 错误状态的候选集合可能包含被当前上下文排除的超前词。
   // 不将该词显示为期待项，也不能借此将原集合误判成单终结符期待。
@@ -107,9 +103,21 @@ void SyntaxErrors::report(const SyntaxExpectation& expected, const Token& actual
   std::erase(terminals, actual.kind);
   Diag diag;
   diag.code = code;
-  diag.range = range;
+  diag.range = actual.range;
   diag.message = "期待 " + display(code, terminals) + "，读到 " + std::string(terminal_name(actual.kind));
-  diags_.report(std::move(diag));
+  return diag;
+}
+
+void SyntaxErrors::report(const SyntaxExpectation& expected, const Token& actual) {
+  const auto& range = actual.range;
+  const auto at_same_site = [&](const std::optional<SourceRange>& site) {
+    return site && site->file == range.file && site->begin.offset == range.begin.offset;
+  };
+  if (at_same_site(last_)) return;
+  last_ = range;
+  auto diag = syntax_diagnostic(expected, actual);
+  const auto code = diag.code;
+  if (!at_same_site(announced_)) diags_.report(std::move(diag));
   events_.on_event({EventKind::Error, code, nullptr, range});
 }
 

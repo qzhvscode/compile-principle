@@ -125,11 +125,12 @@ void LL1Parser::parse(TokenStream& stream, EventSink& sink, DiagSink& diags) {
 
 void analyze_predictive(TokenStream& stream, EventSink& sink, DiagSink& diags,
                         const grammar::Grammar& grammar, const grammar::LL1Table& table,
-                        std::vector<Token>* scanned, const grammar::SyntaxExpectation* first) {
+                        std::vector<Token>* scanned, const grammar::SyntaxExpectation* first,
+                        std::optional<SourceRange> announced) {
   using N = NontermId;
   using SymbolKind = grammar::Symbol::Kind;
   const auto rule = [](const Frame& frame) { return static_cast<N>(frame.nonterm); };
-  grammar::SyntaxErrors errors(sink, diags);
+  grammar::SyntaxErrors errors(sink, diags, announced);
   std::optional<Token> lookahead;
   auto look = [&]() -> const Token& {
     if (!lookahead) {
