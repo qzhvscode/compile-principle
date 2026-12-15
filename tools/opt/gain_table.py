@@ -101,6 +101,19 @@ def measure_program(pl0: Pl0, prog: Program) -> None:
 
 
 def measure_run(pl0: Pl0, run: Run) -> None:
+    try:
+        measure_run_levels(pl0, run)
+    except subprocess.TimeoutExpired as e:
+        run.problems.append(f"超时（{e.timeout:.0f} 秒）：{' '.join(map(str, e.cmd[1:2]))}")
+        for d in (run.steps, run.muldiv, run.peak):
+            for level in LEVELS:
+                d.setdefault(level, 0)
+        for d in (run.program.applied, run.program.missed):
+            for level in LEVELS:
+                d.setdefault(level, {})
+
+
+def measure_run_levels(pl0: Pl0, run: Run) -> None:
     prog = run.program
     for level in LEVELS:
         p = pl0("run", str(prog.source), *prog.args, level, "--json", "--remarks", stdin=run.input)
@@ -396,7 +409,7 @@ def main() -> int:
     ap.add_argument("--pl0", required=True, help="pl0 可执行文件")
     ap.add_argument("-k", dest="keyword", help="只跑路径包含该子串的用例")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "docs" / "report" / "C" / "evidence")
-    ap.add_argument("--timeout", type=float, default=60.0)
+    ap.add_argument("--timeout", type=float, default=600.0, help="每条 pl0 命令的时限（秒），trace 长程序较慢")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     opts = ap.parse_args()
 
