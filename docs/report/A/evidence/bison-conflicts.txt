@@ -1,8 +1,29 @@
 Bison grammar: tools/flexbison/pl0.y
-Expected conflicts: 1 shift/reduce
-  state after "if Condition then Statement .": ElseOpt -> ε (reduce) vs ELSE (shift)
-Rule: /* rule 33 */ ElseOpt: KW_ELSE Statement ;
-Rule: /* rule 34 */ ElseOpt: /* ε */ ;
-Resolution: Bison default shift; else binds to nearest then (dangling else).
-Declaration: %expect 1
-Generated executable target: pl0_flexbison (Linux CI job flexbison only; PL0_FLEX_BISON=OFF by default)
+Bison version: bison (GNU Bison) 3.8.2
+Command (run from repo root under WSL Ubuntu with LANG=C.UTF-8 LC_ALL=C.UTF-8):
+  bison -v -Wcounterexamples --report-file=/tmp/pl0.output -o /tmp/pl0.tab.c tools/flexbison/pl0.y
+Exit status: 0
+Report file summary: State 89 conflicts: 1 shift/reduce
+
+==================== 一、Bison 终端真实输出（原样） ====================
+tools/flexbison/pl0.y: warning: shift/reduce conflict on token KW_ELSE [-Wcounterexamples]
+  Example: KW_IF Condition KW_THEN KW_IF Condition KW_THEN Statement • KW_ELSE Statement
+  Shift derivation
+    Statement
+    ↳ 27: KW_IF Condition KW_THEN Statement                                                         ElseOpt
+                                  ↳ 27: KW_IF Condition KW_THEN Statement ElseOpt                   ↳ 27: ε
+                                                                          ↳ 33: • KW_ELSE Statement
+  Reduce derivation
+    Statement
+    ↳ 27: KW_IF Condition KW_THEN Statement                                         ElseOpt
+                                  ↳ 27: KW_IF Condition KW_THEN Statement ElseOpt   ↳ 33: KW_ELSE Statement
+                                                                          ↳ 34: ε •
+
+==================== 二、人工说明（与工具输出分开） ====================
+1. 上述唯一冲突是悬空 else（dangling else）：在 `if Condition then Statement .` 处遇到 `KW_ELSE` 时，Bison 在移进 `KW_ELSE`（rule 33 `ElseOpt: KW_ELSE Statement`）与按空产生式归约 `ElseOpt -> ε`（rule 34）之间冲突。
+2. Bison 默认选择移进，使 `else` 绑定到最近的 `then`，与手写递归下降解析器（`src/parse/recursive_descent.cpp`）的消解一致；`tools/flexbison/pl0.y` 中的 `%expect 1` 声明该预期冲突，因此 Bison 3.8.2 以状态 0 结束并仅给出上述 warning。
+3. 独立复核确仅 1 处冲突：在仓库外临时复制 `pl0.y` 并将 `%expect 1` 改为 `%expect 0` 后运行 Bison 3.8.2，得到：
+     /tmp/bison-check/pl0-expect0.y: error: shift/reduce conflicts: 1 found, 0 expected
+     /tmp/bison-check/pl0-expect0.y: note: rerun with option '-Wcounterexamples' to generate conflict counterexamples
+   说明除该悬空 else 外没有其它移进/归约冲突。
+4. Generated executable target: pl0_flexbison (Linux CI job flexbison only; PL0_FLEX_BISON=OFF by default)
