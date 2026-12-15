@@ -130,6 +130,7 @@ bool compact(Function& f) {
 bool run_branch(Module& m, std::vector<Remark>& remarks) {
   bool changed = false;
   for (Function& f : m.functions) {
+    if (has_extended_quads(f)) continue;
     Notes note("branch", f, remarks);
     for (std::size_t i = 0; i < f.code.size(); ++i) {
       Quad& q = f.code[i];
@@ -163,7 +164,7 @@ bool run_branch(Module& m, std::vector<Remark>& remarks) {
 bool run_dce(Module& m, std::vector<Remark>& remarks) {
   bool changed = false;
   for (Function& f : m.functions) {
-    if (f.code.empty()) continue;
+    if (f.code.empty() || has_extended_quads(f)) continue;
     Notes note("dce", f, remarks);
     if (remove_unreachable(f, note)) changed = true;
     if (remove_dead_assignments(m, f, note)) changed = true;

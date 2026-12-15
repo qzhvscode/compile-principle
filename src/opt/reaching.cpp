@@ -25,9 +25,15 @@ void kill(DefFacts& facts, Var v) {
 void transfer(const Module& m, const Function& f, std::size_t i, const std::set<Var>& vars,
               DefFacts& facts) {
   const Quad& q = f.code[i];
-  if (q.op == QOp::Call) {
+  if (q.op == QOp::Call || q.op == QOp::StoreInd) {
     for (const Var& v : vars)
       if (!v.temp) facts.insert({v, i});
+    if (q.op == QOp::Call) {
+      if (const auto def = as_var(m, q.res)) {
+        kill(facts, *def);
+        facts.insert({*def, i});
+      }
+    }
     return;
   }
   const UseDef ud = use_def(m, f, q);
@@ -40,7 +46,9 @@ void transfer(const Module& m, const Function& f, std::size_t i, const std::set<
 
 bool may_define(const Module& m, const Function& f, std::size_t i, Var v) {
   const Quad& q = f.code[i];
-  if (q.op == QOp::Call) return !v.temp;
+  if (q.op == QOp::Call || q.op == QOp::StoreInd) {
+    if (!v.temp) return true;
+  }
   const UseDef ud = use_def(m, f, q);
   return ud.def && *ud.def == v;
 }

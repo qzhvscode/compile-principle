@@ -32,6 +32,31 @@ bool is_binary(QOp op) noexcept {
 
 bool is_arith(QOp op) noexcept { return is_binary(op) || op == QOp::Neg || op == QOp::Odd; }
 
+bool is_extended_op(QOp op) noexcept {
+  switch (op) {
+    case QOp::RetVal:
+    case QOp::LoadIdx:
+    case QOp::StoreIdx:
+    case QOp::AddrOf:
+    case QOp::LoadInd:
+    case QOp::StoreInd: return true;
+    default: return false;
+  }
+}
+
+bool is_extended_quad(const Quad& q) noexcept {
+  return is_extended_op(q.op) || (q.op == QOp::Call && q.res.kind != Operand::Kind::None);
+}
+
+std::optional<std::uint32_t> first_extended_quad(const Function& f) noexcept {
+  for (std::size_t i = 0; i < f.code.size(); ++i) {
+    if (is_extended_quad(f.code[i])) return static_cast<std::uint32_t>(i);
+  }
+  return std::nullopt;
+}
+
+bool has_extended_quads(const Function& f) noexcept { return first_extended_quad(f).has_value(); }
+
 std::string_view qop_name(QOp op) noexcept {
   switch (op) {
     case QOp::Add: return "+";
@@ -58,6 +83,12 @@ std::string_view qop_name(QOp op) noexcept {
     case QOp::Read: return "read";
     case QOp::Write: return "write";
     case QOp::Nop: return "nop";
+    case QOp::RetVal: return "retval";
+    case QOp::LoadIdx: return "loadidx";
+    case QOp::StoreIdx: return "storeidx";
+    case QOp::AddrOf: return "addr";
+    case QOp::LoadInd: return "loadind";
+    case QOp::StoreInd: return "storeind";
   }
   return "?";
 }
@@ -66,7 +97,8 @@ std::optional<Var> as_var(const Module& m, const Operand& x) {
   if (x.kind == Operand::Kind::Temp) return Var{true, x.value};
   if (x.kind == Operand::Kind::Sym) {
     const Symbol* s = symbol_of(m, x.value);
-    if (s && (s->kind == SymKind::Var || s->kind == SymKind::Param)) return Var{false, x.value};
+    if (s && (s->kind == SymKind::Var || s->kind == SymKind::Param || s->kind == SymKind::RefParam))
+      return Var{false, x.value};
   }
   return std::nullopt;
 }

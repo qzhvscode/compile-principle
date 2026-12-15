@@ -6,6 +6,7 @@
 
 #include "passes.hpp"
 #include "pl0/opt.hpp"
+#include "quad_util.hpp"
 
 namespace pl0::opt {
 
@@ -54,6 +55,12 @@ Stats optimize(Module& module, int level, std::vector<Remark>* remarks) {
   std::vector<Remark> ignored;
   std::vector<Remark>& out = remarks ? *remarks : ignored;
   const std::size_t first_remark = out.size();
+  for (const Function& f : module.functions) {
+    if (const auto idx = first_extended_quad(f)) {
+      out.push_back(Remark{RemarkKind::Missed, "opt", f.proc, *idx, f.code[*idx].prov,
+                           "含扩展数组/指针/返回值操作，暂保守跳过优化"});
+    }
+  }
   const int rounds = level >= 2 ? kMaxRounds : 1;
   for (int r = 0; r < rounds; ++r) {
     bool changed = false;

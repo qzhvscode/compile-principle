@@ -52,8 +52,33 @@ const char* quad_name(QOp op) {
     case QOp::Ret: return "ret";
     case QOp::Read: return "read";
     case QOp::Write: return "write";
+    case QOp::RetVal: return "retval";
+    case QOp::LoadIdx: return "loadidx";
+    case QOp::StoreIdx: return "storeidx";
+    case QOp::AddrOf: return "addr";
+    case QOp::LoadInd: return "loadind";
+    case QOp::StoreInd: return "storeind";
     default: invalid("该操作没有对应指令");
   }
+}
+bool addressable_kind(SymKind kind) {
+  return kind == SymKind::Var || kind == SymKind::Param || kind == SymKind::RefParam ||
+         kind == SymKind::Array;
+}
+bool writable_scalar_kind(SymKind kind) {
+  return kind == SymKind::Var || kind == SymKind::Param || kind == SymKind::RefParam;
+}
+int slot_width(const Symbol& s) {
+  if (s.kind != SymKind::Array) return 1;
+  if (s.array.dimensions.size() != 1) invalid("仅支持一维数组：" + s.name);
+  const auto& dim = s.array.dimensions.front();
+  if (dim.lower != 0 || dim.upper < dim.lower)
+    invalid("数组维度必须为 0 起非空一维范围：" + s.name);
+  if (s.array.element_size != 0 && s.array.element_size != 1)
+    invalid("数组元素大小仅支持 1 个栈单元：" + s.name);
+  const std::int64_t count = static_cast<std::int64_t>(dim.upper) - dim.lower + 1;
+  if (count < 1 || count > 1000000) invalid("数组长度超出帧限额：" + s.name);
+  return static_cast<int>(count);
 }
 }  // namespace
 
@@ -89,12 +114,9 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
   };
   std::map<SymId, std::map<int, const Symbol*>> frames;
   for (const auto& s : module.symbols) {
-    if (s.kind != SymKind::Var && s.kind != SymKind::Param && s.kind != SymKind::RefParam &&
-        s.kind != SymKind::Array)
-      continue;
-    if (s.kind == SymKind::Array || s.kind == SymKind::RefParam)
-      invalid("共享四元式尚未定义数组/间接寻址操作；扩展样例请用 .ir 接口");
-    if (s.offset < kFirstLocal || s.offset >= 1000000 ||
+    if (!addressable_kind(s.kind)) continue;
+    const int width = slot_width(s);
+    if (s.offset < kFirstLocal || s.offset >= 1000000 || width > 1000000 - s.offset ||
         !frames[owner(s)].emplace(s.offset, &s).second)
       invalid("帧偏移无效或重复：" + s.name);
     names[var_key(s.id)] = s.name;
@@ -117,16 +139,26 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
     const auto& slots = frames[f.proc];
     int offset = kFirstLocal;
     for (const auto& [at, s] : slots) {
-      if (at > offset) text << "local _pad" << offset << ' ' << at - offset << '\n';
-      bool param = s->kind == SymKind::Param;
+      if (at < offset) invalid("帧偏移重叠：" + s->name);
+      // 数组形参复用 SymKind::RefParam，后端按 1 槽指针参数（param）接收基址。
+      const bool param = s->kind == SymKind::Param || s->kind == SymKind::RefParam;
       if (param) {
         if (!f.proc) invalid("主程序不能有形参");
+        if (at != offset) invalid("形参必须连续位于帧起始位置：" + s->name);
         const auto& params = symbol(f.proc).params;
         const auto i = static_cast<size_t>(at - kFirstLocal);
         if (i >= params.size() || params[i] != s->id) invalid("形参偏移与顺序不符");
+      } else if (at > offset) {
+        text << "local _pad" << offset << ' ' << at - offset << '\n';
       }
-      text << (param ? "param " : "local ") << var_key(s->id) << '\n';
-      offset = at + 1;
+      const int width = slot_width(*s);
+      if (param)
+        text << "param " << var_key(s->id) << '\n';
+      else if (s->kind == SymKind::Array)
+        text << "local " << var_key(s->id) << ' ' << width << '\n';
+      else
+        text << "local " << var_key(s->id) << '\n';
+      offset = at + width;
     }
     if (minimum_size > offset)
       text << "local _pad" << offset << ' ' << minimum_size - offset << '\n';
@@ -175,12 +207,45 @@ Program compile_module(const Module& module, const ModuleLayout& layout, bool op
       }
       invalid("未知操作数");
     };
+    auto require_writable_target = [&](const Operand& target, const char* context) {
+      if (target.kind == Kind::Temp) return;
+      if (target.kind == Kind::Sym && writable_scalar_kind(symbol(target.value).kind)) return;
+      invalid(string(context) + "结果目标必须是临时量或可写标量符号");
+    };
     for (const auto& q : f.code) {
       const int id = static_cast<int>(origins.size());
       auto source = layout.sources.find(q.prov);
       const int line = source == layout.sources.end() ? 0 : int32(source->second.begin.line);
       origins.push_back({q.prov, line});
       if (marker(q.op)) continue;
+      if (q.op == QOp::RetVal) {
+        if (!f.proc) invalid("主程序不能使用 RetVal");
+        if (q.a1.kind == Kind::None || q.a2.kind != Kind::None || q.res.kind != Kind::None)
+          invalid("RetVal 操作数格式错误");
+      } else if (q.op == QOp::LoadIdx) {
+        if (q.a1.kind != Kind::Sym || symbol(q.a1.value).kind != SymKind::Array)
+          invalid("LoadIdx 的首个操作数必须是 Array 符号");
+        if (q.a2.kind == Kind::None) invalid("LoadIdx 缺少下标操作数");
+        require_writable_target(q.res, "LoadIdx ");
+      } else if (q.op == QOp::StoreIdx) {
+        if (q.a1.kind != Kind::Sym || symbol(q.a1.value).kind != SymKind::Array)
+          invalid("StoreIdx 的首个操作数必须是 Array 符号");
+        if (q.a2.kind == Kind::None || q.res.kind == Kind::None)
+          invalid("StoreIdx 缺少下标或写入值操作数");
+      } else if (q.op == QOp::AddrOf) {
+        if (q.a1.kind != Kind::Sym || !addressable_kind(symbol(q.a1.value).kind))
+          invalid("AddrOf 的操作数必须是可寻址符号");
+        if (q.a2.kind != Kind::None) invalid("AddrOf 不接受第二操作数");
+        require_writable_target(q.res, "AddrOf ");
+      } else if (q.op == QOp::LoadInd) {
+        if (q.a1.kind == Kind::None || q.a2.kind != Kind::None) invalid("LoadInd 操作数格式错误");
+        require_writable_target(q.res, "LoadInd ");
+      } else if (q.op == QOp::StoreInd) {
+        if (q.a1.kind == Kind::None || q.a2.kind == Kind::None || q.res.kind != Kind::None)
+          invalid("StoreInd 操作数格式错误");
+      } else if (q.op == QOp::Call && q.res.kind != Kind::None) {
+        require_writable_target(q.res, "带返回值 Call ");
+      }
       text << id << ' ' << std::max(1, line) << ' ' << quad_name(q.op) << ' ' << operand(q.a1)
            << ' ' << (q.op == QOp::Jz ? "0" : operand(q.a2)) << ' ' << operand(q.res) << '\n';
     }

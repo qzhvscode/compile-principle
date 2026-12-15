@@ -162,9 +162,12 @@ void collect_symbol(ExplainReport& report, const ExplainInputs& in, const Token&
 }
 
 std::string_view quad_name(QOp op) {
-  constexpr std::array names{"Add", "Sub", "Mul", "Div", "Mod", "Neg", "Odd", "Assign", "Jmp",
-                             "JEq", "JNe", "JLt", "JLe", "JGt", "JGe", "Jz", "Label", "Param",
-                             "Call", "Ret", "Enter", "Read", "Write", "Nop"};
+  constexpr std::array names{"Add",      "Sub",      "Mul",      "Div",      "Mod",
+                             "Neg",      "Odd",      "Assign",   "Jmp",      "JEq",
+                             "JNe",      "JLt",      "JLe",      "JGt",      "JGe",
+                             "Jz",       "Label",    "Param",    "Call",     "Ret",
+                             "Enter",    "Read",     "Write",    "Nop",      "RetVal",
+                             "LoadIdx",  "StoreIdx", "AddrOf",   "LoadInd",  "StoreInd"};
   const auto index = static_cast<std::size_t>(op);
   return index < names.size() ? names[index] : "?";
 }
