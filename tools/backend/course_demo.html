@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PL/0 后端演示 · 金正扬</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: light }
+body { margin: 0; color: #1b2a2c; background: #f5f3ec; font: 16px/1.6 "DM Sans", "PingFang SC", "Microsoft YaHei", sans-serif }
+main { max-width: 860px; margin: auto; padding: 32px 24px 48px }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #1b2a2c; padding-bottom: 12px }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.04em }
+h2 { font-size: clamp(19px, 3vw, 24px); margin-bottom: 5px }
+section { margin-top: 26px }
+small, .note { color: #4f5e5b }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 10px }
+select, button { color: inherit; font: inherit; padding: 4px 10px; border: 1px solid #87918a; border-radius: 4px; background: #fff }
+button { cursor: pointer; background: #175a48; color: white; border-color: #175a48 }
+button:focus-visible, select:focus-visible { outline: 3px solid #be7a28; outline-offset: 3px }
+.scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; background: #fffdf8; font-variant-numeric: tabular-nums }
+th, td { text-align: right; padding: 7px 12px; border-bottom: 1px solid #d7d9cf; white-space: nowrap }
+th { font-size: 14px; background: #e4eadd; font-weight: 600 }
+th:first-child, td:first-child { text-align: left }
+td:nth-child(2) { font-weight: bold; color: #175a48 }
+.note { margin-top: 8px; font-size: 14px }
+code { font-family: "IBM Plex Mono", ui-monospace, monospace }
+#prompt { font-weight: 600; color: #175a48 }
+</style>
+<main>
+  <header><h1>PL/0 后端演示</h1><small>编译原理课程设计 · 金正扬</small></header>
+  <section aria-labelledby="fact-title">
+    <h2 id="fact-title">同一个阶乘，三种访问外层变量的方法</h2>
+    <p>递归过程 <code>fact(k)</code> 每次都有自己的 <code>k</code>，几层递归共同读写外层的结果变量 <code>r</code>。</p>
+    <div class="toolbar">
+      <label>输入 n <select id="n"><option>3</option><option>5</option><option>8</option></select></label>
+      <button type="button" id="run">重新运行</button>
+      <span id="prompt" role="status"></span>
+    </div>
+    <div class="scroll"><table aria-label="三种寻址策略"><thead><tr>
+      <th>寻址策略</th><th>阶乘输出</th><th>调用次数</th><th>静态链跳数</th><th>传入的捕获地址数</th>
+    </tr></thead><tbody id="modes"></tbody></table></div>
+    <p class="note">静态链逐层找外层帧，Display 按词法层查帧基址，λ 提升把外层变量地址作为额外参数传入。前两行取自打包时的 C++ VM 实测，第三行由浏览器现场执行同一份源码编出的 WebAssembly。</p>
+  </section>
+  <section aria-labelledby="loop-title">
+    <h2 id="loop-title">循环里的乘法要算几次？</h2>
+    <p>输入 <code>n = 3</code>，从 <code>i = 0</code> 开始，每轮执行 <code>i := i + 1</code>。条件 <code>i &lt; n * 2</code> 最后一次判断为假。</p>
+    <div class="scroll"><table aria-label="循环优化前后" style="margin-top:10px"><thead><tr>
+      <th>编译选项</th><th>程序输出</th><th>优化后四元式条数</th><th>VM 执行步数</th>
+    </tr></thead><tbody id="levels"></tbody></table></div>
+    <p class="note" id="comparison"></p>
+  </section>
+</main>
+<script type="application/json" id="demo-data">__PL0_DEMO_DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('demo-data').textContent);
+const el = id => document.getElementById(id);
+function row(table, values) {
+  const tr = table.insertRow();
+  for (const value of values) tr.insertCell().textContent = value;
+}
+let module;
+let request = 0;
+async function show() {
+  const version = ++request;
+  const n = Number(el('n').value);
+  const sample = data.samples[n];
+  const table = el('modes');
+  table.replaceChildren();
+  el('prompt').textContent = '';
+  for (const [mode, title] of [['chain', '静态链 · VM'], ['display', 'Display · VM']]) {
+    const s = sample[mode];
+    row(table, [title, s.output.join(', '), s.calls, s.linkHops, 0]);
+  }
+  try {
+    module ??= WebAssembly.compile(Uint8Array.from(atob(data.wasm), c => c.charCodeAt(0)));
+    const output = [];
+    const instance = await WebAssembly.instantiate(await module, {env: {
+      read: () => n, write: value => output.push(value),
+      fail: (code, line) => { throw Error('第 ' + line + ' 行，Wasm 运行错误 ' + code); }
+    }});
+    if (version !== request) return;
+    const x = instance.exports;
+    x.run();
+    row(table, ['λ 提升 · Wasm', output.join(', '), x.calls.value, x.hops.value, x.captures.value]);
+    const equal = output.length === 1 && output[0] === sample.chain.output[0] && output[0] === sample.display.output[0];
+    el('prompt').textContent = equal ? n + '! = ' + output[0] + '，三种结果一致' : '三种输出有差异';
+  } catch (error) {
+    if (version === request) el('prompt').textContent = 'Wasm 执行失败：' + error.message;
+  }
+}
+el('n').onchange = show;
+el('run').onclick = show;
+for (const s of data.levels) row(el('levels'), ['-O' + s.level, s.output.join(', '), s.quads_after, s.steps]);
+const [baseline, , optimized] = data.levels;
+const moved = optimized.remarks.some(r => r.pass === 'licm' && r.kind === 'applied');
+el('comparison').textContent = moved
+  ? '在 -O2 下，n × 2 移到循环之前，只计算一次。输入 3 时，VM 少执行 ' + (baseline.steps - optimized.steps) + ' 步。三行均为实际运行记录。'
+  : '此次运行的优化器没有报告循环外提。';
+show();
+</script>
+</html>

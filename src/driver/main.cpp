@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "backend_commands.hpp"
+#include "course_commands.hpp"
 #include "pl0/modules.hpp"
 #include "pl0/version.hpp"
 #include "../grammar/command.hpp"
@@ -50,7 +51,7 @@ int cmd_fix(std::string_view, const std::vector<std::string>& args) {
 }
 
 constexpr Command kCommands[] = {
-    {"run",     "pl0 run <file> [-O0|-O1|-O2] [--profile=basic|advanced] [--input=3]",
+    {"run",     "pl0 run <file> [-O0|-O1|-O2] [--remarks] [--profile=basic|advanced] [--input=3]",
                 "编译并在假想机上运行（编译无错时自动执行）", "D", "M1", run_backend_command},
     {"build",   "pl0 build <file> --target=pcode|wasm|llvm -o <out>", "只编译，输出目标代码", "D", "M2", run_backend_command},
     {"exec",    "pl0 exec <file.pcode>", "直接执行 P-code 文件", "D", "M2", run_backend_command},
@@ -59,8 +60,9 @@ constexpr Command kCommands[] = {
     {"trace",   "pl0 trace <file>", "逐条打印 VM 执行轨迹（I/T/B/P 与栈）", "D", "M2", run_backend_command},
     {"fmt",     "pl0 fmt <file>", "格式化源程序", "A", "M5", nullptr},
     {"lint",    "pl0 lint <file>", "静态检查（未赋值、未使用等警告）", "B", "M3", nullptr},
-    {"explain", "pl0 explain <file> --at 行:列 | pl0 explain E2003", "全链路溯源 / 错误编号说明", "B", "M4", nullptr},
-    {"quiz",    "pl0 quiz <file> --topic lex|parse|backpatch|frame|opt", "答辩自测出题与判题", "B", "M4", nullptr},
+    {"explain", "pl0 explain <file> --at 行:列 [--input=3] [--json] | pl0 explain E2003", "按源码位置查四元式、指令与实际访问地址，或查询诊断编号", "B/D", "M4", run_course_command},
+    {"quiz",    "pl0 quiz <file> [--topic frame|backpatch|all] [--kinds 题型] [--seed N] [--count K] [--answers | --grade 作答.json] [--json]", "答辩自测出题与判题", "B/D", "M4", run_course_command},
+    {"check",   "pl0 check <file> --what=quad|backpatch|symtab|xref|frame|forms --answer 文件 [--base N] [--bottom-up] [--json]", "逐项核对手算结果并定位首个差异", "B/D", "M4", run_course_command},
     {"grammar", "pl0 grammar --first --follow --select --ll1 --slr --railroad", "文法工具", "A", "M3", cmd_grammar},
     {"dfa",     "pl0 dfa [--spec|--nfa|--dfa|--min-dfa|--equiv|--scan <文件>] [--break=<改错名>]",
                 "词法 DFA：正规式→NFA→最小 DFA、等价性判定与表驱动扫描", "A", "M4", cmd_dfa},

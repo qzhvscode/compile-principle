@@ -10,8 +10,9 @@ root = Path(__file__).resolve().parents[2]
 views = "symtab,xref,quad,backpatch"
 
 
-def invoke(*args, status=0):
-    result = subprocess.run([str(cli), *map(str, args)], capture_output=True, timeout=30)
+def invoke(*args, status=0, stdin=None):
+    result = subprocess.run([str(cli), *map(str, args)], input=stdin, cwd=root,
+                            capture_output=True, timeout=30)
     assert result.returncode == status, (args, result.returncode, result.stderr.decode("utf-8"))
     return result
 
@@ -63,7 +64,11 @@ with TemporaryDirectory() as temp:
         assert source[span["begin"]["offset"]:span["end"]["offset"]] == token["lexeme"].encode()
     assert tokens[3]["range"]["begin"] == {"line": 2, "col": 1, "offset": 17}
     writes = [p for p in basic["pcode"] if p["op"] == "WRT"]
-    assert len(writes) == 1 and writes[0]["line"] == 3 and records[writes[0]["prov"]]["stage"] == "quad"
+    assert len(writes) == 1 and writes[0]["line"] == 3
+    generated = records[writes[0]["prov"]]
+    assert generated["stage"] == "pcode"
+    parent, = generated["parents"]
+    assert records[parent]["stage"] == "quad" and generated["range"] == records[parent]["range"]
     assert json.loads(invoke("run", src, "--json", "--profile=advanced").stdout)["output"] == [12]
 
     target = directory / "结果.json"
@@ -96,4 +101,70 @@ with TemporaryDirectory() as temp:
     src.write_text("program many; begin " + ";".join(["write(1)"] * 800) + " end", encoding="utf-8")
     assert json.loads(invoke("run", src, "--json").stdout)["output"] == [1] * 800
 
-print("PASS CLI pipeline: four JSON baselines, both profiles, provenance, diagnostics and 800 statements")
+fact = root / "examples/fact.pl0"
+cases = root / "tests/cases"
+for parser in ("rd-a", "ll1-a", "slr-a", "opg-a"):
+    assert invoke("run", fact, "--parser=" + parser, "--input=3").stdout.strip() == b"6", parser
+
+# 先查编译期的 k，再核对同一条 LOD 在三次递归中访问的实际地址。
+def explain(*extra, status=0):
+    return json.loads(invoke("explain", fact, "--at", "6:8", "--json", *extra, status=status).stdout)["explain"]
+
+
+static = explain()
+assert static["symbol"]["name"] == "k" and static["symbol"]["offset"] == 3
+assert {row["stage"] for row in static["downstream"]} == {"pcode"}
+runtime = explain("--input=3")
+direct = {row["prov"] for row in runtime["quads"] if row["relation"] == "direct"}
+loads = [row["text"].split()[-2:] for row in runtime["downstream"]
+         if row["stage"] == "run" and row["quad_prov"] in direct and " LOD 0,3 " in row["text"]]
+assert loads == [["B=5", "addr=8"], ["B=9", "addr=12"], ["B=13", "addr=16"]]
+assert any("E5000" in note for note in explain("--input=", status=1)["notes"])
+assert json.loads(invoke("explain", "E2003", "--json").stdout)["diagnostic"]["code"] == 2003
+for wrong in (["--at=0:1"], ["--at=1:x"], ["--at=6:8", "--profile=basic"]):
+    assert "error" in json.loads(invoke("explain", fact, "--json", *wrong, status=1).stderr)
+
+golden = cases / "m4/quiz_fact/expected-quiz-seed1.json"
+assert invoke("quiz", "--seed", 1, fact, "--json").stdout.rstrip(b"\r\n") == golden.read_bytes()
+question = json.loads(invoke("quiz", fact, "--count=1", "--answers", "--json").stdout)["quiz"]["keys"][0]
+grade_args = ("quiz", fact, "--count=1", "--grade", "-", "--json")
+def submit(value, status=0):
+    body = json.dumps({question["question"]: value}).encode()
+    return json.loads(invoke(*grade_args, stdin=body, status=status).stdout)["grade"][0]
+
+
+assert submit(question["answer"])["correct"] and submit(question["answer"][0])["correct"]
+assert not submit("错误", status=1)["correct"]
+for malformed in (b'{"id":"A","id":"B"}', b'{"id":[}', b'{"other":"A"}'):
+    assert "error" in json.loads(invoke(*grade_args, stdin=malformed, status=1).stderr)
+fixture = cases / "m0/fact_recursive"
+for mode, filename, flags in (("quad", "expected-quads.md", []), ("forms", "expected-forms.md", []),
+                              ("backpatch", "expected-backpatch-bottom-up.txt", ["--bottom-up"])):
+    checked = invoke("check", fact, "--what=" + mode, "--answer", fixture / filename, "--json", *flags)
+    report = json.loads(checked.stdout)["handcheck"]
+    assert report["passed"] and report["ok_count"] == report["total"] > 0, mode
+wrong = invoke("check", fact, "--what=quad", "--answer=-", "--json", stdin=b"", status=1)
+assert json.loads(wrong.stdout)["handcheck"]["first_error"]
+
+loop = cases / "opt/licm_header/prog.pl0"
+steps = []
+for level in range(3):
+    run = invoke("run", loop, "-O" + str(level), "--input=3", "--remarks", "--json")
+    output, stats = json.loads(run.stdout), json.loads(run.stderr)
+    assert output["output"] == [6] and stats["level"] == level
+    steps.append(output["steps"])
+    applied = [r for r in stats["remarks"] if r["kind"] == "applied" and r["pass"] == "licm"]
+    assert bool(applied) == (level == 2)
+assert steps[2] < steps[0]
+base = dump(loop, "quad,opt_quad,backpatch")
+optimized = dump(loop, "quad,opt_quad,backpatch", "-O2")
+assert base["quad"] == base["opt_quad"] == optimized["quad"] and optimized["opt_quad"] != base["quad"]
+assert optimized["backpatch"] == base["backpatch"]
+arithmetic = dump(cases / "m0/arithmetic/prog.pl0", "quad,opt_quad", "-O1")
+assert len(arithmetic["opt_quad"][0]["code"]) < len(arithmetic["quad"][0]["code"])
+rejected = invoke("run", cases / "opt/licm_division/prog.pl0", "--input=0,0", "-O2", "--remarks", "--json")
+assert json.loads(rejected.stdout)["output"] == [0]
+messages = [json.loads(line) for line in rejected.stderr.splitlines()]
+assert any(r["kind"] == "missed" and r["pass"] == "licm" for m in messages for r in m.get("remarks", []))
+
+print("PASS CLI pipeline: fixture dumps, four parsers, provenance, quiz, handcheck and optimization")

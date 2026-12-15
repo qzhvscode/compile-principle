@@ -17,16 +17,14 @@
 
 #include "../backend/backend.hpp"
 #include "../backend/module.hpp"
-#include "../backend/strict_parser.hpp"
 #include "../backend/strict_source.hpp"
 #include "../backend/targets.hpp"
 #include "../explain/json_text.hpp"
-#include "../parse/ll1_parser.hpp"
-#include "../parse/opg_parser.hpp"
-#include "../parse/recursive_descent.hpp"
-#include "../parse/slr_parser.hpp"
+#include "../ir/ir_json.hpp"
 #include "../pipeline/dump_json.hpp"
 #include "../vm/vm.hpp"
+#include "pl0/opt.hpp"
+#include "source_input.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -38,12 +36,11 @@
 #endif
 
 using namespace pl0::backend;
+using pl0::driver::input_path;
+using pl0::driver::report_diags;
 namespace {
 using std::string;
 namespace fs = std::filesystem;
-fs::path input_path(const string& path) {
-  return fs::path(std::u8string(path.begin(), path.end()));
-}
 string quote(std::string_view s) {
   auto out = pl0::explain::json_text::stream();
   pl0::explain::json_text::write_string(out, s);
@@ -147,17 +144,10 @@ void session(const Program& p, VM& vm, bool interactive) {
 struct Options {
   string input, file, what = "pcode", target = "pcode", output, rules;
   std::optional<pl0::Profile> profile;
-  bool rd = false;
-  // A 的递归下降引擎（src/parse）。默认仍走公共的严格解析器，
-  // 加这个开关是为了让同一个程序可以换引擎跑一遍，用来对拍事件流。
-  bool rdA = false;
-  // A 的表驱动 LL(1) 引擎（src/parse）。
-  bool ll1A = false;
-  // A 的 SLR(1) 引擎（src/parse）。
-  bool slrA = false;
-  // A 的算符优先引擎（src/parse）。
-  bool opgA = false;
-  bool json = false, trace = false, opt = false, lift = false, haveInput = false, delegated = false;
+  string parser = "strict";
+  int opt = 0;
+  bool json = false, trace = false, remarks = false, lift = false, haveInput = false,
+       delegated = false;
   VMOptions vm;
 };
 Options options(const std::vector<string>& args) {
@@ -170,10 +160,10 @@ Options options(const std::vector<string>& args) {
       o.json = true;
     else if (s == "--trace-vm")
       o.trace = true;
-    else if (s == "-O0")
-      o.opt = false;
-    else if (s == "-O1" || s == "-O2")
-      o.opt = true;
+    else if (s == "-O0" || s == "-O1" || s == "-O2")
+      o.opt = s.back() - '0';
+    else if (s == "--remarks")
+      o.remarks = true;
     else if (s == "--nonlocal=chain" || s == "--nonlocal=static")
       o.vm.display = false;
     else if (s == "--nonlocal=display")
@@ -199,17 +189,10 @@ Options options(const std::vector<string>& args) {
       o.vm.maxStack = asInt(s.substr(12));
     else if (s.starts_with("--max-inputs="))
       o.vm.maxInputs = asInt(s.substr(13));
-    else if (s == "--parser=rd") {
-      o.rd = true;
-    } else if (s == "--parser=rd-a") {
-      o.rdA = true;
-    } else if (s == "--parser=ll1-a") {
-      o.ll1A = true;
-    } else if (s == "--parser=slr-a") {
-      o.slrA = true;
-    } else if (s == "--parser=opg-a") {
-      o.opgA = true;
-    } else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
+    else if (s == "--parser=rd" || s == "--parser=strict" || s == "--parser=rd-a" ||
+             s == "--parser=ll1-a" || s == "--parser=slr-a" || s == "--parser=opg-a")
+      o.parser = s.substr(9);
+    else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
       o.delegated = true;
     else if (!s.empty() && s[0] != '-' && o.file.empty())
       o.file = s;
@@ -251,7 +234,8 @@ void write_output(const Options& o, const string& contents) {
   if (!out) throw std::runtime_error("output write failed");
 }
 
-void report_diags(const std::vector<pl0::Diag>& diags, bool json) {
+}  // namespace
+void pl0::driver::report_diags(const std::vector<pl0::Diag>& diags, bool json) {
   if (diags.empty()) return;
   if (json) std::cerr << "{\"diagnostics\":[";
   for (size_t i = 0; i < diags.size(); ++i) {
@@ -271,6 +255,7 @@ void report_diags(const std::vector<pl0::Diag>& diags, bool json) {
   if (json) std::cerr << "]}\n";
 }
 
+namespace {
 void write_tokens(std::ostream& out, const std::vector<pl0::Token>& tokens) {
   out << '[';
   for (size_t i = 0; i < tokens.size(); ++i) {
@@ -290,7 +275,7 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
                 Program& p) {
   using namespace pl0;
   std::vector<std::string_view> middle;
-  bool tokens = false, pcode = false, events = false, compare = false;
+  bool tokens = false, pcode = false, events = false, compare = false, opt_quad = false;
   if (json_dump) {
     std::string_view list(o.what);
     for (;;) {
@@ -301,6 +286,8 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
         tokens = true;
       else if (view == "pcode")
         pcode = true;
+      else if (view == "opt_quad")
+        opt_quad = true;
       else if (view == "bottom_up_equal") {
         if (o.profile != Profile::Advanced)
           throw std::invalid_argument("bottom_up_equal 需要 advanced 档位");
@@ -316,27 +303,45 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
     }
   }
   std::vector<Token> scanned;
-  StrictParser strict(tokens ? &scanned : nullptr);
-  pl0::parse::RecursiveDescentParser recursive(tokens ? &scanned : nullptr);
-  pl0::parse::LL1Parser ll1(tokens ? &scanned : nullptr);
-  pl0::parse::SLRParser slr(tokens ? &scanned : nullptr);
-  pl0::parse::OPGParser opg(tokens ? &scanned : nullptr);
-  // 四个引擎都实现 ParserEngine 接口，这里只换一个实现，流水线的其余部分完全不变。
-  pl0::ParserEngine& parser =
-      o.rdA   ? static_cast<pl0::ParserEngine&>(recursive)
-      : o.ll1A ? static_cast<pl0::ParserEngine&>(ll1)
-      : o.slrA ? static_cast<pl0::ParserEngine&>(slr)
-      : o.opgA ? static_cast<pl0::ParserEngine&>(opg)
-               : static_cast<pl0::ParserEngine&>(strict);
-  const string source{std::istreambuf_iterator<char>(in), {}};
-  auto result = pipeline::compile_source(
-      source, parser, {.profile = o.profile.value_or(Profile::Basic), .record_events = events});
+  auto result = driver::compile_input(in, o.parser, o.profile.value_or(Profile::Basic), events,
+                                      tokens ? &scanned : nullptr);
   const bool ok = result.executable && result.module.has_value();
-  if (ok && result.profile == Profile::Advanced && !result.bottom_up_equal)
-    throw std::runtime_error(result.violations.empty() ? "两种翻译生成的中间代码不一致"
-                                                       : result.violations.front().message);
+  // 公共回填账本用优化前的编号。只在确有优化工作时复制 Module。
+  const Module* emitted = ok ? &*result.module : nullptr;
+  std::optional<Module> optimized;
+  if (ok && (o.remarks || (o.opt && (!json_dump || pcode || opt_quad)))) {
+    std::vector<opt::Remark> remarks;
+    opt::Stats stats;
+    if (o.opt) {
+      optimized = *emitted;
+      stats = opt::optimize(*optimized, o.opt, o.remarks ? &remarks : nullptr);
+      emitted = &*optimized;
+    } else {
+      stats = opt::optimize(*result.module, 0);
+    }
+    if (o.remarks) {
+      if (o.json) {
+        std::cerr << "{\"level\":" << o.opt << ",\"quads_before\":" << stats.quads_before
+                  << ",\"quads_after\":" << stats.quads_after << ",\"remarks\":[";
+        for (size_t i = 0; i < remarks.size(); ++i) {
+          if (i) std::cerr << ',';
+          const auto& r = remarks[i];
+          std::cerr << "{\"pass\":" << quote(r.pass) << ",\"kind\":"
+                    << quote(r.kind == opt::RemarkKind::Applied ? "applied" : "missed")
+                    << ",\"proc\":" << r.proc << ",\"quad\":" << r.quad << ",\"prov\":" << r.prov
+                    << ",\"message\":" << quote(r.message) << '}';
+        }
+        std::cerr << "]}\n";
+      } else {
+        std::cerr << "-O" << o.opt << " 四元式 " << stats.quads_before << " → " << stats.quads_after
+                  << '\n';
+        for (const auto& r : remarks) std::cerr << opt::to_string(r) << '\n';
+      }
+    }
+  }
   if (ok && (!json_dump || pcode))
-    p = compile_module(*result.module, {std::move(result.sources)}, o.opt, rules);
+    p = compile_module(*emitted, {std::move(result.sources)}, o.opt != 0, rules,
+                       pcode ? &result.registry : nullptr);
   if (json_dump) {
     auto data = pipeline::dump_json(result, middle);
     data.pop_back();  // 在公共 JSON 对象结尾追加 driver 负责的视图。
@@ -350,6 +355,7 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
       out << ",\"pcode\":";
       write_instructions(out, p);
     }
+    if (opt_quad) out << ",\"opt_quad\":" << (emitted ? ir::quad_json(*emitted) : "[]");
     if (compare) out << ",\"bottom_up_equal\":" << (result.bottom_up_equal ? "true" : "false");
     out << "}\n";
     write_output(o, out.str());
@@ -367,8 +373,12 @@ int run(std::string_view command, const std::vector<string>& args) {
   if (o.file.empty()) throw std::runtime_error("please specify an input file");
   const auto ext = input_path(o.file).extension();
   const bool dump = command == "dump";
-  const bool legacy_quad = dump && o.what == "quad" && !o.json && !o.profile;
-  if (ext == ".pl0" && o.rd && (o.profile || (dump && o.what != "pcode" && !legacy_quad))) {
+  const bool legacy_quad = dump && o.what == "quad" && !o.json && !o.profile && !o.remarks &&
+                           (o.parser == "rd" || o.parser == "strict");
+  if (o.remarks && (ext != ".pl0" || o.parser == "rd"))
+    throw std::invalid_argument("--remarks 需要用公共管线编译 .pl0 源码");
+  if (ext == ".pl0" && o.parser == "rd" &&
+      (o.profile || (dump && o.what != "pcode" && !legacy_quad))) {
     std::cerr << "独立递归下降演示支持运行、构建和文本四元式。公共视图请省略 --parser=rd。\n";
     return 2;
   }
@@ -392,7 +402,7 @@ int run(std::string_view command, const std::vector<string>& args) {
       if (!rules) throw std::runtime_error("cannot open " + o.rules);
     }
     auto* chosen_rules = o.rules.empty() ? nullptr : &rules;
-    if (ext == ".pl0" && !legacy_quad && !o.rd) {
+    if (ext == ".pl0" && !legacy_quad && o.parser != "rd") {
       const bool json_dump = dump && (o.json || o.what != "pcode");
       int status = compile_pl0(in, o, json_dump, chosen_rules, p);
       if (json_dump || status != 0) return status;
@@ -404,7 +414,7 @@ int run(std::string_view command, const std::vector<string>& args) {
       else
         throw std::runtime_error("supported extensions: .pl0 .ir .pcode");
       std::istringstream q(ir);
-      p = compile_ir(q, o.opt, chosen_rules);
+      p = compile_ir(q, o.opt != 0, chosen_rules);
     }
   }
   if (command == "build" || command == "dump") {
