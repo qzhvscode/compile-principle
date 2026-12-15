@@ -15,9 +15,10 @@ async function main() {
     } else input = fs.readFileSync(0,'utf8').match(/\S+/g) || [];
     let cursor = 0;
     function read(line) {
-        const token = input[cursor++];
+        const token = input[cursor];
         const value = Number(token);
-        if (cursor > 100000 || !token || !/^[+-]?\d+$/.test(token) || value < -2147483648 || value > 2147483647) fail(5,line);
+        if (cursor >= 100000 || !token || !/^[+-]?\d+$/.test(token) || value < -2147483648 || value > 2147483647) fail(5,line);
+        ++cursor;
         return value;
     }
     const {instance} = await WebAssembly.instantiate(fs.readFileSync(path), {env:{read, write:n=>console.log(n), fail}});
@@ -25,7 +26,11 @@ async function main() {
     try { ex.run(); } catch (e) {
         if (e instanceof RangeError) throw Error(`PC=${ex.pc.value} line ${ex.line.value}: host call stack exhausted`);
         throw e;
+    } finally {
+        if (process.argv.includes('--stats')) {
+            const stats = Object.fromEntries(['steps','hops','calls','captures'].map(k=>[k,ex[k].value]));
+            console.error(JSON.stringify({...stats, inputsRead:cursor}));
+        }
     }
-    if(process.argv.includes('--stats')) console.error(JSON.stringify(Object.fromEntries(['steps','hops','calls','captures'].map(k=>[k,ex[k].value]))));
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});
