@@ -2,7 +2,7 @@
   "title": "E3003 常量作为 read 的目标",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C08"
   ],

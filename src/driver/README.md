@@ -29,7 +29,9 @@ build/debug/bin/pl0 dump examples/fact.pl0 --profile=advanced --what=bottom_up_e
 
 默认 `basic` 可导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`postfix`、`triples`、`indirect_triples`、`pcode`。`advanced` 增加 `reductions`、`backpatch_bottom_up` 和对拍结果 `bottom_up_equal`。`events[].token` 是 `tokens` 数组下标，有来源的 P-code 用 `prov` 关联本次编译中的四元式。编译失败时命令返回 1，`--json` 把诊断写到标准错误，已请求的 `quad` 和 `pcode` 返回空数组。运行时统计使用单独的 `pl0 profile` 子命令。
 
-常规 `.pl0` 命令默认用 `StrictParser` 生成解析事件，交给 `pipeline::compile_source`。切换 A 的四种分析器可选 `--parser=rd-a|ll1-a|slr-a|opg-a`。表驱动引擎从工作目录读取 `grammar/pl0.grammar`。`--parser=rd` 用于 D 的独立递归下降演示。无档位的纯文本 `dump --what=quad` 可导出能重新输入的 `.ir`。
+常规 `.pl0` 命令默认通过 A 的递归下降引擎（`--parser=rd`）生成事件并交给公共管线。`--parser=ll1`、`slr`、`opg` 选择另外三个引擎，表驱动引擎使用内嵌文法，可从任意目录运行。`rd-a`、`ll1-a`、`slr-a`、`opg-a` 保留为兼容别名，`--parser=strict` 选择原有严格解析器作为对照。
+
+D 的独立递归下降演示使用 `--parser=demo`。默认引擎、`strict` 与 `demo` 都支持无档位的纯文本 `dump --what=quad`，导出的 `.ir` 可重新输入。查看公共四元式或其他中间结果时使用 `--json`。
 
 合入中端的语法树导出后，`--what=parse_tree,ast` 会自动录制所需事件。高级档还支持 `--what=annotated_tree,attribute_graph`。[B 的语法树与属性视图](https://github.com/qzhvscode/compile-principle/pull/16)
 

@@ -2,7 +2,7 @@
   "title": "E3002 形参与局部变量重名",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C07",
     "C08"

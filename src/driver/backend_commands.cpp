@@ -144,7 +144,7 @@ void session(const Program& p, VM& vm, bool interactive) {
 struct Options {
   string input, file, what = "pcode", target = "pcode", output, rules;
   std::optional<pl0::Profile> profile;
-  string parser = "strict";
+  string parser{pl0::driver::kDefaultParser};
   int opt = 0;
   bool json = false, trace = false, remarks = false, lift = false, haveInput = false,
        delegated = false;
@@ -189,10 +189,9 @@ Options options(const std::vector<string>& args) {
       o.vm.maxStack = asInt(s.substr(12));
     else if (s.starts_with("--max-inputs="))
       o.vm.maxInputs = asInt(s.substr(13));
-    else if (s == "--parser=rd" || s == "--parser=strict" || s == "--parser=rd-a" ||
-             s == "--parser=ll1-a" || s == "--parser=slr-a" || s == "--parser=opg-a")
+    else if (s.starts_with("--parser="))
       o.parser = s.substr(9);
-    else if (s.starts_with("--parser=") || s.starts_with("--ext") || s == "--compat")
+    else if (s.starts_with("--ext") || s == "--compat")
       o.delegated = true;
     else if (!s.empty() && s[0] != '-' && o.file.empty())
       o.file = s;
@@ -271,8 +270,8 @@ void write_tokens(std::ostream& out, const std::vector<pl0::Token>& tokens) {
 }
 
 // 词法、事件和 P-code 在同一次编译中取号，工作台可以按编号跨视图跳转。
-int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream* rules,
-                Program& p) {
+int compile_pl0(std::istream& in, pl0::ParserEngine& parser, const Options& o,
+                bool json_dump, std::istream* rules, Program& p) {
   using namespace pl0;
   std::vector<std::string_view> middle;
   bool tokens = false, pcode = false, events = false, compare = false, opt_quad = false;
@@ -302,9 +301,7 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
       list.remove_prefix(cut + 1);
     }
   }
-  std::vector<Token> scanned;
-  auto result = driver::compile_input(in, o.parser, o.profile.value_or(Profile::Basic), events,
-                                      tokens ? &scanned : nullptr);
+  auto result = driver::compile_input(in, parser, o.profile.value_or(Profile::Basic), events, tokens);
   const bool ok = result.executable && result.module.has_value();
   // 公共回填账本用优化前的编号。只在确有优化工作时复制 Module。
   const Module* emitted = ok ? &*result.module : nullptr;
@@ -349,7 +346,7 @@ int compile_pl0(std::istream& in, const Options& o, bool json_dump, std::istream
     out << data;
     if (tokens) {
       out << ",\"tokens\":";
-      write_tokens(out, scanned);
+      write_tokens(out, result.tokens);
     }
     if (pcode) {
       out << ",\"pcode\":";
@@ -373,13 +370,15 @@ int run(std::string_view command, const std::vector<string>& args) {
   if (o.file.empty()) throw std::runtime_error("please specify an input file");
   const auto ext = input_path(o.file).extension();
   const bool dump = command == "dump";
+  const bool demo = o.parser == "demo";
+  auto parser = demo ? nullptr : pl0::driver::make_parser(o.parser);
   const bool legacy_quad = dump && o.what == "quad" && !o.json && !o.profile && !o.remarks &&
-                           (o.parser == "rd" || o.parser == "strict");
-  if (o.remarks && (ext != ".pl0" || o.parser == "rd"))
+                           (o.parser == pl0::driver::kDefaultParser || o.parser == "strict" || demo);
+  if (o.remarks && (ext != ".pl0" || demo))
     throw std::invalid_argument("--remarks 需要用公共管线编译 .pl0 源码");
-  if (ext == ".pl0" && o.parser == "rd" &&
+  if (ext == ".pl0" && demo &&
       (o.profile || (dump && o.what != "pcode" && !legacy_quad))) {
-    std::cerr << "独立递归下降演示支持运行、构建和文本四元式。公共视图请省略 --parser=rd。\n";
+    std::cerr << "独立递归下降演示支持运行、构建和文本四元式。公共视图请改用 --parser=rd。\n";
     return 2;
   }
   if (ext != ".pl0" && o.profile) throw std::runtime_error("--profile 用于 .pl0 源文件");
@@ -402,9 +401,9 @@ int run(std::string_view command, const std::vector<string>& args) {
       if (!rules) throw std::runtime_error("cannot open " + o.rules);
     }
     auto* chosen_rules = o.rules.empty() ? nullptr : &rules;
-    if (ext == ".pl0" && !legacy_quad && o.parser != "rd") {
+    if (ext == ".pl0" && !legacy_quad && !demo) {
       const bool json_dump = dump && (o.json || o.what != "pcode");
-      int status = compile_pl0(in, o, json_dump, chosen_rules, p);
+      int status = compile_pl0(in, *parser, o, json_dump, chosen_rules, p);
       if (json_dump || status != 0) return status;
     } else {
       if (ext == ".pl0")

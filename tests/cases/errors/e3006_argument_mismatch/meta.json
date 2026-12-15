@@ -2,7 +2,7 @@
   "title": "E3006 调用过程时缺少实参",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C08",
     "C12"

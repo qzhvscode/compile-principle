@@ -2,7 +2,7 @@
   "title": "E3008 变量只写不读时给出警告",
   "owner": "B",
   "milestone": "M2",
-  "status": "todo",
+  "status": "active",
   "compliance": [
     "C08"
   ],
