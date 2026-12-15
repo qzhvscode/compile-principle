@@ -29,6 +29,15 @@ class CompleteTokens final : public ParserEngine {
 
 }  // namespace
 
+SourceLang detect_lang(std::string_view path, std::string_view flag) {
+  if (!flag.empty()) {
+    if (flag == "cminus") return SourceLang::CMinus;
+    if (flag == "pl0") return SourceLang::Pl0;
+    throw std::invalid_argument("未知语言 " + std::string(flag) + "，可选 pl0 或 cminus");
+  }
+  return input_path(path).extension() == ".cm" ? SourceLang::CMinus : SourceLang::Pl0;
+}
+
 std::unique_ptr<ParserEngine> make_parser(std::string_view name) {
   if (name == "rd" || name == "rd-a") return std::make_unique<parse::RecursiveDescentParser>();
   if (name == "ll1" || name == "ll1-a") return std::make_unique<parse::LL1Parser>();
@@ -57,6 +66,12 @@ pipeline::CompileResult compile_input(std::istream& in, std::string_view engine,
                                       bool record_events) {
   auto parser = make_parser(engine);
   return compile_input(in, *parser, profile, record_events);
+}
+
+pipeline::CompileResult compile_cminus_input(std::istream& in,
+                                             const pipeline::CompileOptions& options) {
+  const std::string source{std::istreambuf_iterator<char>(in), {}};
+  return pipeline::compile_cminus(source, options);
 }
 
 }  // namespace pl0::driver
