@@ -1,0 +1,52 @@
+{
+  "name": "pl0-lens",
+  "displayName": "PL/0 Lens",
+  "description": "PL/0 strict language support: syntax highlighting, configuration and LSP client for pl0 lsp.",
+  "version": "0.1.0",
+  "publisher": "qzhvscode",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:pl0"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "pl0",
+        "aliases": [
+          "PL/0",
+          "pl0"
+        ],
+        "extensions": [
+          ".pl0"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "pl0",
+        "scopeName": "source.pl0",
+        "path": "./syntaxes/pl0.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "PL/0",
+      "properties": {
+        "pl0.executablePath": {
+          "type": "string",
+          "default": "pl0",
+          "description": "Path to the pl0 executable (used as `pl0 lsp`)."
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^8.1.0"
+  }
+}
