@@ -1,0 +1,13 @@
+program ex1010;
+var I, J, T1, T5
+begin
+  read(J);
+  I := 1;
+  T1 := 2 * J;
+  T5 := 2 * J;
+  while I <= 10 do
+  begin
+    write(10 * I + T1, 10 * I + T5);
+    I := I + 1
+  end
+end

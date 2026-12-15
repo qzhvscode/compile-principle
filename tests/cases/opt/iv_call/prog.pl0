@@ -1,0 +1,15 @@
+program ivcall;
+var i
+procedure p();
+begin
+  i := i + 5
+end
+begin
+  i := 0;
+  while i < 20 do
+  begin
+    write(i * 3);
+    call p;
+    i := i + 1
+  end
+end

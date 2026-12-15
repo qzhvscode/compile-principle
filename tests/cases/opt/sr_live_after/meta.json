@@ -1,0 +1,20 @@
+{
+  "title": "能做：x := i * 4 循环后还要用，新开临时量递推，原处改成 x := 临时量",
+  "owner": "C",
+  "milestone": "M2",
+  "status": "active",
+  "compliance": [
+    "C20",
+    "C21"
+  ],
+  "expect": "run",
+  "args": [
+    "-O2"
+  ],
+  "runs": [
+    {
+      "input": "",
+      "output": "40\n16"
+    }
+  ]
+}
