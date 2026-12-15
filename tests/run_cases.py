@@ -27,6 +27,7 @@ CASES = ROOT / "cases"
 COMPLIANCE_IDS = [f"C{i:02d}" for i in range(1, 26)]
 VALID_STATUS = {"active", "todo"}
 VALID_EXPECT = {"run", "compile-error", "runtime-error"}
+VALID_LANG = {"pl0", "cminus"}
 
 
 def load_cases(keyword: str | None):
@@ -49,6 +50,8 @@ def validate(meta: dict, case_dir: Path) -> str | None:
         return f"status 必须是 {sorted(VALID_STATUS)} 之一"
     if meta.get("expect", "run") not in VALID_EXPECT:
         return f"expect 必须是 {sorted(VALID_EXPECT)} 之一"
+    if meta.get("lang", "pl0") not in VALID_LANG:
+        return f"lang 必须是 {sorted(VALID_LANG)} 之一"
     if not (case_dir / meta.get("source", "prog.pl0")).is_file():
         return f"找不到源程序 {meta.get('source', 'prog.pl0')}"
     for c in meta.get("compliance", []):
@@ -64,7 +67,10 @@ def normalize(text: str) -> list[str]:
 def run_one(pl0: str, case_dir: Path, meta: dict, timeout: float) -> list[str]:
     """返回失败原因列表；空列表表示通过。"""
     src = str(case_dir / meta.get("source", "prog.pl0"))
-    args = [pl0, "run", src, *meta.get("args", [])]
+    extra = list(meta.get("args", []))
+    if meta.get("lang") == "cminus" and not src.endswith(".cm") and not any(a.startswith("--lang=") for a in extra):
+        extra.append("--lang=cminus")
+    args = [pl0, "run", src, *extra]
     expect = meta.get("expect", "run")
     runs = meta.get("runs") or [{"input": "", "output": ""}]
     errors: list[str] = []

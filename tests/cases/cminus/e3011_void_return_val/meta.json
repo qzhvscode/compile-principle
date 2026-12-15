@@ -1,0 +1,10 @@
+{
+  "title": "C− void 函数返回表达式值触发 E3011",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "active",
+  "lang": "cminus",
+  "source": "prog.cm",
+  "expect": "compile-error",
+  "diags": [3011]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "C− 最大公约数 gcd（Louden 教材原例）",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "active",
+  "lang": "cminus",
+  "source": "prog.cm",
+  "expect": "run",
+  "runs": [
+    { "input": "12 18\n", "output": "6\n" },
+    { "input": "7 5\n", "output": "1\n" },
+    { "input": "100 25\n", "output": "25\n" }
+  ]
+}

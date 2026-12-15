@@ -28,6 +28,7 @@ namespace fs = std::filesystem;
 
 const auto kRoot = fs::path(__FILE__).parent_path().parent_path().parent_path();
 const auto kCmCases = kRoot / "tests/cminus";
+const auto kCmActiveCases = kRoot / "tests/cases/cminus";
 
 std::string read_text(const fs::path& path) {
   std::ifstream in(path, std::ios::binary);
@@ -142,7 +143,7 @@ std::vector<std::vector<std::string>> parse_expected_tables(std::string_view md)
 }
 
 TEST_CASE("C− 语义与翻译：gcd 手算四元式逐条对拍与 VM 实跑") {
-  const auto source = read_text(kCmCases / "gcd/prog.cm");
+  const auto source = read_text(kCmActiveCases / "gcd/prog.cm");
   const auto out = compile_cminus(source);
   CHECK(out.event_violations.empty());
   CHECK(out.diags.items.empty());
@@ -168,8 +169,8 @@ TEST_CASE("C− 语义与翻译：gcd 手算四元式逐条对拍与 VM 实跑")
   CHECK_EQ(mod.symbols[6].name, "y");
   CHECK_EQ(mod.symbols[6].offset, 4);
 
-  // 与人工手写 tests/cminus/gcd/expected-quads.md 逐条对拍。
-  const auto expected_md = read_text(kCmCases / "gcd/expected-quads.md");
+  // 与人工手写 tests/cases/cminus/gcd/expected-quads.md 逐条对拍。
+  const auto expected_md = read_text(kCmActiveCases / "gcd/expected-quads.md");
   const auto tables = parse_expected_tables(expected_md);
   const auto fn_count = mod.functions.size();
   const auto table_count = tables.size();
@@ -207,7 +208,7 @@ TEST_CASE("C− 语义与翻译：gcd 手算四元式逐条对拍与 VM 实跑")
 }
 
 TEST_CASE("C− 语义与翻译：sort 选择排序 VM 实跑验收（全局数组 + 数组形参透传）") {
-  const auto source = read_text(kCmCases / "sort/prog.cm");
+  const auto source = read_text(kCmActiveCases / "sort/prog.cm");
   const auto out = compile_cminus(source);
   CHECK(out.event_violations.empty());
   CHECK(out.diags.items.empty());
@@ -386,6 +387,8 @@ TEST_CASE("C− 语义负例集：28 个用例覆盖 E3001–E3012 编号、级�
        "void main(void)", false, nullptr},
       {"e3012_main_with_param.cm", diag_code::kInvalidMainEntry, Severity::Error, 1,
        "void main(void)", false, nullptr},
+      {"e3012_no_main.cm", diag_code::kInvalidMainEntry, Severity::Error, 1, "void main(void)",
+       false, nullptr},
   };
 
   for (const auto& item : cases) {

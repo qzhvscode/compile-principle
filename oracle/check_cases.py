@@ -88,13 +88,18 @@ def main() -> int:
         if opts.keyword and opts.keyword not in rel:
             continue
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        source_name = meta.get("source", "prog.pl0")
+        if meta.get("lang") == "cminus" or source_name.endswith(".cm"):
+            skipped += 1
+            print(f"[跳过] {rel}：参考解释器只实现 PL/0")
+            continue
         args = meta.get("args", [])
         ok, comments = supported(args)
         if not ok:
             skipped += 1
             print(f"[跳过] {rel}：参考解释器只实现严格模式（args={args}）")
             continue
-        source_path = meta_path.parent / meta.get("source", "prog.pl0")
+        source_path = meta_path.parent / source_name
         source = source_path.read_text(encoding="utf-8")
         todo = meta.get("status") == "todo"
         problems: list[str] = []

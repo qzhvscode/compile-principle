@@ -1,0 +1,10 @@
+{
+  "title": "C− 程序入口不是 void main(void) 触发 E3012",
+  "owner": "B",
+  "milestone": "M4",
+  "status": "active",
+  "lang": "cminus",
+  "source": "prog.cm",
+  "expect": "compile-error",
+  "diags": [3012]
+}
