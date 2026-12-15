@@ -110,10 +110,9 @@ avg_rescan_token_ratio=0.858683 avg_rescan_lines=11.3608 avg_reparsed_tokens=51.
   `{"accept":...,"line":N}`（词法错误优先按首错行）。
 - `tools/flexbison/CMakeLists.txt`：`find_package(FLEX/BISON REQUIRED)`，独立目标
   `pl0_flexbison`（不加 `PL0_WERROR`），注册 CTest `flexbison.compare`（`LABELS flexbison`）。
-- `compare.py`：PR #44 时语料对 `tests/cases/**/*.pl0`（PR #44 时 143 个用例；当前主干用例
-  增至 198 个，对应 2198 个程序）+ `pl0 fuzz gen --count=2000 --seed=1` 生成的 2000 个随机
-  程序，共 2143 个程序逐项对比：词法流一致 2143/2143、接受/拒绝判定与 RD 一致 2143/2143、
-  31 个被拒程序首错行号一致 31/31 = 100.00%。脚本还输出吞吐量（MB/s）与
+- `compare.py`：PR #44 时的语料为 143 个用例加 2000 个随机程序，共 2143 个。逐项对比结果：
+  词法流一致 2143/2143、接受/拒绝判定与 RD 一致 2143/2143、31 个被拒程序首错行号一致
+  31/31 = 100.00%。当前主干用例已增至 198 个，尚未按 2198 个程序重跑。脚本还输出吞吐量（MB/s）与
   代码行数对比；其中吞吐量统计包含子进程启动与 JSON 序列化开销，且两端工作量不同
   （C++ 端经 `pl0 dump` 输出 RD 结果，Flex/Bison 端另起 `--tokens` 与 `--parse` 两次进程），
   **不作为纯解析速度对比依据**。对照代码行数时，手写前端还包含错误恢复与完整事件流输出，
