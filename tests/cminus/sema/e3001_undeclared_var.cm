@@ -1,0 +1,5 @@
+void main(void) {
+  int count;
+  count = 1;
+  output(cont);
+}

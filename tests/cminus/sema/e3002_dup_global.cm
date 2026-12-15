@@ -1,0 +1,5 @@
+int g;
+int g;
+void main(void) {
+  g = 1;
+}

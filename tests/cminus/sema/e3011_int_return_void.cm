@@ -1,0 +1,6 @@
+int f(void) {
+  return;
+}
+void main(void) {
+  output(f());
+}

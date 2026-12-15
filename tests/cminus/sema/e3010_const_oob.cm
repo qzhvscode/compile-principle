@@ -1,0 +1,4 @@
+void main(void) {
+  int a[4];
+  a[4] = 1;
+}

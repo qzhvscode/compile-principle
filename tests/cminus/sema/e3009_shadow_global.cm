@@ -1,0 +1,6 @@
+int x;
+void main(void) {
+  int x;
+  x = 42;
+  output(x);
+}
