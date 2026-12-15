@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="758" height="422" viewBox="0 0 758 422">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #ffffff; }
+    .fig-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
+    .fig-sub { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #444444; }
+    .sec-title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 14px; font-weight: 700; fill: #111111; }
+    .label { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; fill: #111111; }
+    .label-b { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 12px; font-weight: 700; fill: #111111; }
+    .mono { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; fill: #111111; }
+    .mono-b { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 11px; font-weight: 700; fill: #111111; }
+    .small { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 10px; fill: #333333; }
+    .edge-label { font-family: 'JetBrains Mono', 'Consolas', 'Noto Sans Mono CJK SC', 'Courier New', monospace; font-size: 10px; font-weight: 700; fill: #111111; }
+    .box { fill: #ffffff; stroke: #111111; stroke-width: 1.5; }
+    .box-tint { fill: #f3f4f6; stroke: #111111; stroke-width: 1.5; }
+    .box-dark { fill: #e5e7eb; stroke: #111111; stroke-width: 1.8; }
+    .box-dash { fill: #ffffff; stroke: #333333; stroke-width: 1.3; stroke-dasharray: 5,3; }
+    .edge { fill: none; stroke: #111111; stroke-width: 1.4; stroke-linejoin: round; }
+    .edge-muted { fill: none; stroke: #444444; stroke-width: 1.2; stroke-linejoin: round; }
+    .edge-bp { fill: none; stroke: #111111; stroke-width: 1.8; stroke-dasharray: 6,3; stroke-linejoin: round; }
+    .divider { stroke: #9ca3af; stroke-width: 1; }
+
+  </style>
+  <rect class="bg" x="0" y="0" width="758" height="422"/>
+  <text class="fig-title" x="24" y="28">打印版局部图：fact 过程 if 语句抽象语法树（AST）</text>
+  <text class="fig-sub" x="24" y="47">聚焦 examples/fact.pl0 第 6–7 行 if 语句子树，共 18 个语义节点（灰底为内部构型，圆角白框为符号/字面量叶子，括号内为 SymId）</text>
+  <line class="divider" x1="24" y1="56" x2="734" y2="56"/>
+  <g class="edges">
+    <path class="edge" d="M 298 94 C 298 110, 88 110, 88 126"/>
+    <path class="edge" d="M 88 170 C 88 186, 53 186, 53 202"/>
+    <path class="edge" d="M 88 170 C 88 186, 123 186, 123 202"/>
+    <path class="edge" d="M 298 94 C 298 110, 228 110, 228 126"/>
+    <path class="edge" d="M 228 154 C 228 178, 193 178, 193 202"/>
+    <path class="edge" d="M 228 154 C 228 178, 263 178, 263 202"/>
+    <path class="edge" d="M 298 94 C 298 110, 509 110, 509 126"/>
+    <path class="edge" d="M 509 154 C 509 178, 402 178, 402 202"/>
+    <path class="edge" d="M 402 230 C 402 254, 344 254, 344 278"/>
+    <path class="edge" d="M 402 230 C 402 254, 460 254, 460 278"/>
+    <path class="edge" d="M 460 322 C 460 338, 425 338, 425 354"/>
+    <path class="edge" d="M 460 322 C 460 338, 495 338, 495 354"/>
+    <path class="edge" d="M 509 154 C 509 178, 617 178, 617 202"/>
+    <path class="edge" d="M 617 230 C 617 254, 565 254, 565 278"/>
+    <path class="edge" d="M 617 230 C 617 254, 670 254, 670 278"/>
+    <path class="edge" d="M 670 322 C 670 338, 635 338, 635 354"/>
+    <path class="edge" d="M 670 322 C 670 338, 705 338, 705 354"/>
+  </g>
+  <g class="nodes">
+    <rect class="box-tint" x="269" y="66" width="58" height="28" rx="4" ry="4"/>
+    <text class="label-b" x="298" y="82" text-anchor="middle">If</text>
+    <rect class="box-tint" x="57" y="126" width="62" height="44" rx="4" ry="4"/>
+    <text class="label-b" x="88" y="142" text-anchor="middle">Compare</text>
+    <text class="mono" x="88" y="158" text-anchor="middle">&lt;=</text>
+    <rect class="box" x="24" y="202" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="53" y="218" text-anchor="middle">Name</text>
+    <text class="mono" x="53" y="234" text-anchor="middle">k (s5)</text>
+    <rect class="box" x="94" y="202" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="123" y="218" text-anchor="middle">Number</text>
+    <text class="mono" x="123" y="234" text-anchor="middle">1</text>
+    <rect class="box-tint" x="199" y="126" width="58" height="28" rx="4" ry="4"/>
+    <text class="label-b" x="228" y="142" text-anchor="middle">Assign</text>
+    <rect class="box" x="164" y="202" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="193" y="218" text-anchor="middle">Name</text>
+    <text class="mono" x="193" y="234" text-anchor="middle">r (s3)</text>
+    <rect class="box" x="234" y="202" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="263" y="218" text-anchor="middle">Number</text>
+    <text class="mono" x="263" y="234" text-anchor="middle">1</text>
+    <rect class="box-tint" x="475" y="126" width="68" height="28" rx="4" ry="4"/>
+    <text class="label-b" x="509" y="142" text-anchor="middle">Compound</text>
+    <rect class="box-tint" x="373" y="202" width="58" height="28" rx="4" ry="4"/>
+    <text class="label-b" x="402" y="218" text-anchor="middle">Call</text>
+    <rect class="box" x="304" y="278" width="80" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="344" y="294" text-anchor="middle">Name</text>
+    <text class="mono" x="344" y="310" text-anchor="middle">fact (s4)</text>
+    <rect class="box-tint" x="431" y="278" width="58" height="44" rx="4" ry="4"/>
+    <text class="label-b" x="460" y="294" text-anchor="middle">Binary</text>
+    <text class="mono" x="460" y="310" text-anchor="middle">-</text>
+    <rect class="box" x="396" y="354" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="425" y="370" text-anchor="middle">Name</text>
+    <text class="mono" x="425" y="386" text-anchor="middle">k (s5)</text>
+    <rect class="box" x="466" y="354" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="495" y="370" text-anchor="middle">Number</text>
+    <text class="mono" x="495" y="386" text-anchor="middle">1</text>
+    <rect class="box-tint" x="588" y="202" width="58" height="28" rx="4" ry="4"/>
+    <text class="label-b" x="617" y="218" text-anchor="middle">Assign</text>
+    <rect class="box" x="536" y="278" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="565" y="294" text-anchor="middle">Name</text>
+    <text class="mono" x="565" y="310" text-anchor="middle">r (s3)</text>
+    <rect class="box-tint" x="641" y="278" width="58" height="44" rx="4" ry="4"/>
+    <text class="label-b" x="670" y="294" text-anchor="middle">Binary</text>
+    <text class="mono" x="670" y="310" text-anchor="middle">*</text>
+    <rect class="box" x="606" y="354" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="635" y="370" text-anchor="middle">Name</text>
+    <text class="mono" x="635" y="386" text-anchor="middle">r (s3)</text>
+    <rect class="box" x="676" y="354" width="58" height="44" rx="12" ry="12"/>
+    <text class="label-b" x="705" y="370" text-anchor="middle">Name</text>
+    <text class="mono" x="705" y="386" text-anchor="middle">k (s5)</text>
+  </g>
+</svg>

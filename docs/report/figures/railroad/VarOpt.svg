@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="652" height="176" viewBox="0 0 652 176">
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="194" viewBox="0 0 360 194">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,44 +15,45 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="652" height="176"/>
+  <rect class="bg" x="0" y="0" width="360" height="194"/>
   <g class="rule-panel" data-rule="VarOpt">
     <text class="title" x="24" y="20">VarOpt</text>
-    <text class="subtitle" x="24" y="37">VarOpt ::= [ &#39;var&#39; IDENT { &#39;,&#39; IDENT } ]  [还原自: VarItem, VarTail]</text>
-    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
-    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <text class="subtitle" x="24" y="37">VarOpt ::= [ &#39;var&#39; IDENT { &#39;,&#39; IDENT } ] </text>
+    <text class="subtitle" x="24" y="52">[还原自: VarItem, VarTail]</text>
+    <line class="track" x1="28" y1="118" x2="42" y2="118"/>
+    <circle class="endpoint" cx="24" cy="118" r="4"/>
     <g data-ebnf="optional">
-    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
-    <line class="track" x1="248" y1="100" x2="268" y2="100"/>
-    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 248 72 A 10 10 0 0 1 258 82 L 258 90 A 10 10 0 0 0 268 100"/>
-    <polygon class="arrow" points="151,69 157,72 151,75"/>
+    <line class="track" x1="42" y1="118" x2="62" y2="118"/>
+    <line class="track" x1="248" y1="118" x2="268" y2="118"/>
+    <path class="track bypass" d="M 42 118 A 10 10 0 0 0 52 108 L 52 100 A 10 10 0 0 1 62 90 L 248 90 A 10 10 0 0 1 258 100 L 258 108 A 10 10 0 0 0 268 118"/>
+    <polygon class="arrow" points="151,87 157,90 151,93"/>
     <g class="node-term">
-      <rect class="term" x="62" y="86" width="56" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="90" y="105">var</text>
+      <rect class="term" x="62" y="104" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="90" y="123">var</text>
     </g>
-    <line class="track" x1="118" y1="100" x2="134" y2="100"/>
-    <polygon class="arrow" points="122,97 128,100 122,103"/>
+    <line class="track" x1="118" y1="118" x2="134" y2="118"/>
+    <polygon class="arrow" points="122,115 128,118 122,121"/>
     <g data-ebnf="loop">
-    <line class="track" x1="134" y1="100" x2="154" y2="100"/>
-    <line class="track" x1="228" y1="100" x2="248" y2="100"/>
-    <path class="track" d="M 228 100 A 10 10 0 0 1 238 110 L 238 132 A 10 10 0 0 1 228 142"/>
-    <path class="track" d="M 154 142 A 10 10 0 0 1 144 132 L 144 110 A 10 10 0 0 1 154 100"/>
-    <polygon class="arrow" points="235,117 238,123 241,117"/>
-    <polygon class="arrow" points="141,125 144,119 147,125"/>
-    <line class="track" x1="154" y1="142" x2="169" y2="142"/>
-    <line class="track" x1="213" y1="142" x2="228" y2="142"/>
+    <line class="track" x1="134" y1="118" x2="154" y2="118"/>
+    <line class="track" x1="228" y1="118" x2="248" y2="118"/>
+    <path class="track" d="M 228 118 A 10 10 0 0 1 238 128 L 238 150 A 10 10 0 0 1 228 160"/>
+    <path class="track" d="M 154 160 A 10 10 0 0 1 144 150 L 144 128 A 10 10 0 0 1 154 118"/>
+    <polygon class="arrow" points="235,135 238,141 241,135"/>
+    <polygon class="arrow" points="141,143 144,137 147,143"/>
+    <line class="track" x1="154" y1="160" x2="169" y2="160"/>
+    <line class="track" x1="213" y1="160" x2="228" y2="160"/>
     <g class="node-term">
-      <rect class="term" x="169" y="128" width="44" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="191" y="147">,</text>
+      <rect class="term" x="169" y="146" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="191" y="165">,</text>
     </g>
     <g class="node-term">
-      <rect class="term" x="154" y="86" width="74" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="191" y="105">IDENT</text>
+      <rect class="term" x="154" y="104" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="191" y="123">IDENT</text>
     </g>
     </g>
     </g>
-    <line class="track" x1="268" y1="100" x2="282" y2="100"/>
-    <circle class="endpoint" cx="286" cy="100" r="5"/>
-    <circle class="endpoint-end" cx="286" cy="100" r="2.2"/>
+    <line class="track" x1="268" y1="118" x2="282" y2="118"/>
+    <circle class="endpoint" cx="286" cy="118" r="5"/>
+    <circle class="endpoint-end" cx="286" cy="118" r="2.2"/>
   </g>
 </svg>

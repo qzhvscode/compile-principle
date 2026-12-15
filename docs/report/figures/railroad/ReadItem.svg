@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="210" height="114" viewBox="0 0 210 114">
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="117" viewBox="0 0 360 117">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,18 +15,18 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="210" height="114"/>
+  <rect class="bg" x="0" y="0" width="360" height="117"/>
   <g class="rule-panel" data-rule="ReadItem">
     <text class="title" x="24" y="20">ReadItem</text>
     <text class="subtitle" x="24" y="37">ReadItem ::= IDENT</text>
-    <line class="track" x1="28" y1="80" x2="42" y2="80"/>
-    <circle class="endpoint" cx="24" cy="80" r="4"/>
+    <line class="track" x1="28" y1="83" x2="42" y2="83"/>
+    <circle class="endpoint" cx="24" cy="83" r="4"/>
     <g class="node-term">
-      <rect class="term" x="42" y="66" width="74" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="79" y="85">IDENT</text>
+      <rect class="term" x="42" y="69" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="79" y="88">IDENT</text>
     </g>
-    <line class="track" x1="116" y1="80" x2="130" y2="80"/>
-    <circle class="endpoint" cx="134" cy="80" r="5"/>
-    <circle class="endpoint-end" cx="134" cy="80" r="2.2"/>
+    <line class="track" x1="116" y1="83" x2="130" y2="83"/>
+    <circle class="endpoint" cx="134" cy="83" r="5"/>
+    <circle class="endpoint-end" cx="134" cy="83" r="2.2"/>
   </g>
 </svg>

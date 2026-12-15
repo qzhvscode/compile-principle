@@ -10,7 +10,8 @@ python3 tools/report/figures.py --pl0 <pl0 可执行文件路径> [--out docs/re
 
 ## 生成产物
 
-1. **`railroad/*.svg`（共 36 张）与 `railroad/index.md`**：调用 `<pl0> grammar --railroad -o <out>/railroad`，从内嵌严格文法生成全部 35 个非终结符的 EBNF 铁路图与核心构型总览 `overview.svg`。
-2. **阶乘贯穿例（`examples/fact.pl0`）5 张内部视图（`.svg` + `.dot`）**：调用 `<pl0> dump examples/fact.pl0 --what=parse_tree,ast,annotated_tree,attribute_graph,quad,symtab --profile=advanced --json`，使用内置纯 Python SVG 布局引擎输出 `fact_parse_tree`、`fact_ast`、`fact_annotated_tree`、`fact_attribute_graph`、`fact_cfg`。
-3. **系统架构与端到端运行流程**：程序生成 `architecture.svg` 与 `runtime_flow.svg`。
-4. **目录清单**：自动写出 `docs/report/figures/README.md`。
+1. **`railroad/*.svg`（共 36 张）与 `railroad/index.md`**：调用 `<pl0> grammar --railroad -o <out>/railroad`，从内嵌严格文法生成全部 35 个非终结符的 EBNF 铁路图与核心构型总览 `overview.svg`（长副标题与超宽串联自动折行，A4 160mm 宽下等效字号均 ≥ 6.0 pt）。
+2. **阶乘贯穿例（`examples/fact.pl0`）5 张电子版整图（`.svg` + `.dot`）**：调用 `<pl0> dump examples/fact.pl0 --what=parse_tree,ast,annotated_tree,attribute_graph,quad,symtab --profile=advanced --json`，生成 `fact_parse_tree`、`fact_ast`、`fact_annotated_tree`、`fact_attribute_graph`（正交走廊路由，内置 0 边穿节点几何断言）与 `fact_cfg`（最长路径分层，内置 0 边穿块断言）。
+3. **阶乘贯穿例 4 张纸质打印版局部插图**：聚焦 `fact` 过程第 6–7 行 `if` 语句子树，生成 `fact_parse_tree_if.svg`、`fact_ast_if.svg`、`fact_annotated_tree_if.svg`、`fact_attribute_graph_if.svg`。
+4. **系统架构与端到端运行流程**：程序生成 `architecture.svg` 与 `runtime_flow.svg`。
+5. **目录清单**：动态填充真实统计数并写出 `docs/report/figures/README.md`。

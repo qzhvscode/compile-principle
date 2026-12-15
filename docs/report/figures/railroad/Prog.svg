@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="482" height="114" viewBox="0 0 482 114">
+<svg xmlns="http://www.w3.org/2000/svg" width="482" height="117" viewBox="0 0 482 117">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,42 +15,42 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="482" height="114"/>
+  <rect class="bg" x="0" y="0" width="482" height="117"/>
   <g class="rule-panel" data-rule="Prog">
     <text class="title" x="24" y="20">Prog</text>
     <text class="subtitle" x="24" y="37">Prog ::= &#39;program&#39; IDENT &#39;;&#39; Block EOF</text>
-    <line class="track" x1="28" y1="80" x2="42" y2="80"/>
-    <circle class="endpoint" cx="24" cy="80" r="4"/>
+    <line class="track" x1="28" y1="83" x2="42" y2="83"/>
+    <circle class="endpoint" cx="24" cy="83" r="4"/>
     <g class="node-term">
-      <rect class="term" x="42" y="66" width="92" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="88" y="85">program</text>
+      <rect class="term" x="42" y="69" width="92" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="88" y="88">program</text>
     </g>
-    <line class="track" x1="134" y1="80" x2="150" y2="80"/>
-    <polygon class="arrow" points="138,77 144,80 138,83"/>
+    <line class="track" x1="134" y1="83" x2="150" y2="83"/>
+    <polygon class="arrow" points="138,80 144,83 138,86"/>
     <g class="node-term">
-      <rect class="term" x="150" y="66" width="74" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="187" y="85">IDENT</text>
+      <rect class="term" x="150" y="69" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="187" y="88">IDENT</text>
     </g>
-    <line class="track" x1="224" y1="80" x2="240" y2="80"/>
-    <polygon class="arrow" points="228,77 234,80 228,83"/>
+    <line class="track" x1="224" y1="83" x2="240" y2="83"/>
+    <polygon class="arrow" points="228,80 234,83 228,86"/>
     <g class="node-term">
-      <rect class="term" x="240" y="66" width="44" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="262" y="85">;</text>
+      <rect class="term" x="240" y="69" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="262" y="88">;</text>
     </g>
-    <line class="track" x1="284" y1="80" x2="300" y2="80"/>
-    <polygon class="arrow" points="288,77 294,80 288,83"/>
+    <line class="track" x1="284" y1="83" x2="300" y2="83"/>
+    <polygon class="arrow" points="288,80 294,83 288,86"/>
     <g class="node-nonterm">
-      <rect class="nonterm" x="300" y="66" width="68" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="334" y="85">Block</text>
+      <rect class="nonterm" x="300" y="69" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="334" y="88">Block</text>
     </g>
-    <line class="track" x1="368" y1="80" x2="384" y2="80"/>
-    <polygon class="arrow" points="372,77 378,80 372,83"/>
+    <line class="track" x1="368" y1="83" x2="384" y2="83"/>
+    <polygon class="arrow" points="372,80 378,83 372,86"/>
     <g class="node-term">
-      <rect class="term" x="384" y="66" width="56" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="412" y="85">EOF</text>
+      <rect class="term" x="384" y="69" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="412" y="88">EOF</text>
     </g>
-    <line class="track" x1="440" y1="80" x2="454" y2="80"/>
-    <circle class="endpoint" cx="458" cy="80" r="5"/>
-    <circle class="endpoint-end" cx="458" cy="80" r="2.2"/>
+    <line class="track" x1="440" y1="83" x2="454" y2="83"/>
+    <circle class="endpoint" cx="458" cy="83" r="5"/>
+    <circle class="endpoint-end" cx="458" cy="83" r="2.2"/>
   </g>
 </svg>

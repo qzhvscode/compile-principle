@@ -6,15 +6,31 @@
 python3 tools/report/figures.py --pl0 <pl0 可执行文件路径> --out docs/report/figures
 ```
 
-## 插图清单与对应章节
+> **排版使用说明**：阶乘贯穿例的分析树、AST、带注释分析树与属性依赖图均提供两套版本——**完整整图供电子版报告放大查阅**，**局部子图（`*_if.svg`，聚焦 `fact` 过程第 6–7 行 `if` 语句）供纸质 A4 打印版正文章节直接插图**。
+
+## 一、系统设计与语法图（电子版与打印版通用）
 
 | 文件 | 内容说明 | 对应章节 | 来源 |
 |---|---|---|---|
 | [architecture.svg](architecture.svg) | PL/0 Lens 系统总体架构图（多前端、事件/溯源总线、中端、优化、多目标后端与工具链） | 第 3 章 系统设计 | `tools/report/figures.py` |
-| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（含 `PL/0` / `C-` 双管线、`basic` / `advanced` 分流及 `-O0/-O1/-O2`） | 第 3 章 系统设计 | `tools/report/figures.py` |
-| [railroad/overview.svg](railroad/overview.svg) 及 [railroad/index.md](railroad/index.md) | 严格 PL/0 文法 EBNF 铁路图全集（36 张 SVG：全部 35 个非终结符独立图 + 核心构型总览） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |
-| [fact_parse_tree.svg](fact_parse_tree.svg)（[.dot](fact_parse_tree.dot)） | 阶乘贯穿例（`examples/fact.pl0`）具体分析树（252 节点） | 第 5 章 语法分析 | `pl0 dump --what=parse_tree` |
-| [fact_ast.svg](fact_ast.svg)（[.dot](fact_ast.dot)） | 阶乘贯穿例抽象语法树 AST（49 节点，含 SymId 绑定） | 第 5、6 章 语法与语义 | `pl0 dump --what=ast` |
-| [fact_annotated_tree.svg](fact_annotated_tree.svg)（[.dot](fact_annotated_tree.dot)） | 阶乘贯穿例带注释分析树（挂载 185 条属性实例） | 第 6 章 语义分析与属性文法 | `pl0 dump --what=annotated_tree` |
-| [fact_attribute_graph.svg](fact_attribute_graph.svg)（[.dot](fact_attribute_graph.dot)） | 阶乘贯穿例属性依赖与回填 DAG（185 属性、151 边） | 第 6、7 章 属性文法与回填 | `pl0 dump --what=attribute_graph` |
-| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例主程序 `demo` 与递归过程 `fact` 四元式基本块与控制流图 | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |
+| [runtime_flow.svg](runtime_flow.svg) | 端到端编译与运行流程图（含 `PL/0`/`C-` 双管线、`fmt` 前端直出、`explain`/`quiz`/`check`/`LSP` 未优化 `Module` 直出及 `-O0/-O1/-O2`） | 第 3 章 系统设计 | `tools/report/figures.py` |
+| [railroad/overview.svg](railroad/overview.svg) 及 [railroad/index.md](railroad/index.md) | 严格 PL/0 文法 EBNF 铁路图全集（共 36 张 SVG：35 个非终结符独立图 + 核心构型总览） | 第 2 章 语言定义、第 5 章 语法分析 | `pl0 grammar --railroad` |
+| [fact_cfg.svg](fact_cfg.svg)（[.dot](fact_cfg.dot)） | 阶乘贯穿例（`examples/fact.pl0`）2 个函数（`demo`、`fact`）四元式基本块与控制流图 | 第 7、8 章 中间代码与优化 | `pl0 dump --what=quad,symtab` |
+
+## 二、阶乘贯穿例纸质打印版局部插图（聚焦 `fact` 过程 `if` 语句）
+
+| 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |
+|---|---|---|
+| [fact_parse_tree_if.svg](fact_parse_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句具体分析树局部图（98 个节点，阶梯缩进排版） | 第 5 章 语法分析 |
+| [fact_ast_if.svg](fact_ast_if.svg) | `fact` 过程第 6–7 行 `if` 语句抽象语法树局部图（18 个语义节点） | 第 5、6 章 语法与语义 |
+| [fact_annotated_tree_if.svg](fact_annotated_tree_if.svg) | `fact` 过程第 6–7 行 `if` 语句带注释分析树局部图（98 节点，挂载 88 条属性） | 第 6 章 语义分析与属性文法 |
+| [fact_attribute_graph_if.svg](fact_attribute_graph_if.svg) | `fact` 过程 `if` 语句控制流回填属性依赖子图（7 属性、6 边，含 2 条回填边） | 第 6、7 章 属性文法与回填 |
+
+## 三、阶乘贯穿例电子版完整全图（含对应 `.dot` 源码）
+
+| 文件 | 内容说明（数据实时取自本次 `pl0 dump`） | 对应章节 |
+|---|---|---|
+| [fact_parse_tree.svg](fact_parse_tree.svg)（[.dot](fact_parse_tree.dot)） | 完整具体分析树（252 个节点） | 第 5 章 语法分析 |
+| [fact_ast.svg](fact_ast.svg)（[.dot](fact_ast.dot)） | 完整抽象语法树 AST（49 个节点，含 SymId 绑定） | 第 5、6 章 语法与语义 |
+| [fact_annotated_tree.svg](fact_annotated_tree.svg)（[.dot](fact_annotated_tree.dot)） | 完整带注释分析树（252 节点，挂载 185 条属性） | 第 6 章 语义分析与属性文法 |
+| [fact_attribute_graph.svg](fact_attribute_graph.svg)（[.dot](fact_attribute_graph.dot)） | 完整属性依赖与回填 DAG（185 属性、151 边，含 6 条回填边，孤立属性分列于附注区） | 第 6、7 章 属性文法与回填 |

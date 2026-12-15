@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="660" height="176" viewBox="0 0 660 176">
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="194" viewBox="0 0 360 194">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,54 +15,55 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="660" height="176"/>
+  <rect class="bg" x="0" y="0" width="360" height="194"/>
   <g class="rule-panel" data-rule="Exp">
     <text class="title" x="24" y="20">Exp</text>
-    <text class="subtitle" x="24" y="37">Exp ::= [ &#39;+&#39; | &#39;-&#39; ] Term { AddOp Term }  [还原自: SignOpt, AddTail]</text>
-    <line class="track" x1="28" y1="100" x2="42" y2="100"/>
-    <circle class="endpoint" cx="24" cy="100" r="4"/>
+    <text class="subtitle" x="24" y="37">Exp ::= [ &#39;+&#39; | &#39;-&#39; ] Term { AddOp Term } </text>
+    <text class="subtitle" x="24" y="52">[还原自: SignOpt, AddTail]</text>
+    <line class="track" x1="28" y1="118" x2="42" y2="118"/>
+    <circle class="endpoint" cx="24" cy="118" r="4"/>
     <g data-ebnf="optional">
-    <line class="track" x1="42" y1="100" x2="62" y2="100"/>
-    <line class="track" x1="146" y1="100" x2="166" y2="100"/>
-    <path class="track bypass" d="M 42 100 A 10 10 0 0 0 52 90 L 52 82 A 10 10 0 0 1 62 72 L 146 72 A 10 10 0 0 1 156 82 L 156 90 A 10 10 0 0 0 166 100"/>
-    <polygon class="arrow" points="100,69 106,72 100,75"/>
+    <line class="track" x1="42" y1="118" x2="62" y2="118"/>
+    <line class="track" x1="146" y1="118" x2="166" y2="118"/>
+    <path class="track bypass" d="M 42 118 A 10 10 0 0 0 52 108 L 52 100 A 10 10 0 0 1 62 90 L 146 90 A 10 10 0 0 1 156 100 L 156 108 A 10 10 0 0 0 166 118"/>
+    <polygon class="arrow" points="100,87 106,90 100,93"/>
     <g data-ebnf="choice">
-    <line class="track" x1="62" y1="100" x2="82" y2="100"/>
-    <line class="track" x1="126" y1="100" x2="146" y2="100"/>
+    <line class="track" x1="62" y1="118" x2="82" y2="118"/>
+    <line class="track" x1="126" y1="118" x2="146" y2="118"/>
     <g class="node-term">
-      <rect class="term" x="82" y="86" width="44" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="104" y="105">+</text>
+      <rect class="term" x="82" y="104" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="104" y="123">+</text>
     </g>
-    <path class="track" d="M 62 100 A 10 10 0 0 1 72 110 L 72 132"/>
-    <path class="track" d="M 136 132 L 136 110 A 10 10 0 0 1 146 100"/>
-    <path class="track" d="M 72 132 A 10 10 0 0 0 82 142"/>
-    <path class="track" d="M 126 142 A 10 10 0 0 0 136 132"/>
+    <path class="track" d="M 62 118 A 10 10 0 0 1 72 128 L 72 150"/>
+    <path class="track" d="M 136 150 L 136 128 A 10 10 0 0 1 146 118"/>
+    <path class="track" d="M 72 150 A 10 10 0 0 0 82 160"/>
+    <path class="track" d="M 126 160 A 10 10 0 0 0 136 150"/>
     <g class="node-term">
-      <rect class="term" x="82" y="128" width="44" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="104" y="147">-</text>
+      <rect class="term" x="82" y="146" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="104" y="165">-</text>
     </g>
     </g>
     </g>
-    <line class="track" x1="166" y1="100" x2="182" y2="100"/>
-    <polygon class="arrow" points="170,97 176,100 170,103"/>
+    <line class="track" x1="166" y1="118" x2="182" y2="118"/>
+    <polygon class="arrow" points="170,115 176,118 170,121"/>
     <g data-ebnf="loop">
-    <line class="track" x1="182" y1="100" x2="206" y2="100"/>
-    <line class="track" x1="266" y1="100" x2="290" y2="100"/>
-    <path class="track" d="M 270 100 A 10 10 0 0 1 280 110 L 280 132 A 10 10 0 0 1 270 142"/>
-    <path class="track" d="M 202 142 A 10 10 0 0 1 192 132 L 192 110 A 10 10 0 0 1 202 100"/>
-    <polygon class="arrow" points="277,117 280,123 283,117"/>
-    <polygon class="arrow" points="189,125 192,119 195,125"/>
+    <line class="track" x1="182" y1="118" x2="206" y2="118"/>
+    <line class="track" x1="266" y1="118" x2="290" y2="118"/>
+    <path class="track" d="M 270 118 A 10 10 0 0 1 280 128 L 280 150 A 10 10 0 0 1 270 160"/>
+    <path class="track" d="M 202 160 A 10 10 0 0 1 192 150 L 192 128 A 10 10 0 0 1 202 118"/>
+    <polygon class="arrow" points="277,135 280,141 283,135"/>
+    <polygon class="arrow" points="189,143 192,137 195,143"/>
     <g class="node-nonterm">
-      <rect class="nonterm" x="202" y="128" width="68" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="236" y="147">AddOp</text>
+      <rect class="nonterm" x="202" y="146" width="68" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="236" y="165">AddOp</text>
     </g>
     <g class="node-nonterm">
-      <rect class="nonterm" x="206" y="86" width="60" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="236" y="105">Term</text>
+      <rect class="nonterm" x="206" y="104" width="60" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="236" y="123">Term</text>
     </g>
     </g>
-    <line class="track" x1="290" y1="100" x2="304" y2="100"/>
-    <circle class="endpoint" cx="308" cy="100" r="5"/>
-    <circle class="endpoint-end" cx="308" cy="100" r="2.2"/>
+    <line class="track" x1="290" y1="118" x2="304" y2="118"/>
+    <circle class="endpoint" cx="308" cy="118" r="5"/>
+    <circle class="endpoint-end" cx="308" cy="118" r="2.2"/>
   </g>
 </svg>

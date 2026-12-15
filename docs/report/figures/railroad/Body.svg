@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="714" height="156" viewBox="0 0 714 156">
+<svg xmlns="http://www.w3.org/2000/svg" width="386" height="174" viewBox="0 0 386 174">
   <style>
     .bg { fill: #ffffff; }
     .title { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 16px; font-weight: 700; fill: #111111; }
@@ -15,44 +15,45 @@
     .nonterm { fill: #f3f4f6; stroke: #111111; stroke-width: 1.6; }
     .nonterm-text { font-family: 'Noto Sans CJK SC', 'Microsoft YaHei', 'PingFang SC', 'SimHei', sans-serif; font-size: 13px; font-weight: 600; fill: #111111; text-anchor: middle; }
   </style>
-  <rect class="bg" x="0" y="0" width="714" height="156"/>
+  <rect class="bg" x="0" y="0" width="386" height="174"/>
   <g class="rule-panel" data-rule="Body">
     <text class="title" x="24" y="20">Body</text>
-    <text class="subtitle" x="24" y="37">Body ::= &#39;begin&#39; Statement { &#39;;&#39; Statement } &#39;end&#39;  [还原自: StatementTail]</text>
-    <line class="track" x1="28" y1="80" x2="42" y2="80"/>
-    <circle class="endpoint" cx="24" cy="80" r="4"/>
+    <text class="subtitle" x="24" y="37">Body ::= &#39;begin&#39; Statement { &#39;;&#39; Statement }</text>
+    <text class="subtitle" x="24" y="52">&#39;end&#39;  [还原自: StatementTail]</text>
+    <line class="track" x1="28" y1="98" x2="42" y2="98"/>
+    <circle class="endpoint" cx="24" cy="98" r="4"/>
     <g class="node-term">
-      <rect class="term" x="42" y="66" width="74" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="79" y="85">begin</text>
+      <rect class="term" x="42" y="84" width="74" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="79" y="103">begin</text>
     </g>
-    <line class="track" x1="116" y1="80" x2="132" y2="80"/>
-    <polygon class="arrow" points="120,77 126,80 120,83"/>
+    <line class="track" x1="116" y1="98" x2="132" y2="98"/>
+    <polygon class="arrow" points="120,95 126,98 120,101"/>
     <g data-ebnf="loop">
-    <line class="track" x1="132" y1="80" x2="152" y2="80"/>
-    <line class="track" x1="252" y1="80" x2="272" y2="80"/>
-    <path class="track" d="M 252 80 A 10 10 0 0 1 262 90 L 262 112 A 10 10 0 0 1 252 122"/>
-    <path class="track" d="M 152 122 A 10 10 0 0 1 142 112 L 142 90 A 10 10 0 0 1 152 80"/>
-    <polygon class="arrow" points="259,97 262,103 265,97"/>
-    <polygon class="arrow" points="139,105 142,99 145,105"/>
-    <line class="track" x1="152" y1="122" x2="180" y2="122"/>
-    <line class="track" x1="224" y1="122" x2="252" y2="122"/>
+    <line class="track" x1="132" y1="98" x2="152" y2="98"/>
+    <line class="track" x1="252" y1="98" x2="272" y2="98"/>
+    <path class="track" d="M 252 98 A 10 10 0 0 1 262 108 L 262 130 A 10 10 0 0 1 252 140"/>
+    <path class="track" d="M 152 140 A 10 10 0 0 1 142 130 L 142 108 A 10 10 0 0 1 152 98"/>
+    <polygon class="arrow" points="259,115 262,121 265,115"/>
+    <polygon class="arrow" points="139,123 142,117 145,123"/>
+    <line class="track" x1="152" y1="140" x2="180" y2="140"/>
+    <line class="track" x1="224" y1="140" x2="252" y2="140"/>
     <g class="node-term">
-      <rect class="term" x="180" y="108" width="44" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="202" y="127">;</text>
+      <rect class="term" x="180" y="126" width="44" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="202" y="145">;</text>
     </g>
     <g class="node-nonterm">
-      <rect class="nonterm" x="152" y="66" width="100" height="28" rx="3" ry="3"/>
-      <text class="nonterm-text" x="202" y="85">Statement</text>
+      <rect class="nonterm" x="152" y="84" width="100" height="28" rx="3" ry="3"/>
+      <text class="nonterm-text" x="202" y="103">Statement</text>
     </g>
     </g>
-    <line class="track" x1="272" y1="80" x2="288" y2="80"/>
-    <polygon class="arrow" points="276,77 282,80 276,83"/>
+    <line class="track" x1="272" y1="98" x2="288" y2="98"/>
+    <polygon class="arrow" points="276,95 282,98 276,101"/>
     <g class="node-term">
-      <rect class="term" x="288" y="66" width="56" height="28" rx="14" ry="14"/>
-      <text class="term-text" x="316" y="85">end</text>
+      <rect class="term" x="288" y="84" width="56" height="28" rx="14" ry="14"/>
+      <text class="term-text" x="316" y="103">end</text>
     </g>
-    <line class="track" x1="344" y1="80" x2="358" y2="80"/>
-    <circle class="endpoint" cx="362" cy="80" r="5"/>
-    <circle class="endpoint-end" cx="362" cy="80" r="2.2"/>
+    <line class="track" x1="344" y1="98" x2="358" y2="98"/>
+    <circle class="endpoint" cx="362" cy="98" r="5"/>
+    <circle class="endpoint-end" cx="362" cy="98" r="2.2"/>
   </g>
 </svg>
