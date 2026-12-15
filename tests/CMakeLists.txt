@@ -47,6 +47,11 @@ if(Python3_Interpreter_FOUND)
            COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/opt/gain_table.py"
                    --pl0 $<TARGET_FILE:pl0> -k opt/ --out-dir "${CMAKE_CURRENT_BINARY_DIR}/opt-gain")
   set_tests_properties(oracle.unit oracle.cases opt.gain PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
+  # A 语言服务器端到端冒烟（真实 stdio 管道）
+  add_test(NAME lsp.smoke
+           COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/lsp_smoke.py"
+                   --pl0 $<TARGET_FILE:pl0>)
+  set_tests_properties(lsp.smoke PROPERTIES LABELS lsp TIMEOUT 60 ENVIRONMENT "PYTHONUTF8=1")
 else()
   message(WARNING "未找到 Python 3，跳过用例测试（cases / compliance / oracle）。")
 endif()
