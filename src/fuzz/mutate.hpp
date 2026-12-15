@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pl0::grammar {
+namespace pl0::fuzz {
 
 /// 单词级变异算子（issue #20 Q5）。四类：删除、替换、插入、交换相邻单词。
 /// 一次变异只改**一处**单词，因此「改了什么」永远能说清，失败时也能最小化复现。
@@ -40,4 +40,4 @@ Mutant mutate_once(std::string_view text, std::uint32_t seed, MutationKind kind)
 /// 按 seed, seed+1, … 生成 count 个互不相同的变体；文本里没有单词时返回空。
 std::vector<Mutant> mutate_many(std::string_view text, std::uint32_t seed, int count);
 
-}  // namespace pl0::grammar
+}  // namespace pl0::fuzz
