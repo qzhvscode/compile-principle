@@ -120,7 +120,8 @@ export class CfgPanel {
 
     const lineH = 16;
     const headH = 22;
-    const padX = 24;
+    const sideCorridor = 64; // 左右预留跨层绕行与回边走廊，彻底避免边穿过中间基本块
+    const padX = 24 + sideCorridor;
     const padY = 20;
     const gapX = 36;
     const gapY = 44;
@@ -137,7 +138,7 @@ export class CfgPanel {
     // 计算每层宽高并居中对齐
     const rowWidths: number[] = [];
     const rowHeights: number[] = [];
-    let totalW = 240;
+    let maxRowW = 200;
     for (let l = 0; l <= maxLayer; l++) {
       const row = byLayer.get(l) || [];
       let rw = 0;
@@ -149,17 +150,22 @@ export class CfgPanel {
       }
       rowWidths.push(rw);
       rowHeights.push(rh);
-      totalW = Math.max(totalW, rw + padX * 2 + 56);
+      maxRowW = Math.max(maxRowW, rw);
     }
+    const totalW = maxRowW + padX * 2;
 
     const pos = new Map<number, { x: number; y: number; w: number; h: number }>();
     let curY = padY;
+    let minBlockX = totalW;
+    let maxBlockRight = 0;
     for (let l = 0; l <= maxLayer; l++) {
       const row = byLayer.get(l) || [];
-      let curX = Math.max(padX, (totalW - 36 - rowWidths[l]) / 2);
+      let curX = (totalW - rowWidths[l]) / 2;
       for (const b of row) {
         const s = sizes.get(b.id)!;
         pos.set(b.id, { x: curX, y: curY, w: s.w, h: s.h });
+        minBlockX = Math.min(minBlockX, curX);
+        maxBlockRight = Math.max(maxBlockRight, curX + s.w);
         curX += s.w + gapX;
       }
       curY += rowHeights[l] + gapY;
@@ -195,8 +201,12 @@ export class CfgPanel {
     }
     svg.appendChild(defs);
 
-    // 画边
+    // 画边（回边走最外侧右走廊；跨层边按起点偏左/偏右沿对应外侧走廊绕行，不穿过中间基本块）
     let backIdx = 0;
+    let leftLaneIdx = 0;
+    let rightLaneIdx = 0;
+    const centerX = totalW / 2;
+
     for (const e of cfg.edges) {
       const a = pos.get(e.from);
       const b = pos.get(e.to);
@@ -206,12 +216,28 @@ export class CfgPanel {
       let lx = 0;
       let ly = 0;
       if (e.isBackEdge) {
-        const laneX = totalW - 18 - (backIdx++ % 3) * 14;
+        const laneX = Math.min(totalW - 14, maxBlockRight + 42 + (backIdx++ % 3) * 14);
         const y1 = a.y + a.h / 2;
         const y2 = b.y + b.h / 2;
-        d = `M ${a.x + a.w} ${y1} C ${laneX} ${y1}, ${laneX} ${y2}, ${b.x + b.w} ${y2}`;
+        d = `M ${a.x + a.w} ${y1} L ${laneX} ${y1} L ${laneX} ${y2} L ${b.x + b.w} ${y2}`;
         lx = laneX - 6;
-        ly = (y1 + y2) / 2;
+        ly = (y1 + y2) / 2 - 4;
+      } else if (e.isCrossLayer) {
+        // 跨层跳转边（如 B2 -> B4）：绕开中间层基本块，从左侧或右侧外走廊折线绕行
+        const goLeft = a.x + a.w / 2 < centerX;
+        const y1 = a.y + a.h * 0.65;
+        const y2 = b.y + b.h * 0.5;
+        if (goLeft) {
+          const laneX = Math.max(14, minBlockX - 20 - (leftLaneIdx++ % 4) * 14);
+          d = `M ${a.x} ${y1} L ${laneX} ${y1} L ${laneX} ${y2} L ${b.x} ${y2}`;
+          lx = laneX + 12;
+          ly = (y1 + y2) / 2;
+        } else {
+          const laneX = Math.min(totalW - 22, maxBlockRight + 20 + (rightLaneIdx++ % 4) * 14);
+          d = `M ${a.x + a.w} ${y1} L ${laneX} ${y1} L ${laneX} ${y2} L ${b.x + b.w} ${y2}`;
+          lx = laneX - 12;
+          ly = (y1 + y2) / 2;
+        }
       } else {
         const x1 = a.x + a.w / 2;
         const y1 = a.y + a.h;
@@ -223,13 +249,14 @@ export class CfgPanel {
         ly = midY - 4;
       }
 
-      const cls = e.isBackEdge
+      const baseCls = e.isBackEdge
         ? "cfg-edge back"
         : e.label === "T"
           ? "cfg-edge edge-t"
           : e.label === "F"
             ? "cfg-edge edge-f"
             : "cfg-edge";
+      const cls = e.isCrossLayer ? `${baseCls} cross-layer` : baseCls;
       const marker = e.isBackEdge
         ? "url(#cfg-arr-back)"
         : e.label === "T"

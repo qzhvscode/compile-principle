@@ -16,7 +16,7 @@ cd web && npm ci && npx tsc --noEmit
 cd .. && node web/build.mjs --emsdk <emsdk目录>
 ```
 
-构建产物位于 `web/dist/pl0-workbench.html`（不提交入 Git，也可直接从 GitHub Actions 的 `Web Workbench (WASM + Monaco)` workflow artifact 下载）。将单个 HTML 文件复制到任意目录（含中文与空格路径），用 Chrome / Edge / Firefox 双击打开即可离线使用。
+构建产物位于 `web/dist/pl0-workbench.html`（不提交入 Git，也可直接从 GitHub Actions 的 `Web Workbench (WASM + Monaco)` workflow artifact 下载）。将单个 HTML 文件复制到任意目录（含中文与空格路径），双击即可离线打开（已在 Edge（Chromium）实测验证，基于标准 WebAssembly / Web Worker / ES2020）。
 
 ### 核心能力
 
@@ -45,7 +45,7 @@ cd .. && node web/build.mjs --emsdk <emsdk目录>
 4. **WebAssembly 隔离与健壮性**：
    - `WebAssembly.Module` 仅编译一次，每条命令新建独立实例隔离静态状态；
    - 捕获深递归等 `RangeError` 友好提示「程序嵌套太深」；
-   - 超过 10 秒自动终止并重建 Worker，提示「已停止超时执行」；
+   - 常规死循环触发虚拟机步数上限停下（显示「执行步数超限」），极端耗时命令超过 10 秒自动终止并重建 Worker，提示「已停止超时执行」；
    - 请求号严格防竞态，过期编译/核对结果自动丢弃。
 
 ## 二、本地 HTTP 备用版

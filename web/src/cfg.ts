@@ -59,6 +59,7 @@ export interface CfgEdge {
   to: number;
   label: "T" | "F" | "jmp" | "";
   isBackEdge: boolean;
+  isCrossLayer: boolean;
 }
 
 export interface FunctionCfg {
@@ -195,6 +196,7 @@ export function buildFunctionCfg(
   const edges: CfgEdge[] = rawEdges.map((e) => ({
     ...e,
     isBackEdge: backEdges.has(`${e.from}->${e.to}`),
+    isCrossLayer: false,
   }));
 
   // 去除回边后的前向 DAG 按最长路径分层
@@ -212,6 +214,11 @@ export function buildFunctionCfg(
   }
   for (let i = 0; i < blocks.length; i++) {
     blocks[i].layer = layers[i];
+  }
+  for (const e of edges) {
+    if (!e.isBackEdge && Math.abs(layers[e.to] - layers[e.from]) > 1) {
+      e.isCrossLayer = true;
+    }
   }
 
   return {
