@@ -9,9 +9,9 @@
 
 ## 6.1 分层符号表设计与操作复杂度
 
-PL/0 支持过程嵌套定义与词法静态作用域，内层过程可以访问外层声明的常量、变量、形参和过程，同时允许内层声明遮蔽外层同名标识。为兼顾编译期快速查找与编译后期的全链路溯源查询（`symtab`、`xref`、`explain`、优化器与后端帧布局），`src/sema/symbol_table.hpp` 中的 `pl0::SymbolTable` 采用**「归档向量 + 作用域栈」双层结构**：
+PL/0 支持过程嵌套定义与词法静态作用域，内层过程可以访问外层声明的常量、变量、形参和过程，同时允许内层声明遮蔽外层同名标识。为兼顾编译期快速查找与编译后期的全链路溯源查询（`symtab`、`xref`、`explain`、优化器与后端帧布局），`src/sema/symbol_table.hpp` 中的 `pl0::SymbolTable` 采用「**归档向量 + 作用域栈**」双层结构：
 
-1. **永久归档表（`archive_`）**：类型为 `std::vector<Record>`，所有已声明符号按分配顺序赋予连续 `SymId`（`0, 1, 2, ...`）并永久保留。退出作用域时仅弹出查找栈，不销毁归档项，保证后续中间代码生成、代码优化、目标代码生成与按位置讲解始终能以 $O(1)$ 时间按 `SymId` 查回声明位置、层级、帧内偏移与引用明细。
+1. **永久归档表（`archive_`）**：类型为 `std::vector<Record>`，所有已声明符号按分配顺序赋予连续 `SymId`（`0, 1, 2, ...`）并永久保留。退出作用域时仅弹出查找栈，不销毁归档项，保证后续中间代码生成、代码优化、目标代码生成与按位置讲解始终能以 O(1) 时间按 `SymId` 查回声明位置、层级、帧内偏移与引用明细。
 2. **活跃作用域栈（`scopes_`）**：类型为 `std::vector<Scope>`，与过程嵌套深度一一对应。栈底为程序体作用域（归属合成或命名主程序过程 `SymId = 0`，声明层 `level = -1`，其内部成员位于第 `0` 层），每进入一个 `procedure` 压入一层 `Scope`。每个 `Scope` 维护：
    - `owner`：本层所属过程符号的 `SymId`；
    - `next_offset`：本层局部帧偏移计数器，从 `kFirstLocal = 3` 开始递增（跳过活动记录头部的静态链 SL、动态链 DL 与返回地址 RA 三个槽位）；
@@ -26,16 +26,16 @@ PL/0 支持过程嵌套定义与词法静态作用域，内层过程可以访问
    - 遇到重复或语法受损的过程头时，符号表压入带 `hidden = true` 标记的隐藏恢复符号作为过程体所有者，既保证过程体内部语句仍能正常接受后续语义检查，又不污染父作用域查找表、`xref` 与 `S08` 统计；
    - 解析失败但可绑定到某个错误种类符号的引用会记入 `failed_bindings_`（`struct FailedBinding`），供 `explain` 在含错程序下继续展示失败绑定原因。
 
-下表汇总 `SymbolTable` 核心操作的时间与空间复杂度（设嵌套深度为 $d$，当前层声明数为 $m$，归档总符号数为 $N$，活跃作用域可见符号总数为 $V$）：
+下表汇总 `SymbolTable` 核心操作的时间与空间复杂度（设嵌套深度为 *d*，当前层声明数为 *m*，归档总符号数为 *N*，活跃作用域可见符号总数为 *V*）：
 
 | 操作 | 方法签名 | 实现方式 | 时间复杂度 | 说明 |
 |---|---|---|---|---|
-| 开启/关闭作用域 | `begin_program` / `begin_proc` / `end_proc` | 压栈初始化 `Scope`；弹栈遍历 `declarations` 检查 `S08` | 压栈均摊 $O(1)$；弹栈 $O(m)$ | `archive_` 永久保留记录，不释放 `SymId` |
-| 声明符号与偏移分配 | `declare_const` / `declare_var` / `declare_param` | 本层 `unordered_map` 查重 + 外层遮蔽扫描 + `archive_.push_back` | 均摊 $O(d)$（同层判重 $O(1)$） | `Var`/`Param` 顺次占 `next_offset++`；`Const` 不占槽 |
-| 结算帧宽 | `block_ready()` | 将 `scopes_.back().next_offset` 写回 `owner` 的 `frame_size` | $O(1)$ | 在过程体 `begin` 前触发 |
-| 标识符解析 | `resolve` / `resolve_call` | 自栈顶向栈底逐层查 `Scope::names`，未命中时扫描可见名做拼写建议 | 命中均摊 $O(d)$；未命中 $O(V)$ | 同时累加引用计数、读写标记与 `xref` 条目 |
-| 按编号查符号 | `symbol(SymId)` / `hidden(SymId)` | 直接下标访问 `archive_.at(id)` | $O(1)$ | 供 IR、优化、后端与 `explain` 高频读取 |
-| 导出说明—引用表 | `xref()` | 顺序遍历 `archive_`，跳过合成主程序与隐藏符号 | $O(N + R)$（$R$ 为总引用次数） | 保持确定性 `SymId` 升序 |
+| 开启/关闭作用域 | `begin_program` / `begin_proc` / `end_proc` | 压栈初始化 `Scope`；弹栈遍历 `declarations` 检查 `S08` | 压栈均摊 O(1)；弹栈 O(*m*) | `archive_` 永久保留记录，不释放 `SymId` |
+| 声明符号与偏移分配 | `declare_const` / `declare_var` / `declare_param` | 本层 `unordered_map` 查重 + 外层遮蔽扫描 + `archive_.push_back` | 均摊 O(*d*)（同层判重 O(1)） | `Var`/`Param` 顺次占 `next_offset++`；`Const` 不占槽 |
+| 结算帧宽 | `block_ready()` | 将 `scopes_.back().next_offset` 写回 `owner` 的 `frame_size` | O(1) | 在过程体 `begin` 前触发 |
+| 标识符解析 | `resolve` / `resolve_call` | 自栈顶向栈底逐层查 `Scope::names`，未命中时扫描可见名做拼写建议 | 命中均摊 O(*d*)；未命中 O(*V*) | 同时累加引用计数、读写标记与 `xref` 条目 |
+| 按编号查符号 | `symbol(SymId)` / `hidden(SymId)` | 直接下标访问 `archive_.at(id)` | O(1) | 供 IR、优化、后端与 `explain` 高频读取 |
+| 导出说明—引用表 | `xref()` | 顺序遍历 `archive_`，跳过合成主程序与隐藏符号 | O(*N* + *R*)（*R* 为总引用次数） | 保持确定性 `SymId` 升序 |
 
 ---
 
@@ -77,7 +77,7 @@ PL/0 支持过程嵌套定义与词法静态作用域，内层过程可以访问
 | `S04` | `E3004` | 错误 | PL/0、C− | **已实现** | `call` 或函数调用目标不是过程/函数（如变量、常量、数组） | `tests/cases/errors/e3004_not_callable`；`tests/cminus/sema/e3004_*.cm` |
 | `S05` | `E3005` | 错误 | PL/0、C− | **已实现** | 过程名或 `void` 函数调用结果用于值表达式/条件表达式 | `tests/cases/errors/e3005_not_a_value`；`tests/cminus/sema/e3005_*.cm` |
 | `S06` | `E3006` | 错误 | PL/0、C− | **已实现** | 实参数量不匹配，或 C− 中标量/数组传递方式不匹配 | `tests/cases/errors/e3006_argument_mismatch`；`tests/cminus/sema/e3006_*.cm` |
-| `S07` | `E3007` | 警告 | PL/0、C− | **已实现** | 编译期已知除数为零：PL/0 仅检查除数是否为直接字面量 `0`（不折叠如 `4 / (1 - 1)`，留待运行时报 `E5000`）；C− 支持常量折叠判零；两者均不改变运行语义，仍保留 `Div` 交运行时报 `E5000` | `tests/cases/errors/e3007_div_zero`；`tests/cminus/sema/e3007_*.cm` |
+| `S07` | `E3007` | 警告 | PL/0、C− | **已实现** | 编译期已知除数为零：PL/0 在右操作数已知为常量 `0` 时触发 `E3007` 告警，包括直接字面量 `0`、`(0)` 和值为 `0` 的命名常量；不做算术表达式折叠，因此 `4 / (1 - 1)` 与 `4 / (-0)` 在编译期不告警，运行期报 `E5000`；C− 支持常量折叠判零；两者均不改变运行语义，仍保留 `Div` 交运行时报 `E5000` | `tests/cases/errors/e3007_div_zero`；`tests/cminus/sema/e3007_*.cm` |
 | `S08` | `E3008` | 警告 | PL/0 | **已实现** | 作用域结束时符号无引用、变量只写不读或过程从未被外部调用 | `tests/cases/errors/e3008_unused` |
 | `S09` | 未登记 | 警告 | PL/0 | **尚未实现** | 变量可能未赋值即使用（依赖 C 侧 CFG 与到达定值数据流分析） | 缺（跨阶段接口约定见 `docs/error-codes.md`） |
 | `S10`（PL/0 扩展） | 未登记 | 错误 | PL/0 `--ext=array` | **尚未实现** | PL/0 数组扩展的常量下标越界与维数检查（PL/0 侧暂无 `--ext=array` 语法） | 缺（C− 侧同类检查已通过 `E3010` 独立实现） |

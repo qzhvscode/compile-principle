@@ -9,12 +9,12 @@ PL/0 Lens 以 **`include/pl0/*.hpp` 公共契约**为骨干，自上而下分为
 
 ![PL/0 Lens 系统总体架构图](../figures/architecture.svg)
 
-两条源语言管线（`compile_source` 处理 PL/0，`compile_cminus` 处理 C−）在共享的**未优化 `Module`（四元式 + 符号表）**处合龙：
+两条源语言管线（`compile_source` 处理 PL/0，`compile_cminus` 处理 C−）在共享的**未优化 `Module`**（四元式 + 符号表）处合龙：
 
 - **`pl0 fmt`** 仅使用前端词法与递归下降，经事件树直接无损排版输出，不构建 `Module`、不经过优化器；
 - **`pl0 explain`、`pl0 quiz`、`pl0 check` 与 `pl0 lsp`** 直接消费未优化 `Module` 与 `ProvRegistry`（其中 `pl0 explain` 即使在源码含错时也可查询诊断与已有语法/符号路径，并可在无错时经 `compile_module(..., ProvRegistry*)` 纳入 P-code 与运行步溯源；C− 目前仅支持 `explain`，`quiz`/`check`/`lsp` 面向 PL/0）；
 - **错误门禁**（合规要求“有错不执行”）位于代码生成之前：若 `DiagSink` 中存在任何 `Error` 或 `Fatal`，则置 `executable = false` 终止后端生成与执行；
-- **优化器与多目标后端**：无错放行后按 `-O0`（不优化）、`-O1`（`local`/`dce` 两趟）、`-O2`（`local`/`branch`/`licm`/`iv`/`dce` 五趟迭代至收敛）执行四元式优化（遇到含扩展四元式的函数如 C− 整体保守跳过并记录 `RemarkKind::Missed`），最后送入 P-code/VM、WebAssembly 或 LLVM IR 后端。
+- **优化器与多目标后端**：无错放行后按 `-O0`（不优化）、`-O1`（`local`/`dce` 两趟）、`-O2`（`local`/`branch`/`licm`/`iv`/`dce` 五趟迭代至收敛）执行四元式优化（按函数粒度检查，含扩展四元式或带结果 `Call` 的函数整体跳过并记录 `RemarkKind::Missed`），最后送入 P-code/VM、WebAssembly 或 LLVM IR 后端。
 
 ![PL/0 Lens 端到端编译与运行流程图](../figures/runtime_flow.svg)
 
