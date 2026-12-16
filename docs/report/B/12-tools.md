@@ -11,31 +11,31 @@ PL/0 Lens 不仅是一个能够把 PL/0 与 C− 源码编译为目标代码并�
 
 命令行入口 `src/driver/main.cpp` 共登记 **23 个子命令**，其中 **21 个已实现并投入回归测试**，**2 个（`lint`、`test`）在 `pl0 help` 中显式标为 `[待实现]`（执行退出码为 2）**。下表逐条给出各子命令的职责、一条可复现的实测命令与当前状态：
 
-| 子命令 | 负责人 | 主要用途 | 可运行实测命令 | 状态 |
+| 子命令 | 负责人 | 主要用途 | 可运行实测命令（仓库根目录执行） | 预期退出码与状态 |
 |---|---|---|---|---|
-| `run` | D | 编译并在栈式机运行（支持 PL/0、C−、`-O0/-O1/-O2`、`--remarks`、`--json`） | `pl0 run examples/fact.pl0 --input=5` | 已实现 |
-| `build` | D | 仅编译输出目标文件（P-code、WAT、Wasm、LLVM IR） | `pl0 build examples/fact.pl0 --target=wasm -o fact.wasm` | 已实现 |
-| `exec` | D | 直接解释执行 `.pcode` 目标文件 | `pl0 exec examples/backend/factorial.pcode --input=3` | 已实现 |
-| `dump` | 全组 | 导出各阶段中间视图（`tokens`/`events`/`symtab`/`xref`/`quad`/`opt_quad`/`backpatch`/`prov`/`parse_tree`/`ast`/`annotated_tree`/`attribute_graph`/`postfix`/`triples`/`indirect_triples`/`pcode` 等） | `pl0 dump examples/fact.pl0 --what=symtab,quad --json` | 已实现 |
-| `trace` | D | 逐条打印 VM 执行轨迹（`I/T/B/P` 寄存器与帧状态） | `pl0 trace examples/fact.pl0 --input=3` | 已实现 |
-| `fmt` | A | 无损格式化 PL/0 源码（支持 `--check`、`--write`） | `pl0 fmt examples/fact.pl0 --check` | 已实现 |
-| `lsp` | A | 启动零依赖 JSON-RPC 2.0 语言服务器（stdio） | `python3 tools/lsp_smoke.py --pl0 <pl0>` | 已实现 |
-| `lint` | B | 独立静态检查入口（规划用于未赋值/未使用等批量静态告警） | `pl0 help lint`（执行返回退出码 2） | **待实现** |
-| `explain` | B/D | 查询诊断编号百科，或按源码 `行:列` 执行全链路溯源讲解 | `pl0 explain examples/fact.pl0 --at 6:5 --input=3` | 已实现 |
-| `quiz` | B/D | 基于真实编译结果生成确定性答辩自测题并自动判题 | `pl0 quiz examples/fact.pl0 --seed 1 --count 5 --answers` | 已实现 |
-| `check` | B/D | 逐项核对学生手算结果并定位首个差异（9 类核对器） | `pl0 check examples/fact.pl0 --what=quad --answer tests/cases/m0/fact_recursive/expected-quads.md` | 已实现 |
-| `grammar` | A | 导出文法集合（FIRST/FOLLOW/SELECT）、LL(1)/SLR 表与 EBNF 铁路图 | `pl0 grammar --first --follow --select --ll1` | 已实现 |
-| `dfa` | A | 词法正规式 → NFA → 最小 DFA、与手写 DFA 等价性判定及表驱动扫描 | `pl0 dfa --equiv` | 已实现 |
-| `coverage` | A | 统计严格 PL/0 语料的产生式覆盖率（合规 C02 证据） | `pl0 coverage tests/cases/grammar/coverage_full/prog.pl0` | 已实现 |
-| `fix` | A | 对含语法错误的程序给出代价最小的单词级修复建议 | `pl0 fix tests/cases/errors/e2007_missing_end/prog.pl0` | 已实现 |
-| `fuzz` | A | 随机程序生成、四引擎一致性检验与单词级变异测试 | `pl0 fuzz check --count=100 --seed=1` | 已实现 |
-| `debug` | D | 交互式命令行可逆调试（断点、单步、后退、查看/改写变量） | `pl0 debug examples/fact.pl0 --input=3` | 已实现 |
-| `session` | D | 面向调试适配器的 JSON 交互会话接口 | `python3 tests/backend/debug_protocol.py <pl0>` | 已实现 |
-| `profile` | D | 执行剖析（行计数、静态链跳数、调用树对比） | `pl0 profile examples/backend/captures.ir --nonlocal=chain` | 已实现 |
-| `test` | C | 内置测试用例运行器（当前由 `ctest` 与 `tests/run_cases.py` 承担） | `pl0 help test`（执行返回退出码 2） | **待实现** |
-| `doctor` | D | 检查编译器版本、C++ 标准并列出模块进度登记表 | `pl0 doctor` | 已实现 |
-| `version` | D | 输出当前版本号 | `pl0 version` | 已实现 |
-| `help` | D | 输出全部子命令总览或单命令详细用法 | `pl0 help explain` | 已实现 |
+| `run` | D | 编译并在栈式机运行（支持 PL/0、C−、`-O0/-O1/-O2`、`--remarks`、`--json`） | `pl0 run examples/fact.pl0 --input=5`（输出 `120`） | `0` · 已实现 |
+| `build` | D | 仅编译输出目标文件（P-code、WAT、Wasm、LLVM IR） | `pl0 build examples/fact.pl0 --target=wasm -o fact.wasm` | `0` · 已实现 |
+| `exec` | D | 直接解释执行 `.pcode` 目标文件 | `pl0 build examples/fact.pl0 -o fact.pcode && pl0 exec fact.pcode --input=3`（输出 `6`） | `0` · 已实现 |
+| `dump` | 全组 | 导出各阶段中间视图（`tokens`/`events`/`symtab`/`xref`/`quad`/`opt_quad`/`backpatch`/`prov`/`parse_tree`/`ast`/`annotated_tree`/`attribute_graph`/`postfix`/`triples`/`indirect_triples`/`pcode` 等） | `pl0 dump examples/fact.pl0 --what=symtab,quad --json` | `0` · 已实现 |
+| `trace` | D | 逐条打印 VM 执行轨迹（`I/T/B/P` 寄存器与帧状态） | `pl0 trace examples/fact.pl0 --input=3` | `0` · 已实现 |
+| `fmt` | A | 无损格式化 PL/0 源码（支持 `--check`、`--write`） | `pl0 fmt tests/cases/m0/arithmetic/prog.pl0 --check`（规范文件返 `0`；未规范如 `examples/fact.pl0` 返 `1`） | `0`（已规范）/ `1`（待改） · 已实现 |
+| `lsp` | A | 启动零依赖 JSON-RPC 2.0 语言服务器（stdio） | `python3 tools/lsp_smoke.py --pl0 <pl0>` | `0` · 已实现 |
+| `lint` | B | 独立静态检查入口（规划用于未赋值/未使用等批量静态告警） | `pl0 lint examples/fact.pl0`（查看说明用 `pl0 help lint` 返 `0`） | `2` · **待实现** |
+| `explain` | B/D | 查询诊断编号百科，或按源码 `行:列` 执行全链路溯源讲解 | `pl0 explain examples/fact.pl0 --at 6:5 --input=3` | `0` · 已实现 |
+| `quiz` | B/D | 基于真实编译结果生成确定性答辩自测题并自动判题 | `pl0 quiz examples/fact.pl0 --seed 1 --count 5 --answers` | `0` · 已实现 |
+| `check` | B/D | 逐项核对学生手算结果并定位首个差异（9 类核对器） | `pl0 check examples/fact.pl0 --what=quad --answer tests/cases/m0/fact_recursive/expected-quads.md` | `0` · 已实现 |
+| `grammar` | A | 导出文法集合（FIRST/FOLLOW/SELECT）、LL(1)/SLR 表与 EBNF 铁路图 | `pl0 grammar --first --follow --select --ll1` | `0` · 已实现 |
+| `dfa` | A | 词法正规式 → NFA → 最小 DFA、与手写 DFA 等价性判定及表驱动扫描 | `pl0 dfa --equiv` | `0` · 已实现 |
+| `coverage` | A | 统计严格 PL/0 语料的产生式覆盖率（合规 C02 证据） | `pl0 coverage $(find tests/cases -name "prog.pl0" \| sort)`（全语料覆盖 69/69） | `0` · 已实现 |
+| `fix` | A | 对含语法错误的程序给出代价最小的单词级修复建议 | `pl0 fix tests/cases/errors/syntax/e2007-root-end/prog.pl0` | `0` · 已实现 |
+| `fuzz` | A | 随机程序生成、四引擎一致性检验与单词级变异测试 | `pl0 fuzz check --count=100 --seed=1` | `0` · 已实现 |
+| `debug` | D | 交互式命令行可逆调试（断点、单步、后退、查看/改写变量） | `echo q \| pl0 debug examples/fact.pl0 --input=3` | `0` · 已实现 |
+| `session` | D | 面向调试适配器的 JSON 交互会话接口 | `python3 tests/backend/debug_protocol.py <pl0>` | `0` · 已实现 |
+| `profile` | D | 执行剖析（行计数、静态链跳数、调用树对比） | `pl0 profile examples/backend/captures.ir --nonlocal=chain` | `0` · 已实现 |
+| `test` | C | 内置测试用例运行器（当前由 `ctest` 与 `tests/run_cases.py` 承担） | `pl0 test`（查看说明用 `pl0 help test` 返 `0`） | `2` · **待实现** |
+| `doctor` | D | 检查编译器版本、C++ 标准并列出模块进度登记表 | `pl0 doctor` | `0` · 已实现 |
+| `version` | D | 输出当前版本号 | `pl0 version` | `0` · 已实现 |
+| `help` | D | 输出全部子命令总览或单命令详细用法 | `pl0 help explain` | `0` · 已实现 |
 
 ---
 
@@ -140,9 +140,11 @@ PL/0 Lens 不仅是一个能够把 PL/0 与 C− 源码编译为目标代码并�
 
 ```sh
 pl0 help
+pl0 build examples/fact.pl0 -o fact.pcode && pl0 exec fact.pcode --input=3
 pl0 quiz examples/fact.pl0 --seed 1 --count 5 --answers
 pl0 check examples/fact.pl0 --what=quad --answer tests/cases/m0/fact_recursive/expected-quads.md
-pl0 fmt examples/fact.pl0 --check
+pl0 fmt tests/cases/m0/arithmetic/prog.pl0 --check
+pl0 fix tests/cases/errors/syntax/e2007-root-end/prog.pl0
 python3 tools/lsp_smoke.py --pl0 <pl0>
 python3 web/server.py --pl0 <pl0>
 python3 tools/report/figures.py --pl0 <pl0> --out docs/report/figures

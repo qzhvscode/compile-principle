@@ -7,22 +7,22 @@
 
 ## 13.1 全组测试矩阵总览（基线 `27b9deb`）
 
-PL/0 Lens 将单元测试、四引擎交叉对拍、产生式覆盖、三方差分、优化收益交叉核对、多目标差分、LSP 冒烟、Web 工作台逐帧对拍及发布包自检全部接入 `ctest` 与 GitHub Actions 五项跨平台 CI（Linux GCC、Linux Clang + ASan/UBSan、Linux Flex + Bison、Windows MSVC、Windows MinGW g++）。下表汇总基线 `27b9deb` 的全组核验结果：
+PL/0 Lens 将核心单元测试、四引擎交叉对拍、三方差分、多目标差分、LSP 冒烟、Web 工作台逐帧对拍与受控抽样模糊测试接入 `ctest` 及 GitHub Actions 五项跨平台 CI（覆盖 **Linux 与 Windows**：Linux GCC、Linux Clang + ASan/UBSan、Linux Flex + Bison、Windows MSVC、Windows MinGW g++）；大规模全量模糊测试、全量三档收益表与全量 912 组工作台对拍则通过命令行手动复测（macOS 平台不在 CI 矩阵中，由 D 侧在 Apple Clang 17 下另加独立 LSP 浮点解析补丁后实测，该补丁不在主干）。下表汇总基线 `27b9deb` 的全组核验结果，并明确区分 `CTest` 自动规模与手动全量规模：
 
-| 测试项 | 可复现命令 | 规模 / 数量 | 实测结果 | 基线提交 |
-|---|---|---:|---|---|
-| C++ 单元测试套件 | `build/bin/pl0_unit`（`ctest -R "^unit$"`） | 242 个单测 | **242 通过 / 0 失败** | `27b9deb` |
-| 端到端用例回归 | `python3 tests/run_cases.py --pl0 <pl0> --coverage` | 207 个 active 用例（0 todo） | **207 通过 / 0 失败**（PL/0 200 + C− 7） | `27b9deb` |
-| Python 参考解释器与三方差分 | `python3 oracle/check_cases.py <pl0>` | 200 个 PL/0（跳过 7 个 C−） | 参考解释器与 `-O0/-O1/-O2` **0 不一致** | `27b9deb` |
-| 四引擎交叉对拍 | `python3 tools/cross_engine_check.py --pl0 <pl0>` | 198 个 `.pl0` 程序 | 167 五视图全一致、31 首错一致、**0 不一致** | `27b9deb` |
-| 产生式覆盖率（C02） | `pl0 coverage $(find tests/cases -name "prog.pl0" \| sort)` | 198 文件（31 错跳过） | **69 / 69（100%）** | `27b9deb` |
-| 随机程序四引擎对拍 | `pl0 fuzz check --count=10000 --seed=1` | 10,000 程序（4 万次编译） | 0 错误诊断，事件/四元式/符号表/回填 **100% 一致** | `27b9deb` |
-| 10 万轮单词级变异测试 | `pl0 fuzz mutate tests/cases/m0/arithmetic/prog.pl0 --rounds=100000 --seed=1 --chain=2` | 100,000 轮（40 万次编译） | 零异常崩溃；**首错一致率 100%**，完整诊断一致率 **94.187%** | `27b9deb` |
-| 优化收益表与步数交叉核对 | `python3 tools/opt/gain_table.py <pl0>` | 144 程序 / 275 组输入 | `-O2` 总步数 `1268527 → 1264008`（约 **−0.4%**），**0 核对失败** | `27b9deb` |
-| 跨目标差分验证（VM/Wasm/LLVM） | `python3 tests/backend/differential.py <pl0> [--llvm]` | 207 程序（167 可执行 / 304 组输入） | 三档 × 静态链/Display + Wasm（含 λ 提升）**0 差异** | `27b9deb` |
-| 工作台 JS 解释器逐帧对拍 | `node web/tests/check_vm.js <pl0> [--levels=0,1,2]` | CTest 默认 **608 组**（2 档）；全量 **912 组**（3 档） | `P/B/T` 寄存器、输出、总步数与错误 **0 差异** | `27b9deb` |
-| LSP 协议真实子进程冒烟 | `python3 tools/lsp_smoke.py --pl0 <pl0>` | 完整生命周期 + 9 能力 + `vscode/*.json` | 退出码 **0**，全部断言通过 | `27b9deb` |
-| Windows/Linux 发布包解压自检 | `python3 tools/backend/package_release.py <pl0> <zip>` | 含中文空格目录解压 + `self-check` 3 项 + `DEMO.cmd --test` 5 组 | `3/3 PASS` + 5 组核对通过 + VSIX 协议通过 | `27b9deb` |
+| 测试项 | 可复现命令 | CTest 自动规模 | 手动全量规模 | 实测结果 | 基线提交 |
+|---|---|---|---|---|---|
+| C++ 单元测试套件 | `build/bin/pl0_unit`（`ctest -R "^unit$"`） | 242 个单测 | 同左（242 个单测） | **242 通过 / 0 失败** | `27b9deb` |
+| 端到端用例回归 | `python3 tests/run_cases.py --pl0 <pl0> --coverage` | 207 个 active 用例（0 todo） | 同左（PL/0 200 + C− 7） | **207 通过 / 0 失败** | `27b9deb` |
+| Python 参考解释器与三方差分 | `python3 oracle/check_cases.py <pl0>` | 200 个 PL/0（跳过 7 个 C−） | 同左 | 参考解释器与 `-O0/-O1/-O2` **0 不一致** | `27b9deb` |
+| 四引擎交叉对拍 | `python3 tools/cross_engine_check.py --pl0 <pl0>` | 198 个 `.pl0` 程序 | 同左 | 167 五视图全一致、31 首错一致、**0 不一致** | `27b9deb` |
+| 产生式覆盖率（C02） | `pl0 coverage $(find tests/cases -name "prog.pl0" \| sort)` | 未单独注册 CTest | 198 文件（31 错跳过） | **69 / 69（100%）** | `27b9deb` |
+| 随机程序四引擎对拍 | `pl0 fuzz check --count=10000 --seed=1` | 默认/遮蔽各 **300** 程序（`fuzz.random`） | **10,000** 程序（4 万次编译） | 0 错误诊断，事件/四元式/符号表/回填 **100% 一致** | `27b9deb` |
+| 单词级变异模糊测试 | `pl0 fuzz mutate tests/cases/m0/arithmetic/prog.pl0 --rounds=100000 --seed=1 --chain=2` | **3,000** 轮（`fuzz.mutate`） | **100,000** 轮（40 万次编译） | 零异常崩溃；**首错一致率 100%**，完整诊断一致率 **94.187%** | `27b9deb` |
+| 优化收益表与步数交叉核对 | `python3 tools/opt/gain_table.py <pl0>` | `opt/` 子集核对（`opt.gain`） | **144 程序 / 275 组输入** | `-O2` 总步数 `1268527 → 1264008`（约 **−0.4%**），**0 核对失败** | `27b9deb` |
+| 跨目标差分验证（VM/Wasm/LLVM） | `python3 tests/backend/differential.py <pl0> [--llvm]` | 207 程序（含 Node/Wasm，无 LLVM） | 同左（macOS 另加 `--llvm`） | 三档 × 静态链/Display + Wasm（含 λ 提升）**0 差异** | `27b9deb` |
+| 工作台 JS 解释器逐帧对拍 | `node web/tests/check_vm.js <pl0> [--levels=0,1,2]` | **608 组**（`-O0/-O2` 2 档，`web.vm`） | **912 组**（`-O0/-O1/-O2` 3 档） | `P/B/T` 寄存器、输出、总步数与错误 **0 差异** | `27b9deb` |
+| LSP 协议真实子进程冒烟 | `python3 tools/lsp_smoke.py --pl0 <pl0>` | 完整生命周期 + 9 能力（`lsp.smoke`） | 同左 + `vscode/*.json` 校验 | 退出码 **0**，全部断言通过 | `27b9deb` |
+| Windows/Linux 发布包解压自检 | `python3 tools/backend/package_release.py <pl0> <zip>` | CI 的 Linux GCC / Windows MSVC 任务运行 | 中文空格目录解压 + `self-check` 3 项 + `DEMO.cmd --test` 5 组 | `3/3 PASS` + 5 组核对通过 + VSIX 协议通过 | `27b9deb` |
 
 > **本机 CTest 实测汇总**：在 Windows（UCRT64 GCC 14.2 Debug）环境下运行 `ctest --test-dir build --output-on-failure`，全部 **20 / 20** 项测试通过（含 `unit`、`engines.*`、`fuzz.*`、`cases`、`compliance`、`oracle.*`、`opt.gain`、`lsp.smoke`、`backend.*`、`cminus.cli`、`web.server`、`web.vm`）。
 
@@ -49,7 +49,7 @@ PL/0 Lens 将单元测试、四引擎交叉对拍、产生式覆盖、三方差�
 
 ### 13.2.2 规模编译耗时与多目标运行速度（平台口径隔离说明）
 
-> **跨平台数据口径声明**：以下规模编译耗时与多目标运行中位数数据引自 D 侧 [../D/13-test.md](../D/13-test.md) 13.3 节，系在 **macOS arm64 · Apple Clang 17 · Release 构建**下实测取得，**不与本机 Windows Debug 测试数据混列**，且仅覆盖实测的 `rd` 与 `ll1` 两个前端，不外推至 `slr`/`opg` 或任意嵌套深度程序。
+> **跨平台数据口径声明**：以下规模编译耗时与多目标运行中位数数据引自 D 侧 [../D/13-test.md](../D/13-test.md) 13.3 节，系在 **macOS arm64 · Apple Clang 17 · Release 构建**下实测取得（其中主干在 Apple Clang 17 下另应用了 D 侧独立的 LSP 浮点解析补丁，该补丁不在主干），**不与本机 Windows Debug 测试数据混列**，且仅覆盖实测的 `rd` 与 `ll1` 两个前端，不外推至 `slr`/`opg` 或任意嵌套深度程序。
 
 - **编译规模线性扩展（macOS arm64 Release，连续 `write` 语句）**：10,000 / 100,000 / 1,000,000 行源码（分别对应 19,997 / 199,997 / 1,999,997 条 P-code），递归下降 `rd` 耗时依次为 `0.044 s` / `0.397 s` / `4.631 s`，表驱动 `ll1` 耗时依次为 `0.037 s` / `0.414 s` / `4.849 s`，大致呈线性 $O(n)$ 增长；
 - **多目标执行速度（macOS arm64 Release，50,000 行累加输出，含进程启动与写出，三次中位数）**：LLVM 本机程序 `5.1 ms` < C++ 栈式 VM `35.5 ms` < Node/WebAssembly `92.6 ms`。
@@ -65,9 +65,9 @@ PL/0 Lens 将单元测试、四引擎交叉对拍、产生式覆盖、三方差�
 | 1 | 递归下降 `StatementTail` 栈溢出（[PR #39](https://github.com/qzhvscode/compile-principle/pull/39)） | 编译十万行连续并列语句时，默认 `rd` 引擎进程段错误/栈溢出崩溃，`ll1` 正常 | `statement_tail()` 每遇一个 `;` 便递归调用自身，十万级深度耗尽 OS 默认调用栈 | 改为显式循环迭代消费分号与语句，保存各层入口信息后逆序发出配对 `Exit` 事件 | 新增十万条并列语句事件完整性测试，且百万行基准 `rd` 稳定通过 |
 | 2 | 忽略函数返回值导致栈槽覆写（[PR #42](https://github.com/qzhvscode/compile-principle/pull/42)） | C− 或扩展 `.ir` 中调用带返回值函数但丢弃其结果时，后续局部变量值被错误覆盖 | 后端对 `res = None` 的 `Call` 未预留并清理 `B−1` 返回值槽，导致被调过程 `RetVal` 写坏调用者栈顶变量 | 统一为所有函数调用预留返回值槽，调用返回后若未接收结果则立即弹出释放 | 新增「两次忽略函数返回值后原变量仍为 7」回归，并纳入发布包 `self-check` |
 | 3 | 工作台死递归快照占满 4.5 GB 内存（[PR #52](https://github.com/qzhvscode/compile-principle/pull/52)） | 浏览器编译工作台运行死递归程序时，内存迅速飙升至数 GB 导致页面卡死 | `web/js/vm.js` 每执行一步都深拷贝整个运行栈，2 万步深递归累计保存约 2 亿个栈单元（约 4.5 GB） | 增加快照总单元数上限（400 万单元）与深栈绘制截断，超限后仍继续跑完以保留完整输出与总步数 | `web/tests/check_vm.js` 新增死递归内存上限专项断言并入 `web.vm` |
-| 4 | 工作台编译在途改输入混用旧程序（[PR #52](https://github.com/qzhvscode/compile-principle/pull/52)） | 在前一次异步编译尚未返回时修改源码或输入并运行，界面偶发执行旧版 P-code | 异步请求缺少序号/失效校验，旧编译回调或旧状态覆盖新编辑后的运行状态 | 引入请求代次校验，源码变更或编译未就绪时强制重新编译后再运行 | `web/tests/test_server.py` 与前端状态流转回归验证 |
+| 4 | 工作台编译在途改输入混用旧程序（[PR #52](https://github.com/qzhvscode/compile-principle/pull/52)） | 在前一次异步编译尚未返回时修改源码或输入并运行，界面偶发执行旧版 P-code | 异步请求缺少序号/失效校验，旧编译回调或旧状态覆盖新编辑后的运行状态 | 引入请求代次校验，源码变更或编译未就绪时强制重新编译后再运行 | 审查时用浏览器手工复测，无自动回归 |
 | 5 | 含中文注释时诊断列偏移错位（[PR #52](https://github.com/qzhvscode/compile-principle/pull/52) / [PR #38](https://github.com/qzhvscode/compile-principle/pull/38)） | 源码中出现中文字符（如注释或非法字符）时，工作台高亮与 LSP 标红区域整体右偏 | 编译器 `SourcePos` 按 **UTF-8 字节**计列（1 个汉字占 3 字节），而 JS 字符串与 LSP 按 **UTF-16 码元**计列（占 1 码元） | C++ LSP 新增 `src/lsp/convert.cpp` 双向换算，工作台新增 `web/js/text.js` 字节→下标映射 | `test_lsp.cpp` 用 `a中b🙂c` 逐列双向断言；`check_vm.js` 校验中文偏移映射 |
-| 6 | Windows 打包日志中文编码异常（[PR #53](https://github.com/qzhvscode/compile-principle/pull/53)） | Windows CI（cp1252 重定向控制台）打包发布包时，3 项自检全过却在末尾打印中文提示时抛出 `UnicodeEncodeError` | `package_release.py` 未强制日志流编码，重定向至非 UTF-8 管道时写出中文失败；且失败时会覆盖已有成品 | 统一改用 UTF-8 写出重定向日志，并改为临时目录原子生成、含中文空格路径解压自检通过后再替换成品 | `tests/backend/package_release.py` 覆盖首次失败无成品、重复失败旧包不变、成功替换三场景 |
+| 6 | Windows 打包中文日志编码与原子发布保护（[PR #53](https://github.com/qzhvscode/compile-principle/pull/53) / [PR #54](https://github.com/qzhvscode/compile-principle/pull/54)） | Windows CI（cp1252 重定向控制台）打包自检全过后在打印中文成功提示时报 `UnicodeEncodeError`；原流程在解压自检失败时会覆盖旧包 | 重定向管道未强制 UTF-8 编码（#53）；原脚本直接写目标 ZIP 再执行解压校验，失败未隔离旧成品（#54） | **PR #53** 统一改用 UTF-8 写重定向日志；**PR #54** 改为在独立临时目录先解压自检、失败保留旧包、通过后再原子替换成品 | `tests/backend/package_release.py` 覆盖首次失败无成品、重复失败旧包不变、成功替换三场景 |
 | 7 | Windows 盘符大小写导致 DAP 断点失效（[PR #54](https://github.com/qzhvscode/compile-principle/pull/54)） | Windows 下编辑器传入 `c:\...` 而启动配置为 `C:\...` 时，VS Code 断点无法命中 | 调试适配器按区分大小写的字符串精确比对源文件路径 | 在 Win32 平台规范化路径并做大小写无关比较，扩展升级至 `1.0.1` | `tests/backend/debug_protocol.py` 新增同路径不同大小写与不同源文件双断点测试 |
 
 此外，在研发中期还闭环了「`call` 令调用者局部量失效（PR #19，`opt/call_kills_caller_local`）」「32 位回绕下课件例 10.10 归纳变量删除溢出（PR #29，`opt/iv_overflow`）」「OPG 初版未真实查优先表（Issue #20）」与「SLR 初版遇错即停（PR #28）」等关键算法缺陷，均已沉淀为永久回归用例。

@@ -55,6 +55,8 @@ cmake --build build-flexbison --parallel --target pl0 pl0_flexbison
 ctest --test-dir build-flexbison -L flexbison --output-on-failure
 ```
 
+> **平台构建口径说明**：GitHub Actions CI 覆盖 Linux（GCC / Clang+ASan / Flex+Bison）与 Windows（MSVC / MinGW g++）；macOS 平台（Apple Clang 17）由 D 侧在主干代码基础上另加独立的 LSP 浮点解析补丁（该补丁不在主干）后完成构建与全量复测，详见 [../D/13-test.md](../D/13-test.md)。
+
 ### 16.1.4 常用运行与离线工作台启动说明
 
 ```sh
@@ -185,7 +187,7 @@ Token Lexer::next() {
 }
 ```
 
-2. **`src/grammar/opg.cpp` — `OpgTable::build`（FIRSTVT / LASTVT 不动点迭代段）**：
+2. **`src/grammar/opg.cpp` — `OpgTable::build`**（完整原样：FIRSTVT / LASTVT 不动点迭代与优先关系表构造）：
 
 ```cpp
 OpgTable OpgTable::build() {
@@ -193,10 +195,15 @@ OpgTable OpgTable::build() {
   const auto& prods = subgrammar();
 
   // ---- FIRSTVT / LASTVT 不动点迭代（课件第 5 章 S38–S40）----
+  //
   // 教材三条规则，只看右部的前两个符号（P -> X1 X2 …）：
   //   P -> a …       ⇒ a ∈ FIRSTVT(P)
   //   P -> Q a …     ⇒ a ∈ FIRSTVT(P)
   //   P -> Q …       ⇒ FIRSTVT(Q) ⊆ FIRSTVT(P)
+  // 子文法无 ε 产生式；「再看第三、四个符号」不会新增终结符（Q 不可空，
+  // Q 之后能出现的首终结符只可能是紧跟的那个），所以扫两个符号就够。
+  // LASTVT 是它的镜像，对称地从右往左看。
+  //
   // 迭代到不动点：子文法左递归（E -> E + T），必须反复扫到集合不再变化为止。
   bool changed = true;
   while (changed) {
@@ -237,6 +244,52 @@ OpgTable OpgTable::build() {
       }
     }
   }
+
+  // ---- 优先关系表 ----
+  const auto n = static_cast<std::size_t>(TokenKind::Count_);
+  out.table_.assign(n, std::vector<OpgRelation>(n, OpgRelation::None));
+
+  for (const Prod& p : prods) {
+    for (std::size_t i = 0; i + 1 < p.rhs.size(); ++i) {
+      const Sym& a = p.rhs[i];
+      const Sym& b = p.rhs[i + 1];
+
+      // 规则 (2)：a ≐ b（终结符-终结符相邻）
+      if (a.terminal && b.terminal) {
+        out.table_[static_cast<std::size_t>(a.tok)][static_cast<std::size_t>(b.tok)] =
+            OpgRelation::Equal;
+        continue;
+      }
+
+      // 规则 (1)：a ⋖ b（a 终结符，b 非终结符 → a ⋖ FIRSTVT(b)）
+      if (a.terminal && !b.terminal) {
+        auto it = out.firstvt_.find(static_cast<int>(b.nt));
+        if (it != out.firstvt_.end()) {
+          for (TokenKind t : it->second) {
+            out.table_[static_cast<std::size_t>(a.tok)][static_cast<std::size_t>(t)] =
+                OpgRelation::Less;
+          }
+        }
+        continue;
+      }
+
+      // 规则 (3)：a ⋗ b（a 非终结符，b 终结符 → LASTVT(a) ⋗ b）
+      if (!a.terminal && b.terminal) {
+        auto it = out.lastvt_.find(static_cast<int>(a.nt));
+        if (it != out.lastvt_.end()) {
+          for (TokenKind t : it->second) {
+            out.table_[static_cast<std::size_t>(t)][static_cast<std::size_t>(b.tok)] =
+                OpgRelation::Greater;
+          }
+        }
+        continue;
+      }
+      // 非终结符-非终结符：子文法里不出现（左递归里相邻符号总有终结符）。
+    }
+  }
+
+  return out;
+}
 ```
 
 ### 16.3.2 B 侧（中端）：拉链回填与溯源 DAG 源码回溯
@@ -333,7 +386,7 @@ Dominators dominators(const FlowGraph& g) {
 }
 ```
 
-2. **`src/opt/licm.cpp` — `judge`（代码外提三条件核查节选）**：
+2. **`src/opt/licm.cpp` — `judge`**（完整原样：代码外提三条件、不活跃条件、防除零与扩展拆分判定）：
 
 ```cpp
 /*
@@ -345,6 +398,8 @@ Dominators dominators(const FlowGraph& g) {
  * 实现思想：逐个检查三个条件：(i) s 所在结点是不是每个出口结点的必经结点；
  *           (ii) A 在循环里有没有别的定值（call 也算）；(iii) 循环里引用 A 的地方，
  *           到达的定值是不是只有 s。条件① = (i)(ii)(iii)，条件② = A 离开循环后不活跃 + (ii)(iii)。
+ *           另外还要求：除数不能可能为 0，运算对象在循环里的定值已经外提。
+ *           对 A 的赋值不能外提时，如果运算本身不变，就只把运算提出去，存进新临时量
  */
 static Verdict judge(const MotionState& st, std::size_t s, const std::vector<bool>& moved,
                      const std::string& temp) {
@@ -378,6 +433,100 @@ static Verdict judge(const MotionState& st, std::size_t s, const std::vector<boo
       break;
     }
   }
+  // (iii) 循环里引用 A 的地方，到达的定值是不是只有 s
+  bool has_other_reach = false;
+  std::size_t other_reach = 0;
+  for (std::size_t i : st.quads) {
+    if (a.ud[i].use.count(A) == 0) continue;
+    std::vector<std::size_t> defs = a.rd.defs_of(i, A);
+    if (defs.size() != 1 || defs[0] != s) {
+      has_other_reach = true;
+      other_reach = i;
+      break;
+    }
+  }
+  // A 离开循环后是不是还活跃
+  bool live_after = a.live_after(loop, A);
+  // 除数可能为 0
+  bool may_trap = false;
+  if (q.op == QOp::Div || q.op == QOp::Mod) {
+    int divisor = 0;
+    may_trap = !constant_of(m, q.a2, divisor) || divisor == 0;
+  }
+  // 第 3 步：运算对象在循环里的定值必须已经外提
+  bool has_pending = false;
+  std::string pending;
+  const Operand* operands[2] = {&q.a1, &q.a2};
+  for (int k = 0; k < 2; k++) {
+    Var v;
+    if (!as_var(m, *operands[k], v)) continue;
+    std::vector<std::size_t> defs = a.rd.defs_of(s, v);
+    bool defined_in_loop = false;
+    for (std::size_t d : defs) {
+      if (site_in_loop(st, d)) defined_in_loop = true;
+    }
+    if (!defined_in_loop) continue;  // 定值都在循环外，不用等
+    // 在循环里有定值：要它是唯一的到达定值、而且已经决定外提了才行
+    // （先判断 defined_in_loop 再看 moved，不然 defs[0] 可能是入口定值，下标越界）
+    bool already_moved = (defs.size() == 1 && moved[defs[0]]);
+    if (!already_moved) {
+      has_pending = true;
+      pending = var_name(m, v);
+    }
+  }
+
+  bool cond1 = !has_undominated && !has_other_def && !has_other_reach;
+  bool cond2 = !live_after && !has_other_def && !has_other_reach;
+  std::string what = quad_text(m, q) + " 是循环（入口 " + block_name(loop.header) + "）的不变运算";
+  Verdict v;
+
+  // 满足条件①或②，可以整条外提
+  if ((cond1 || cond2) && !may_trap && !has_pending) {
+    v.action = MOVE_HOIST;
+    v.message = "代码外提：" + what + "，提到前置结点。";
+    if (cond1) {
+      v.message += "满足条件①：所在结点 " + block_name(block) + " 是全部出口结点的必经结点";
+    } else {
+      v.message += "满足条件②：" + name + " 离开循环后不再活跃";
+    }
+    v.message += "，" + name + " 在循环中只有这一处定值，循环中 " + name + " 的引用只有它能到达";
+    return v;
+  }
+
+  // 不能整条外提，记下原因
+  std::vector<std::string> why;
+  if (has_undominated && live_after) {
+    why.push_back("所在结点 " + block_name(block) + " 不是出口结点 " + block_name(undominated_exit) +
+                  " 的必经结点（条件①(i)），而且 " + name + " 离开循环后仍活跃（条件②）");
+  }
+  if (has_other_def) {
+    if (f.code[other_def].op == QOp::Call) {
+      why.push_back("第 " + std::to_string(other_def) + " 条 call 可能改写 " + name + "（条件①(ii)）");
+    } else {
+      why.push_back(name + " 在循环中第 " + std::to_string(other_def) + " 条还有定值（条件①(ii)）");
+    }
+  }
+  if (has_other_reach) {
+    why.push_back("循环中第 " + std::to_string(other_reach) + " 条引用的 " + name +
+                  " 还能由别的定值到达（条件①(iii)）");
+  }
+
+  // 课件以外的扩展：三个条件管的是对 A 的赋值。运算 B op C 本身不变、不会出错时，
+  // 只把运算提到前置结点存进新临时量，原处改成 A := 新临时量。新临时量只在原处引用一次，
+  // 循环里没有别的定值，离开循环后也不活跃，对它三个条件都成立
+  if (is_arith(q.op) && !may_trap && !has_pending) {
+    v.action = MOVE_SPLIT;
+    v.message = "代码外提（新临时量）：" + what + "，但对 " + name + " 的赋值不能外提：" +
+                join_reasons(why) + "。只把运算提到前置结点存入 " + temp + "，原处改成 " + name +
+                " := " + temp + "（课件条件之外的扩展：" + temp + " 只在原处引用，三个条件对它都成立）";
+    return v;
+  }
+
+  if (may_trap) why.push_back("除数可能为 0，循环可能一次都不执行，外提会凭空产生运行时错误");
+  if (has_pending) why.push_back("运算对象 " + pending + " 在循环中的定值没有外提");
+  v.message = what + "，但不能外提：" + join_reasons(why);
+  return v;
+}
 ```
 
 ### 16.3.4 D 侧（后端）：32 位补码回绕算术与可逆调试回退
