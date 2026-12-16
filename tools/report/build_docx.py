@@ -1,39 +1,45 @@
 #!/usr/bin/env python3
-"""确定性 Word 课程设计总报告生成脚本。
+"""确定性 Word 课程设计总报告生成脚本（严格对齐课程设计最新 Word 模板）。
 
 用法：
     python3 tools/report/build_docx.py --out <仓库外输出目录> [--cover cover.json] [--final] [--preview-pdf]
 
-特性：
-  1. 严格对齐课程设计报告模板规格：A4 纵向（上下 72pt、左右 90pt）、封面 36pt/16pt、
-     正文 12pt / 行距 18pt / KaiTi_GB2312（回退楷体）、原生目录域 + 模板条目与 16 章对照表；
-  2. 原样组装全组 16 章与 7 份附录专题材料（绝不修改 A/C/D 源文件，排除 README.md 与 evidence/），
-     自动统一章标题格式并在每章首标注负责人；
-  3. 基于 markdown-it-py 严格解析：缺失图片或未知语法直接报错；表格表头设跨页重复（w:tblHeader）
-     并固定列宽防越界；代码块自动软折行不超页宽；站内链接转为纸面可读文字；
-  4. SVG 通过本机 Inkscape 渲染为 300 dpi PNG（缓存于 --out 子目录，绝不写入仓库，禁用 cairosvg）；
-     architecture.svg / runtime_flow.svg / fact_cfg.svg 自动置于横向 A4 分节页；
-     电子版高密度整图自动替换为纸面查阅提示，不强塞窄页；
-  5. 固定文档元数据与 ZIP 条目时间戳，连续运行两次产出的 .docx 逐字节 SHA-256 完全一致；
-  6. --final 终稿闸门：若检测到「待本人填写」「待钱梓恒本人核改确认」、封面空白横线或未同步/未重测标记，
-     立即列出全部阻断项并拒绝生成（退出码 1）。
+版式与结构特性：
+  1. 严格复刻最新模板规格：A4 纵向（595.3 × 841.9 pt，上下 72pt、左右 90pt，页眉距 42.5pt、页脚距 49.6pt）；
+     中文字体严格使用模板原名「楷体_GB2312」（禁用英文别名），西文 Times New Roman；
+     封面 36pt 双行居中标题（不加粗、无副标题）+ 16pt 120pt 首行缩进 5 字段（不加粗、不重复印学号）+ 16pt 居中日期；
+     目录页「目  录」（15pt 居中）+ 原生 Word 目录域；
+  2. 正文严格按模板原词原序组织为 9 个一级标题（H1）+ 1 个末尾附录（H1），绝不修改 A/C/D 源文件：
+       1) 课程设计分工说明
+       2) PL/0语言的语法图描述
+       3) 系统设计（含 3 个模板指定 H2：系统的总体结构 / 主要功能模块的设计 / 系统运行流程）
+       4) 系统实现（含全组 11 个核心章节，D/13-test.md 内部 13.1–13.4 动态重编号为 13.4.1–13.4.4）
+       5) 系统主要函数说明（主要功能、输入\输出、实现思想）（横向 A4 分节，52 函数）
+       6) 系统代码（必须有注释）（8 段逐行校验源码）
+       7) 课程设计心得
+       8) 建议和意见
+       9) 参考资料
+      10) 附录：构建指南、用例清单与专题技术材料（含 8 份专题附录 A–H）
+  3. 精细排版保障：段前分页（page_break_before）杜绝空白页；表格表头设 w:tblHeader 与首行同页防孤立表头；
+     严格按 OOXML Schema 规范顺序插入 w:pPr/w:tblPr 子元素；代码块智能断行绝不拆词；
+     SVG 经 Inkscape 渲染 300 dpi PNG（禁用 cairosvg），宽图与函数说明表自动切横向 A4；
+  4. 确定性与质量门禁：固定文档元数据与 ZIP 时间戳，双跑 .docx SHA-256 逐字节一致；
+     强制 stdout/stderr UTF-8 防 Windows cp1252 重定向崩溃；--final 拦截待填项/占位引导语/封面空白横线/待同步注记；
+     --preview-pdf 限时 300s 经本机 Word COM 刷新目录并导出预览 PDF。
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 from datetime import datetime
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import zipfile
 
 from docx import Document
@@ -49,29 +55,45 @@ from PIL import Image
 
 
 # ============================================================================
-# 全局版式与内容常量
+# 标准流 UTF-8 防崩溃初始化
+# ============================================================================
+
+def ensure_utf8_stdio() -> None:
+    """将 stdout/stderr 设为 UTF-8，避免在 Windows cp1252 重定向管道下崩溃。"""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+# ============================================================================
+# 全局版式与模板常量
 # ============================================================================
 
 FIXED_DT = datetime(2026, 12, 15, 0, 0, 0)
 FIXED_ZIP_TIME = (2026, 12, 15, 0, 0, 0)
 
-BODY_FONT_EAST_ASIA = "KaiTi_GB2312"
+# 严格使用老师模板原字体名，防止 Windows Word 回退宋体
+BODY_FONT_EAST_ASIA = "楷体_GB2312"
 BODY_FONT_ASCII = "Times New Roman"
 CODE_FONT_ASCII = "Consolas"
 CODE_FONT_EAST_ASIA = "SimSun"
 
-# A4 页面尺寸与模板边距（纵向：上下 72pt、左右 90pt）
-A4_W_MM = 210.0
-A4_H_MM = 297.0
+# 老师模板实测纸张与边距（A4 纵向 595.3 × 841.9 pt）
+A4_W_PT = 595.3
+A4_H_PT = 841.9
 PORTRAIT_TOP_PT = 72.0
 PORTRAIT_BOTTOM_PT = 72.0
 PORTRAIT_LEFT_PT = 90.0
 PORTRAIT_RIGHT_PT = 90.0
-# 纵向内容区宽度：210mm - 2*(90/72*25.4)mm = 146.5mm，留 1.5mm 安全裕量
+HEADER_DIST_PT = 42.5
+FOOTER_DIST_PT = 49.6
 PORTRAIT_CONTENT_W_MM = 145.0
 PORTRAIT_MAX_IMG_H_MM = 190.0
 
-# 横向分节页边距（留足空间展示宽图）
+# 横向 A4 分节页（宽图与「系统主要函数说明」表格）
 LANDSCAPE_TOP_PT = 54.0
 LANDSCAPE_BOTTOM_PT = 54.0
 LANDSCAPE_LEFT_PT = 64.0
@@ -79,14 +101,30 @@ LANDSCAPE_RIGHT_PT = 64.0
 LANDSCAPE_CONTENT_W_MM = 250.0
 LANDSCAPE_MAX_IMG_H_MM = 138.0
 
-# 需要置于横向 A4 分节页的宽图
+# OOXML ECMA-376 子元素规范顺序
+PPR_ORDER = [
+    "pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr",
+    "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd",
+    "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct",
+    "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd",
+    "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents",
+    "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap",
+    "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange",
+]
+
+TBLPR_ORDER = [
+    "tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize",
+    "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing", "tblInd",
+    "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook",
+    "tblCaption", "tblDescription", "tblPrChange",
+]
+
 LANDSCAPE_FIGURES = {
     "architecture.svg",
     "runtime_flow.svg",
     "fact_cfg.svg",
 }
 
-# 仅供电子版放大查阅的高密度整图（不强塞进窄页）
 ELECTRONIC_ONLY_FIGURES = {
     "overview.svg",
     "fact_parse_tree.svg",
@@ -95,65 +133,108 @@ ELECTRONIC_ONLY_FIGURES = {
     "fact_attribute_graph.svg",
 }
 
-# 默认封面字段（绝不猜测班级、指导老师、地点、时间与日期）
-DEFAULT_COVER: dict[str, str] = {
-    "title_top": "《编译原理》课程设计",
-    "title_sub": "实验报告书",
-    "project_name": "PL/0 Lens：可解释、可验证、可交互的 PL/0 编译系统",
+# 默认封面字段（严格逐字对齐模板 5 字段，空白项绝不猜测）
+DEFAULT_COVER: dict[str, object] = {
     "class": "__________________________",
-    "student_id": "162430329 / 162430311 / 162430313 / 162430310",
-    "members": "刘有康（A，162430329）、钱梓恒（B，162430311）、刘通良（C，162430313）、金正扬（D，162430310）",
+    "student_id": [
+        "162430329（刘有康）",
+        "162430311（钱梓恒）",
+        "162430313（刘通良）",
+        "162430310（金正扬）",
+    ],
     "advisor": "__________________________",
     "location": "__________________________",
     "period": "__________________________",
     "date": "______ 年 ____ 月 ____ 日",
 }
 
-
-@dataclass(frozen=True)
-class ChapterSpec:
-    """全书章节组装规格。"""
-
-    rel_path: str
-    kind: str  # "chapter" | "chapter_merge" | "appendix_topic"
-    chapter_no: int | None
-    title_override: str | None
-    owner: str
-
-
-# 全书严格组装顺序（不改动 A/C/D 源文件，排除各目录 README.md 与 evidence/）
-BOOK_PLAN: list[ChapterSpec] = [
-    ChapterSpec("docs/report/B/01-task.md", "chapter", 1, None, "钱梓恒（B）"),
-    ChapterSpec("docs/report/B/02-language.md", "chapter", 2, None, "钱梓恒（B）"),
-    ChapterSpec("docs/report/B/03-design.md", "chapter", 3, None, "钱梓恒（B）"),
-    ChapterSpec("docs/report/A/04-lexer.md", "chapter", 4, None, "刘有康（A）"),
-    ChapterSpec("docs/report/A/05-parser.md", "chapter", 5, None, "刘有康（A）"),
-    ChapterSpec("docs/report/B/06-semantic.md", "chapter", 6, None, "钱梓恒（B）"),
-    ChapterSpec("docs/report/B/07-ir.md", "chapter", 7, None, "钱梓恒（B）"),
-    ChapterSpec("docs/report/C/08-opt.md", "chapter", 8, None, "刘通良（C）"),
-    ChapterSpec("docs/report/C/09-verify.md", "chapter", 9, None, "刘通良（C）"),
-    ChapterSpec("docs/report/D/10-codegen.md", "chapter", 10, None, "金正扬（D）"),
-    ChapterSpec("docs/report/D/11-vm.md", "chapter", 11, None, "金正扬（D）"),
-    ChapterSpec("docs/report/B/12-tools.md", "chapter", 12, None, "全组（钱梓恒统稿）"),
-    ChapterSpec("docs/report/B/13-test.md", "chapter", 13, None, "全组（钱梓恒统稿）"),
-    ChapterSpec("docs/report/D/13-test.md", "chapter_merge", 13, "13.4 后端专项测试与性能补充（D 侧实测）", "金正扬（D）"),
-    ChapterSpec("docs/report/B/14-survey.md", "chapter", 14, None, "全组（钱梓恒统稿）"),
-    ChapterSpec("docs/report/B/15-summary.md", "chapter", 15, None, "全组（各成员亲自填写心得）"),
-    ChapterSpec("docs/report/B/16-appendix.md", "chapter", 16, None, "全组（钱梓恒统稿）"),
-    # 附录专题材料
-    ChapterSpec("docs/report/A/06-cminus.md", "appendix_topic", None, "专题附录 A　C− 词法、文法改写、规范事件与覆盖", "钱梓恒（代 A 推进）"),
-    ChapterSpec("docs/report/A/07-formatter.md", "appendix_topic", None, "专题附录 B　PL/0 无损源码格式化器", "钱梓恒（代 A 推进）"),
-    ChapterSpec("docs/report/A/08-lsp.md", "appendix_topic", None, "专题附录 C　PL/0 语言服务器与 VS Code 扩展", "钱梓恒（代 A 推进）"),
-    ChapterSpec("docs/report/A/09-incremental.md", "appendix_topic", None, "专题附录 D　增量分析（Q7）与 Flex/Bison 对照前端（Q2）", "钱梓恒（代 A 推进）"),
-    ChapterSpec("docs/report/D/targets.md", "appendix_topic", None, "专题附录 E　多目标后端（WebAssembly 与 LLVM IR）", "金正扬（D）"),
-    ChapterSpec("docs/report/D/vm.md", "appendix_topic", None, "专题附录 F　假想机与运行时可逆调试细节", "金正扬（D）"),
-    ChapterSpec("docs/report/D/debug.md", "appendix_topic", None, "专题附录 G　VS Code 调试扩展与离线运行面板", "金正扬（D）"),
+# 全部参与组装的源文件路径（用于 --final 闸门全量扫描）
+ALL_SOURCE_FILES: list[str] = [
+    "docs/report/B/01-task.md",
+    "docs/report/B/02-language.md",
+    "docs/report/B/03-design.md",
+    "docs/report/A/04-lexer.md",
+    "docs/report/A/05-parser.md",
+    "docs/report/B/06-semantic.md",
+    "docs/report/B/07-ir.md",
+    "docs/report/C/08-opt.md",
+    "docs/report/C/09-verify.md",
+    "docs/report/D/10-codegen.md",
+    "docs/report/D/11-vm.md",
+    "docs/report/B/12-tools.md",
+    "docs/report/B/13-test.md",
+    "docs/report/D/13-test.md",
+    "docs/report/B/14-survey.md",
+    "docs/report/B/15-summary.md",
+    "docs/report/B/16-appendix.md",
+    "docs/report/A/06-cminus.md",
+    "docs/report/A/07-formatter.md",
+    "docs/report/A/08-lsp.md",
+    "docs/report/A/09-incremental.md",
+    "docs/report/D/targets.md",
+    "docs/report/D/vm.md",
+    "docs/report/D/debug.md",
+    "docs/report/D/接口与联调.md",
 ]
 
+# 报告内部文件 -> 纸面章节名称映射（对齐最新模板标题）
+INTERNAL_REPORT_LABELS: dict[str, str] = {
+    "docs/report/B/01-task.md": "「课程设计分工说明」",
+    "docs/report/B/02-language.md": "「PL/0语言的语法图描述」",
+    "docs/report/B/03-design.md": "「系统设计」",
+    "docs/report/A/04-lexer.md": "「系统实现·词法分析」",
+    "docs/report/A/05-parser.md": "「系统实现·语法分析」",
+    "docs/report/B/06-semantic.md": "「系统实现·语义分析与属性文法」",
+    "docs/report/B/07-ir.md": "「系统实现·中间代码生成与拉链回填」",
+    "docs/report/C/08-opt.md": "「系统实现·代码优化」",
+    "docs/report/C/09-verify.md": "「系统实现·正确性验证」",
+    "docs/report/D/10-codegen.md": "「系统实现·存储分配与目标代码生成」",
+    "docs/report/D/11-vm.md": "「系统实现·解释执行与多目标」",
+    "docs/report/B/12-tools.md": "「系统实现·开发与演示工具」",
+    "docs/report/B/13-test.md": "「系统实现·全组测试与性能总览」",
+    "docs/report/D/13-test.md": "「全组测试与性能总览·13.4 节」",
+    "docs/report/B/14-survey.md": "「系统实现·语言与工具对比及文献综述」",
+    "docs/report/B/15-summary.md": "「课程设计心得与参考资料」",
+    "docs/report/B/16-appendix.md": "「系统主要函数说明与附录」",
+    "docs/report/A/06-cminus.md": "专题附录 A",
+    "docs/report/A/07-formatter.md": "专题附录 B",
+    "docs/report/A/08-lsp.md": "专题附录 C",
+    "docs/report/A/09-incremental.md": "专题附录 D",
+    "docs/report/D/targets.md": "专题附录 E",
+    "docs/report/D/vm.md": "专题附录 F",
+    "docs/report/D/debug.md": "专题附录 G",
+    "docs/report/D/接口与联调.md": "专题附录 H",
+}
+
 
 # ============================================================================
-# XML 与字体/段落/表格底层工具
+# OOXML 规范顺序写入与字体/段落/表格底层工具
 # ============================================================================
+
+def insert_ooxml_ordered(parent, child, order_list: list[str]) -> None:
+    """严格按 OOXML Schema 子元素顺序将 child 插入 parent（先移除同名旧元素）。"""
+    child_local = child.tag.split("}")[-1]
+    for old in list(parent):
+        if old.tag.split("}")[-1] == child_local:
+            parent.remove(old)
+
+    try:
+        target_rank = order_list.index(child_local)
+    except ValueError:
+        parent.append(child)
+        return
+
+    for idx, existing in enumerate(list(parent)):
+        ex_local = existing.tag.split("}")[-1]
+        try:
+            ex_rank = order_list.index(ex_local)
+        except ValueError:
+            continue
+        if ex_rank > target_rank:
+            parent.insert(idx, child)
+            return
+    parent.append(child)
+
 
 def set_run_font(
     run,
@@ -209,10 +290,8 @@ def set_paragraph_shading_and_border(
     border_hex: str = "CCCCCC",
     left_only: bool = False,
 ) -> None:
-    """为代码块或引用框设置底纹与边框。"""
+    """严格按 w:pPr Schema 顺序设置底纹与边框（pBdr 位于 shd 之前）。"""
     ppr = para._p.get_or_add_pPr()
-    shd = parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="{fill_hex}"/>')
-    ppr.append(shd)
     if left_only:
         pbdr = parse_xml(
             f'<w:pBdr {nsdecls("w")}>'
@@ -228,7 +307,9 @@ def set_paragraph_shading_and_border(
             f'  <w:right w:val="single" w:sz="4" w:space="6" w:color="{border_hex}"/>'
             f'</w:pBdr>'
         )
-    ppr.append(pbdr)
+    shd = parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="{fill_hex}"/>')
+    insert_ooxml_ordered(ppr, pbdr, PPR_ORDER)
+    insert_ooxml_ordered(ppr, shd, PPR_ORDER)
 
 
 def add_field(para, field_instr: str, placeholder_text: str = "") -> None:
@@ -271,19 +352,21 @@ def enable_update_fields_on_open(doc: Document) -> None:
 
 
 def apply_section_page_setup(section, landscape: bool) -> None:
-    """配置标准纵向或横向 A4 页面尺寸与边距。"""
+    """严格按模板实测规格配置纵向或横向 A4 页面尺寸、边距及页眉页脚距。"""
+    section.header_distance = Pt(HEADER_DIST_PT)
+    section.footer_distance = Pt(FOOTER_DIST_PT)
     if landscape:
         section.orientation = WD_ORIENT.LANDSCAPE
-        section.page_width = Mm(A4_H_MM)
-        section.page_height = Mm(A4_W_MM)
+        section.page_width = Pt(A4_H_PT)
+        section.page_height = Pt(A4_W_PT)
         section.top_margin = Pt(LANDSCAPE_TOP_PT)
         section.bottom_margin = Pt(LANDSCAPE_BOTTOM_PT)
         section.left_margin = Pt(LANDSCAPE_LEFT_PT)
         section.right_margin = Pt(LANDSCAPE_RIGHT_PT)
     else:
         section.orientation = WD_ORIENT.PORTRAIT
-        section.page_width = Mm(A4_W_MM)
-        section.page_height = Mm(A4_H_MM)
+        section.page_width = Pt(A4_W_PT)
+        section.page_height = Pt(A4_H_PT)
         section.top_margin = Pt(PORTRAIT_TOP_PT)
         section.bottom_margin = Pt(PORTRAIT_BOTTOM_PT)
         section.left_margin = Pt(PORTRAIT_LEFT_PT)
@@ -291,7 +374,7 @@ def apply_section_page_setup(section, landscape: bool) -> None:
 
 
 def add_page_number_footer(section) -> None:
-    """在页脚居中插入原生页码域（第 X 页 / 共 Y 页）。"""
+    """在页脚居中插入原生页码域（— X / Y —）。"""
     footer = section.footer
     footer.is_linked_to_previous = False
     p = footer.paragraphs[0]
@@ -309,21 +392,12 @@ def add_page_number_footer(section) -> None:
 
 
 def set_table_borders_and_layout(table, total_width_dxa: int, col_widths_dxa: list[int]) -> None:
-    """为表格设置细黑实线边框、固定列宽与单元格内边距，防止超出页宽。"""
+    """严格按 w:tblPr Schema 顺序设置细黑边框、固定列宽与单元格内边距，防越界。"""
     tbl_pr = table._tbl.tblPr
-    # 固定宽度与固定布局
-    for tag in ("w:tblW", "w:tblLayout", "w:tblBorders", "w:tblCellMar"):
-        for old in tbl_pr.findall(qn(tag)):
-            tbl_pr.remove(old)
 
     tbl_w = OxmlElement("w:tblW")
     tbl_w.set(qn("w:w"), str(total_width_dxa))
     tbl_w.set(qn("w:type"), "dxa")
-    tbl_pr.append(tbl_w)
-
-    tbl_layout = OxmlElement("w:tblLayout")
-    tbl_layout.set(qn("w:type"), "fixed")
-    tbl_pr.append(tbl_layout)
 
     borders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
@@ -335,7 +409,9 @@ def set_table_borders_and_layout(table, total_width_dxa: int, col_widths_dxa: li
         f'  <w:insideV w:val="single" w:sz="4" w:space="0" w:color="666666"/>'
         f'</w:tblBorders>'
     )
-    tbl_pr.append(borders)
+
+    tbl_layout = OxmlElement("w:tblLayout")
+    tbl_layout.set(qn("w:type"), "fixed")
 
     cell_mar = parse_xml(
         f'<w:tblCellMar {nsdecls("w")}>'
@@ -345,9 +421,10 @@ def set_table_borders_and_layout(table, total_width_dxa: int, col_widths_dxa: li
         f'  <w:right w:w="75" w:type="dxa"/>'
         f'</w:tblCellMar>'
     )
-    tbl_pr.append(cell_mar)
 
-    # 设置 tblGrid
+    for el in (tbl_w, borders, tbl_layout, cell_mar):
+        insert_ooxml_ordered(tbl_pr, el, TBLPR_ORDER)
+
     old_grid = table._tbl.find(qn("w:tblGrid"))
     if old_grid is not None:
         table._tbl.remove(old_grid)
@@ -366,17 +443,20 @@ def set_table_borders_and_layout(table, total_width_dxa: int, col_widths_dxa: li
             tc_w = OxmlElement("w:tcW")
             tc_w.set(qn("w:w"), str(col_widths_dxa[idx]))
             tc_w.set(qn("w:type"), "dxa")
-            tc_pr.append(tc_w)
+            tc_pr.insert(0, tc_w)
 
 
-def mark_row_header(row) -> None:
-    """设置表头跨页重复（w:tblHeader）并添加浅灰底纹。"""
+def mark_row_header(row, keep_with_next: bool = True) -> None:
+    """设置表头跨页重复（w:tblHeader）、浅灰底纹，并与首行数据同页防孤立表头。"""
     tr_pr = row._tr.get_or_add_trPr()
     tr_pr.append(OxmlElement("w:tblHeader"))
     tr_pr.append(OxmlElement("w:cantSplit"))
     for cell in row.cells:
         tc_pr = cell._tc.get_or_add_tcPr()
         tc_pr.append(parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="EAECEF"/>'))
+        if keep_with_next:
+            for p in cell.paragraphs:
+                p.paragraph_format.keep_with_next = True
 
 
 def mark_row_cant_split(row) -> None:
@@ -390,26 +470,164 @@ def visual_len(text: str) -> int:
     return sum(2 if ord(ch) > 127 else 1 for ch in text)
 
 
-def soft_wrap_code_line(line: str, max_cols: int = 78) -> list[str]:
-    """将超长代码行按视觉列宽软折行，防止在 Word 中溢出页宽。"""
+def insert_identifier_breaks(text: str) -> str:
+    """在 :: 和 / 后插入零宽换行点，使长标识符/文件路径在窄列中安全折行不拆词。"""
+    text = text.replace("::", "::\u200b")
+    text = re.sub(r"/(?!\u200b)", "/\u200b", text)
+    return text
+
+
+def soft_wrap_code_line(line: str, max_cols: int = 74) -> list[str]:
+    """智能折行超长代码行：优先在空格、逗号、分号、括号、运算符后断行，杜绝单词中间截断。"""
     expanded = line.replace("\t", "    ")
     if visual_len(expanded) <= max_cols:
         return [expanded]
-    out: list[str] = []
-    cur: list[str] = []
-    width = 0
-    for ch in expanded:
-        cw = 2 if ord(ch) > 127 else 1
-        if width + cw > max_cols and cur:
-            out.append("".join(cur))
-            cur = ["  ", ch]
-            width = 2 + cw
+
+    leading_spaces = len(expanded) - len(expanded.lstrip(" "))
+    cont_indent = " " * min(leading_spaces + 2, 12)
+    break_after_chars = set(" ,;()[]{}*/=+-&|:<>?、，；：。")
+
+    result: list[str] = []
+    rest = expanded
+    first = True
+    while visual_len(rest) > max_cols:
+        limit = max_cols if first else max(24, max_cols - len(cont_indent))
+        w = 0
+        cut = 0
+        for i, ch in enumerate(rest):
+            cw = 2 if ord(ch) > 127 else 1
+            if w + cw > limit:
+                break
+            w += cw
+            cut = i + 1
+
+        if cut <= 0:
+            cut = 1
+
+        best = -1
+        min_keep = max(1, cut // 3)
+        for pos in range(cut, min_keep, -1):
+            prev_ch = rest[pos - 1]
+            cur_ch = rest[pos] if pos < len(rest) else ""
+            if prev_ch in break_after_chars:
+                if prev_ch in "=!<>&|:/-" and cur_ch in "=>&|:/":
+                    continue
+                best = pos
+                break
+            if ord(prev_ch) > 127 and ord(cur_ch) <= 127:
+                best = pos
+                break
+
+        split_at = best if best > 0 else cut
+        piece = rest[:split_at].rstrip()
+        if not piece:
+            piece = rest[:cut]
+            split_at = cut
+        result.append(piece if first else (cont_indent + piece))
+        rest = rest[split_at:].lstrip(" ")
+        first = False
+        if not rest:
+            break
+
+    if rest:
+        result.append(rest if first else (cont_indent + rest))
+    return result
+
+
+# ============================================================================
+# Markdown 二级标题切片工具（不修改源 Markdown 文件）
+# ============================================================================
+
+def split_markdown_by_h2(md_text: str) -> tuple[str, list[tuple[str, str]]]:
+    """将 Markdown 文档按 ## 二级标题切分为 (导语, [(h2标题, 小节全文), ...])。"""
+    lines = md_text.splitlines()
+    preamble: list[str] = []
+    sections: list[tuple[str, list[str]]] = []
+    in_fence = False
+    cur_title: str | None = None
+    cur_lines: list[str] = []
+
+    for ln in lines:
+        stripped = ln.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+        if not in_fence and re.match(r"^##\s+", ln) and not re.match(r"^###", ln):
+            if cur_title is not None:
+                sections.append((cur_title, cur_lines))
+            cur_title = re.sub(r"^##\s+", "", ln).strip()
+            cur_lines = [ln]
+            continue
+        if cur_title is None:
+            # 跳过顶层 H1 标题（由组装层统一输出模板一级/二级标题）
+            if not in_fence and re.match(r"^#\s+", ln) and not re.match(r"^##", ln):
+                continue
+            preamble.append(ln)
         else:
-            cur.append(ch)
-            width += cw
-    if cur:
-        out.append("".join(cur))
-    return out
+            cur_lines.append(ln)
+
+    if cur_title is not None:
+        sections.append((cur_title, cur_lines))
+
+    return "\n".join(preamble).strip(), [(t, "\n".join(ls).strip()) for t, ls in sections]
+
+
+def strip_first_h2_line(sec_md: str) -> str:
+    """移除切片小节首行的 ## 标题，保留小节正文与内部 ### 子标题。"""
+    lines = sec_md.splitlines()
+    if lines and re.match(r"^##\s+", lines[0]):
+        return "\n".join(lines[1:]).lstrip("\n")
+    return sec_md
+
+
+def extract_h2_section(md_text: str, prefix: str) -> str:
+    """按前缀提取指定 ## 小节全文，找不到时直接报错。"""
+    _, secs = split_markdown_by_h2(md_text)
+    for title, body in secs:
+        if title.startswith(prefix):
+            return body
+    raise RuntimeError(f"未能找到以 {prefix!r} 开头的二级标题小节")
+
+
+def split_design_03_into_template_three(md_text: str) -> tuple[str, str, str]:
+    """将 B/03-design.md 完整无遗漏地映射归入模板指定的 3 个 H2：
+    1) 系统的总体结构（导语 + 3.1 总体架构与 architecture.svg + 3.5 双档位与合龙）
+    2) 主要功能模块的设计（3.2 规范事件流 + 3.3 模块边界与接口契约 + 3.4 全局溯源 DAG）
+    3) 系统运行流程（3.1 端到端流程说明与 runtime_flow.svg + 可复现命令）
+    """
+    preamble, secs = split_markdown_by_h2(md_text)
+    by_prefix = {t.split()[0]: body for t, body in secs}
+
+    # 将 3.1 按 runtime_flow.svg 分成「总体架构」和「端到端流程」两段
+    s31_body = strip_first_h2_line(by_prefix["3.1"])
+    s31_lines = s31_body.splitlines()
+    split_idx = None
+    for idx, ln in enumerate(s31_lines):
+        if "两条源语言管线" in ln:
+            split_idx = idx
+            break
+    if split_idx is None:
+        arch_part = s31_body
+        flow_part = ""
+    else:
+        arch_part = "\n".join(s31_lines[:split_idx]).strip()
+        flow_part = "\n".join(s31_lines[split_idx:]).strip()
+
+    # 将 3.5 的 ## 标题降为 ### 归入「系统的总体结构」
+    s35_sub = re.sub(r"^##\s+", "### ", by_prefix["3.5"], count=1)
+    part_arch = "\n\n".join(x for x in (preamble, arch_part, s35_sub) if x)
+
+    # 3.2、3.3、3.4 均降为 ### 归入「主要功能模块的设计」
+    mod_parts = [re.sub(r"^##\s+", "### ", by_prefix[k], count=1) for k in ("3.2", "3.3", "3.4")]
+    part_modules = "\n\n".join(mod_parts)
+
+    # 流程说明 + 可复现命令归入「系统运行流程」
+    repro = ""
+    for t, body in secs:
+        if "可复现命令" in t:
+            repro = re.sub(r"^##\s+", "### ", body, count=1)
+            break
+    part_flow = "\n\n".join(x for x in (flow_part, repro) if x)
+    return part_arch, part_modules, part_flow
 
 
 # ============================================================================
@@ -417,7 +635,6 @@ def soft_wrap_code_line(line: str, max_cols: int = 78) -> list[str]:
 # ============================================================================
 
 def find_inkscape() -> str | None:
-    """定位本机 Inkscape 可执行文件。"""
     found = shutil.which("inkscape")
     if found:
         return found
@@ -431,7 +648,6 @@ def find_inkscape() -> str | None:
 
 
 def find_edge_or_chrome() -> str | None:
-    """无 Inkscape 时的回退浏览器路径（仅作兜底，绝不用 cairosvg）。"""
     for cand in (
         shutil.which("msedge"),
         shutil.which("chrome"),
@@ -474,7 +690,6 @@ def render_svg_to_png(svg_path: Path, cache_dir: Path) -> Path:
             raise RuntimeError(
                 f"未检测到 Inkscape 或 Edge/Chrome，无法高质量光栅化 SVG（已禁用 cairosvg）：{svg_path}"
             )
-        # 读取 SVG viewBox 尺寸按 3x 缩放截屏
         svg_text = svg_path.read_text(encoding="utf-8")
         m = re.search(r'width="(\d+(?:\.\d+)?)"[^>]*height="(\d+(?:\.\d+)?)"', svg_text)
         w = int(float(m.group(1))) if m else 1200
@@ -492,7 +707,6 @@ def render_svg_to_png(svg_path: Path, cache_dir: Path) -> Path:
         if proc.returncode != 0 or not png_path.is_file():
             raise RuntimeError(f"浏览器无头渲染 SVG 失败：{svg_path}\n{proc.stderr}")
 
-    # 验证 PNG 有效且非空白
     with Image.open(png_path) as im:
         if im.width <= 0 or im.height <= 0:
             raise RuntimeError(f"生成的 PNG 尺寸异常：{png_path}")
@@ -503,11 +717,10 @@ def render_svg_to_png(svg_path: Path, cache_dir: Path) -> Path:
 # --final 终稿闸门检查
 # ============================================================================
 
-def check_final_gates(repo_root: Path, cover: dict[str, str]) -> list[str]:
+def check_final_gates(repo_root: Path, cover: dict[str, object]) -> list[str]:
     """扫描终稿阻断条件，返回未解决项列表。"""
     issues: list[str] = []
 
-    # 1. 检查封面空白横线
     for key, label in (
         ("class", "封面「班级」"),
         ("advisor", "封面「指导老师」"),
@@ -519,78 +732,108 @@ def check_final_gates(repo_root: Path, cover: dict[str, str]) -> list[str]:
         if not val or "___" in val:
             issues.append(f"{label} 尚未填写（当前仍为空白横线，请通过 --cover cover.json 提供）")
 
-    # 2. 扫描全书全部输入 Markdown 文件
     blocked_markers = (
         ("待本人填写", "成员心得占位未填写"),
         ("待钱梓恒本人核改确认", "钱梓恒心得尚未本人确认"),
         ("SYNC_AFTER_U1", "含待 U1 合并后同步的最新实测注记"),
         ("待后续主干模块状态修正合入后同步", "含待同步的 pl0 doctor 输出标记"),
+        ("待 U1 合并后同步最新计数", "含待 U1 合并后同步的 ctest 计数"),
     )
-    for spec in BOOK_PLAN:
-        p = repo_root / spec.rel_path
+    placeholder_guide_re = re.compile(r"请.{1,8}本人在此处撰写")
+
+    for rel in ALL_SOURCE_FILES:
+        p = repo_root / rel
         if not p.is_file():
-            issues.append(f"缺少章节源文件：{spec.rel_path}")
+            issues.append(f"缺少章节源文件：{rel}")
             continue
         text = p.read_text(encoding="utf-8")
         for lineno, line in enumerate(text.splitlines(), 1):
             for marker, reason in blocked_markers:
                 if marker in line:
-                    issues.append(f"{spec.rel_path}:{lineno} — {reason}（命中「{marker}」）")
+                    issues.append(f"{rel}:{lineno} — {reason}（命中「{marker}」）")
+            if placeholder_guide_re.search(line):
+                issues.append(f"{rel}:{lineno} — 含成员心得占位引导语（请……本人在此处撰写）")
     return issues
 
 
 # ============================================================================
-# 全书组装与 Markdown -> Word 渲染器
+# 链接格式化与 Word 渲染器
 # ============================================================================
 
-def normalize_chapter_heading(text: str) -> str:
-    """统一章标题格式：如「第8章　代码优化」或「第 6 章 语义分析」→「第 8 章　代码优化」。"""
-    m = re.match(r"^第\s*(\d+)\s*章[\s\u3000]+(.+)$", text.strip())
-    if m:
-        return f"第 {int(m.group(1))} 章\u3000{m.group(2).strip()}"
-    return text.strip()
-
-
-def resolve_link_display(href: str, md_path: Path, repo_root: Path) -> str:
-    """将 Markdown 链接转换为纸面可读文本。"""
+def format_link_suffix(label: str, href: str, md_path: Path, repo_root: Path) -> str:
+    """按纸面阅读习惯格式化链接尾注，避免冗长 URL 与重复路径拼接。"""
     href = href.strip()
+    label_clean = label.strip().strip("`")
+
+    m_pr = re.fullmatch(r"https?://github\.com/[^/]+/[^/]+/pull/(\d+)(?:#.*)?", href)
+    if m_pr:
+        pr_no = m_pr.group(1)
+        if re.search(rf"(?:PR\s*)?#{pr_no}\b", label_clean, re.I):
+            return ""
+        return f"（PR #{pr_no}）"
+
     if href.startswith("http://") or href.startswith("https://"):
-        return href
+        if href in label_clean:
+            return ""
+        return f"（{href}）"
+
     if href.startswith("#"):
-        return f"本节 {href}"
+        return ""
+
     target_no_anchor = href.split("#", 1)[0]
     if not target_no_anchor:
-        return href
+        return ""
     resolved = (md_path.parent / target_no_anchor).resolve()
     try:
         rel = resolved.relative_to(repo_root).as_posix()
-        return f"仓库 {rel}"
     except ValueError:
-        return href
+        return ""
+
+    if rel in INTERNAL_REPORT_LABELS:
+        chap_lbl = INTERNAL_REPORT_LABELS[rel]
+        if chap_lbl.strip("「」") in label_clean:
+            return ""
+        return f"（见{chap_lbl}）"
+
+    if (
+        label_clean == rel
+        or label_clean == Path(rel).name
+        or rel.endswith("/" + label_clean)
+        or label_clean.endswith("/" + Path(rel).name)
+        or ("/" in label_clean and Path(rel).name in label_clean)
+    ):
+        return ""
+    return f"（见仓库 {rel}）"
+
+
+def rewrite_d_section_crossrefs(text: str) -> str:
+    """将正文指向 D/13-test.md 内部 13.3/13.4 节的引用动态换算为 13.4.3/13.4.4 节。"""
+    text = re.sub(r"(?<=[\s）])13\.3(\s*节)", r"13.4.3\1", text)
+    text = re.sub(r"(?<=[\s）])13\.4(\s*节)", r"13.4.4\1", text)
+    return text
 
 
 class DocxReportBuilder:
-    """将全组 Markdown 报告渲染为规范 Word 文档。"""
+    """按老师最新模板将全组 Markdown 报告确定性渲染为规范 Word 文档。"""
 
-    def __init__(self, repo_root: Path, cache_dir: Path, cover: dict[str, str]) -> None:
+    def __init__(self, repo_root: Path, cache_dir: Path, cover: dict[str, object]) -> None:
         self.repo_root = repo_root
         self.cache_dir = cache_dir
         self.cover = cover
         self.doc = Document()
         self.md = MarkdownIt("commonmark").enable("table").enable("strikethrough")
-        self.fig_counter_by_chap: dict[int, int] = {}
-        self.fig_global_counter = 0
-        self.current_chapter_no: int | None = None
+        self.fig_counter = 0
         self.in_landscape = False
+        self.at_fresh_page = True
+        self.last_text_para = None
 
         self._setup_base_document()
 
     def _setup_base_document(self) -> None:
-        # 固定文档元数据（保证逐字节确定性）
         cp = self.doc.core_properties
         cp.author = "PL/0 Lens 课程设计小组"
-        cp.title = f"{self.cover['title_top']} {self.cover['title_sub']}"
-        cp.subject = self.cover["project_name"]
+        cp.title = "《编译原理》课程设计 实验报告书"
+        cp.subject = "PL/0 Lens 编译系统课程设计报告"
         cp.last_modified_by = "PL/0 Lens build_docx.py"
         cp.created = FIXED_DT
         cp.modified = FIXED_DT
@@ -603,7 +846,6 @@ class DocxReportBuilder:
         sec.different_first_page_header_footer = True
         add_page_number_footer(sec)
 
-        # 配置默认样式
         normal = self.doc.styles["Normal"]
         configure_style_font(normal, BODY_FONT_EAST_ASIA, BODY_FONT_ASCII, 12.0, bold=False)
         normal.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
@@ -612,14 +854,14 @@ class DocxReportBuilder:
         normal.paragraph_format.space_after = Pt(4)
 
         heading_specs = [
-            ("Heading 1", 16.0, 14.0, 8.0),
-            ("Heading 2", 14.0, 10.0, 6.0),
-            ("Heading 3", 12.5, 8.0, 4.0),
-            ("Heading 4", 12.0, 6.0, 3.0),
+            ("Heading 1", 15.0, 12.0, 8.0, True),
+            ("Heading 2", 14.0, 10.0, 6.0, True),
+            ("Heading 3", 12.5, 8.0, 4.0, True),
+            ("Heading 4", 12.0, 6.0, 3.0, True),
         ]
-        for style_name, sz, sb, sa in heading_specs:
+        for style_name, sz, sb, sa, is_bold in heading_specs:
             st = self.doc.styles[style_name]
-            configure_style_font(st, BODY_FONT_EAST_ASIA, BODY_FONT_ASCII, sz, bold=True)
+            configure_style_font(st, BODY_FONT_EAST_ASIA, BODY_FONT_ASCII, sz, bold=is_bold)
             st.font.color.rgb = RGBColor(0x11, 0x11, 0x11)
             st.paragraph_format.space_before = Pt(sb)
             st.paragraph_format.space_after = Pt(sa)
@@ -628,68 +870,77 @@ class DocxReportBuilder:
             st.paragraph_format.keep_with_next = True
 
     def add_cover_page(self) -> None:
-        """按课程设计模板实测规格生成封面（36pt 标题 + 16pt 字段）。"""
-        for _ in range(2):
-            p_sp = self.doc.add_paragraph()
-            p_sp.paragraph_format.space_after = Pt(12)
-
-        for line in (self.cover["title_top"], self.cover["title_sub"]):
+        """严格复刻老师最新模板封面：36pt 双行居中不加粗 + 空 3 行 + 16pt 120pt 缩进 5 字段 + 空 3 行 + 16pt 日期。"""
+        for line in ("《编译原理》课程设计", "实验报告书"):
             p = self.doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
             p.paragraph_format.space_before = Pt(6)
-            p.paragraph_format.space_after = Pt(10)
+            p.paragraph_format.space_after = Pt(6)
             r = p.add_run(line)
-            set_run_font(r, size_pt=36.0, bold=True)
-
-        p_proj = self.doc.add_paragraph()
-        p_proj.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_proj.paragraph_format.space_before = Pt(8)
-        p_proj.paragraph_format.space_after = Pt(28)
-        r_proj = p_proj.add_run(self.cover["project_name"])
-        set_run_font(r_proj, size_pt=16.0, bold=True, color_rgb=(0x22, 0x22, 0x22))
-
-        fields = [
-            ("班    级：", self.cover["class"]),
-            ("学    号：", self.cover["student_id"]),
-            ("小组成员：", self.cover["members"]),
-            ("指导老师：", self.cover["advisor"]),
-            ("课设地点：", self.cover["location"]),
-            ("课设时间：", self.cover["period"]),
-        ]
-        for label, value in fields:
-            p = self.doc.add_paragraph()
-            p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-            p.paragraph_format.left_indent = Mm(10)
-            p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-            p.paragraph_format.line_spacing = Pt(28)
-            p.paragraph_format.space_after = Pt(4)
-            r_lbl = p.add_run(label)
-            set_run_font(r_lbl, size_pt=16.0, bold=True)
-            r_val = p.add_run(value)
-            set_run_font(r_val, size_pt=14.0 if label == "小组成员：" else 16.0)
+            set_run_font(r, size_pt=36.0, bold=False)
 
         for _ in range(3):
             p_sp = self.doc.add_paragraph()
-            p_sp.paragraph_format.space_after = Pt(10)
+            p_sp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_sp.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            p_sp.paragraph_format.line_spacing = Pt(24)
+            p_sp.paragraph_format.space_after = Pt(0)
+
+        def add_template_field(label: str, value: str, *, val_size: float = 16.0, left_pt: float = 0.0, first_pt: float = 120.0) -> None:
+            p = self.doc.add_paragraph()
+            p.paragraph_format.left_indent = Pt(left_pt)
+            p.paragraph_format.first_line_indent = Pt(first_pt)
+            p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            p.paragraph_format.line_spacing = Pt(28)
+            p.paragraph_format.space_before = Pt(2)
+            p.paragraph_format.space_after = Pt(2)
+            if label:
+                r_lbl = p.add_run(label)
+                set_run_font(r_lbl, size_pt=16.0, bold=False)
+            r_val = p.add_run(value)
+            set_run_font(r_val, size_pt=val_size, bold=False)
+
+        add_template_field("班    级：", str(self.cover["class"]))
+
+        sid = self.cover.get("student_id")
+        if isinstance(sid, list) and sid:
+            # 120pt + 「学    号：」(约64pt) = 184pt；后续行精确垂直对齐至冒号后
+            add_template_field("学    号：", str(sid[0]), val_size=14.0, left_pt=0.0, first_pt=120.0)
+            for extra in sid[1:]:
+                add_template_field("", str(extra), val_size=14.0, left_pt=184.0, first_pt=0.0)
+        else:
+            add_template_field("学    号：", str(sid or ""))
+
+        add_template_field("指导老师：", str(self.cover["advisor"]))
+        add_template_field("课设地点：", str(self.cover["location"]))
+        add_template_field("课设时间：", str(self.cover["period"]))
+
+        for _ in range(3):
+            p_sp = self.doc.add_paragraph()
+            p_sp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_sp.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            p_sp.paragraph_format.line_spacing = Pt(24)
+            p_sp.paragraph_format.space_after = Pt(0)
 
         p_date = self.doc.add_paragraph()
         p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_date.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
         p_date.paragraph_format.line_spacing = Pt(24)
-        r_date = p_date.add_run(self.cover["date"])
-        set_run_font(r_date, size_pt=16.0)
+        r_date = p_date.add_run(str(self.cover["date"]))
+        set_run_font(r_date, size_pt=16.0, bold=False)
+        self.at_fresh_page = False
 
-        self.doc.add_page_break()
-
-    def add_toc_and_mapping_page(self) -> None:
-        """生成 Word 原生目录域与紧随其后的「模板条目与 16 章对照表」。"""
+    def add_toc_page(self) -> None:
+        """严格复刻模板目录页：标题「目  录」（15pt 居中、楷体_GB2312、不加粗）+ Word 原生目录域。"""
         p_title = self.doc.add_paragraph()
         p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_title.paragraph_format.page_break_before = True
         p_title.paragraph_format.space_before = Pt(6)
         p_title.paragraph_format.space_after = Pt(12)
-        r_t = p_title.add_run("目\u3000\u3000录")
-        set_run_font(r_t, size_pt=18.0, bold=True)
+        p_title.paragraph_format.keep_with_next = True
+        r_t = p_title.add_run("目  录")
+        set_run_font(r_t, size_pt=15.0, bold=False)
 
         p_toc = self.doc.add_paragraph()
         p_toc.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
@@ -699,62 +950,9 @@ class DocxReportBuilder:
             'TOC \\o "1-3" \\h \\z \\u',
             "（请在 Microsoft Word 中右键单击此处选择「更新域」以自动填充全部章节页码）",
         )
-
-        p_map_h = self.doc.add_paragraph()
-        p_map_h.paragraph_format.space_before = Pt(16)
-        p_map_h.paragraph_format.space_after = Pt(6)
-        p_map_h.paragraph_format.keep_with_next = True
-        r_mh = p_map_h.add_run("模板条目与本报告 16 章对照表")
-        set_run_font(r_mh, size_pt=14.0, bold=True)
-
-        mapping_rows = [
-            ["课程设计报告模板条目", "本报告对应章节", "负责人与核心交付内容"],
-            ["课程设计任务", "第 1 章", "钱梓恒（B）：总目标、C01–C25 合规矩阵、四人分工与贡献表、边界声明"],
-            ["TINY 语言的语法图描述（本组实现 PL/0 及 C−）", "第 2 章（专题附录 A）", "钱梓恒（B）：严格 PL/0 EBNF、程序生成语法图、种别码表、运行语义与 C− 概览"],
-            ["系统设计（总体结构、主要功能模块、运行流程）", "第 3 章", "钱梓恒（B）：总体架构图、规范事件流、模块契约、溯源 DAG 与运行流程图"],
-            ["系统实现：词法分析与语法分析", "第 4–5 章（专题附录 D）", "刘有康（A）：手写/生成 DFA 等价判定、四套解析引擎对拍、错误修复与增量/Flex 对照"],
-            ["系统实现：语义分析、符号表与中间代码", "第 6–7 章", "钱梓恒（B）：分层符号表与 xref、属性文法依赖图、四元式、双路回填与 C− 扩展翻译"],
-            ["系统实现：代码优化与正确性验证", "第 8–9 章", "刘通良（C）：DAG 局部优化、活跃变量、自然循环外提、强度削弱/归纳变量与三方差分"],
-            ["系统实现：目标代码与虚拟机执行", "第 10–11 章（专题附录 E–F）", "金正扬（D）：活动记录布局、P-code 生成、栈式 VM 可逆调试、Wasm 与 LLVM IR"],
-            ["系统实现：开发工具、测试性能与语言对比", "第 12–14 章（专题附录 B、C、G）", "全组：CLI/自测/核对/格式化/LSP/DAP/web、全组测试矩阵、缺陷闭环、多工具对比与文献综述"],
-            ["课程设计心得、建议和意见、参考资料", "第 15 章", "全组：四位成员各自心得、课程建议与大纲教材/21 篇经典前沿参考文献"],
-            ["系统主要函数说明、带注释代码与用例清单", "第 16 章", "全组：三平台构建指南、52 个经脚本核验的核心函数表、8 段带注释关键源码与 207 例汇总"],
-        ]
-        self._render_simple_table(mapping_rows)
-
-    def _render_simple_table(self, rows: list[list[str]]) -> None:
-        """渲染纯文本辅助表格（如模板对照表）。"""
-        nrows = len(rows)
-        ncols = len(rows[0])
-        table = self.doc.add_table(rows=nrows, cols=ncols)
-        table.alignment = WD_TABLE_ALIGNMENT.CENTER
-
-        avail_mm = LANDSCAPE_CONTENT_W_MM if self.in_landscape else PORTRAIT_CONTENT_W_MM
-        total_dxa = int(round(avail_mm / 25.4 * 1440))
-        weights = [0.28, 0.22, 0.50] if ncols == 3 else [1.0 / ncols] * ncols
-        col_widths = [int(total_dxa * w) for w in weights]
-        col_widths[-1] = total_dxa - sum(col_widths[:-1])
-
-        for r_idx, row_data in enumerate(rows):
-            row = table.rows[r_idx]
-            if r_idx == 0:
-                mark_row_header(row)
-            else:
-                mark_row_cant_split(row)
-            for c_idx, txt in enumerate(row_data):
-                cell = row.cells[c_idx]
-                cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-                p = cell.paragraphs[0]
-                p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-                p.paragraph_format.line_spacing = Pt(14.0)
-                p.paragraph_format.space_before = Pt(1)
-                p.paragraph_format.space_after = Pt(1)
-                r = p.add_run(txt)
-                set_run_font(r, size_pt=9.5, bold=(r_idx == 0))
-        set_table_borders_and_layout(table, total_dxa, col_widths)
+        self.at_fresh_page = False
 
     def _switch_orientation(self, landscape: bool) -> None:
-        """按需切换纵向/横向 A4 分节。"""
         if self.in_landscape == landscape:
             return
         sec = self.doc.add_section(WD_SECTION.NEW_PAGE)
@@ -762,15 +960,35 @@ class DocxReportBuilder:
         sec.different_first_page_header_footer = False
         add_page_number_footer(sec)
         self.in_landscape = landscape
+        self.at_fresh_page = True
+        self.last_text_para = None
 
-    def _next_figure_label(self) -> str:
-        """生成确定性图表编号（按章编号，专题附录按全文续编）。"""
-        self.fig_global_counter += 1
-        if self.current_chapter_no is not None:
-            cnt = self.fig_counter_by_chap.get(self.current_chapter_no, 0) + 1
-            self.fig_counter_by_chap[self.current_chapter_no] = cnt
-            return f"图 {self.current_chapter_no}-{cnt}"
-        return f"图 A-{self.fig_global_counter}"
+    def add_h1(self, title: str, *, landscape: bool = False) -> None:
+        """添加一个模板一级标题（Heading 1），自动确保正确页面方向且无重复空白页。"""
+        self._switch_orientation(landscape)
+        h = self.doc.add_heading("", level=1)
+        if not self.at_fresh_page:
+            h.paragraph_format.page_break_before = True
+        r = h.add_run(title)
+        set_run_font(r, size_pt=15.0, bold=True)
+        self.at_fresh_page = False
+        self.last_text_para = h
+
+    def add_h2(self, title: str, *, owner: str | None = None) -> None:
+        """添加一个二级标题（Heading 2），可选附加负责人行。"""
+        h = self.doc.add_heading("", level=2)
+        r = h.add_run(title)
+        set_run_font(r, size_pt=14.0, bold=True)
+        self.at_fresh_page = False
+        self.last_text_para = h
+        if owner:
+            p_own = self.doc.add_paragraph()
+            p_own.paragraph_format.space_before = Pt(0)
+            p_own.paragraph_format.space_after = Pt(5)
+            p_own.paragraph_format.keep_with_next = True
+            r_own = p_own.add_run(f"负责人：{owner}")
+            set_run_font(r_own, size_pt=10.5, bold=True, color_rgb=(0x44, 0x44, 0x44))
+            self.last_text_para = p_own
 
     def _render_inline_tokens(
         self,
@@ -781,17 +999,23 @@ class DocxReportBuilder:
         base_size_pt: float = 12.0,
         base_bold: bool = False,
         base_italic: bool = False,
+        break_identifiers: bool = False,
     ) -> None:
-        """将 markdown-it 行内 token 序列渲染为 Word Runs。"""
         bold = base_bold
         italic = base_italic
         strike = False
         link_stack: list[tuple[str, list[str]]] = []
+        last_link_was_d13 = False
 
         for tok in children:
             t = tok.type
             if t == "text":
                 txt = tok.content
+                if last_link_was_d13:
+                    txt = rewrite_d_section_crossrefs(txt)
+                    last_link_was_d13 = False
+                if break_identifiers:
+                    txt = insert_identifier_breaks(txt)
                 if link_stack:
                     link_stack[-1][1].append(txt)
                 r = para.add_run(txt)
@@ -800,6 +1024,8 @@ class DocxReportBuilder:
                     r.font.strike = True
             elif t == "code_inline":
                 txt = tok.content
+                if break_identifiers:
+                    txt = insert_identifier_breaks(txt)
                 if link_stack:
                     link_stack[-1][1].append(txt)
                 r = para.add_run(txt)
@@ -807,7 +1033,7 @@ class DocxReportBuilder:
                     r,
                     east_asia=CODE_FONT_EAST_ASIA,
                     ascii_font=CODE_FONT_ASCII,
-                    size_pt=max(8.0, base_size_pt - 1.5),
+                    size_pt=max(8.0, base_size_pt - 1.2),
                     bold=bold,
                     italic=italic,
                     color_rgb=(0x1F, 0x23, 0x28),
@@ -825,7 +1051,6 @@ class DocxReportBuilder:
             elif t == "s_close":
                 strike = False
             elif t == "softbreak":
-                # 中文段落内部 Markdown 软换行直接拼接（或英文单词间补空格）
                 r = para.add_run("")
                 set_run_font(r, size_pt=base_size_pt)
             elif t == "hardbreak":
@@ -836,9 +1061,11 @@ class DocxReportBuilder:
             elif t == "link_close":
                 href, label_parts = link_stack.pop()
                 label = "".join(label_parts).strip()
-                target_note = resolve_link_display(href, md_path, self.repo_root)
-                if target_note and target_note != label and target_note not in label:
-                    r = para.add_run(f"（见 {target_note}）")
+                suffix = format_link_suffix(label, href, md_path, self.repo_root)
+                if href.endswith("D/13-test.md"):
+                    last_link_was_d13 = True
+                if suffix:
+                    r = para.add_run(suffix)
                     set_run_font(r, size_pt=max(8.0, base_size_pt - 1.0), color_rgb=(0x55, 0x55, 0x55))
             elif t == "html_inline":
                 raw = tok.content.strip()
@@ -849,7 +1076,6 @@ class DocxReportBuilder:
                 else:
                     raise RuntimeError(f"{md_path}: 不支持的内联 HTML 语法 -> {raw!r}")
             elif t == "image":
-                # 独立图片段已在上层截获；此处仅处理行内嵌图
                 src = tok.attrGet("src") or ""
                 alt = tok.content or Path(src).stem
                 self._insert_figure(src, alt, md_path, explicit_caption=None)
@@ -863,7 +1089,6 @@ class DocxReportBuilder:
         md_path: Path,
         explicit_caption: str | None = None,
     ) -> None:
-        """插入图片（SVG 经 Inkscape 转 300 dpi PNG；宽图自动切横向分节）。"""
         img_path = (md_path.parent / src).resolve()
         if not img_path.is_file():
             raise RuntimeError(f"{md_path}: 图片文件不存在 -> {src}（解析路径 {img_path}）")
@@ -880,10 +1105,13 @@ class DocxReportBuilder:
                 "因节点密度较高不强塞入纸质窄页，请查阅随附电子版或正文中对应的打印版局部图。"
             )
             set_run_font(r, size_pt=10.5, italic=True)
+            self.at_fresh_page = False
+            self.last_text_para = p_note
             return
 
         need_landscape = fname in LANDSCAPE_FIGURES
-        if need_landscape:
+        was_landscape = self.in_landscape
+        if need_landscape and not was_landscape:
             self._switch_orientation(True)
 
         if img_path.suffix.lower() == ".svg":
@@ -896,7 +1124,6 @@ class DocxReportBuilder:
         max_w_mm = LANDSCAPE_CONTENT_W_MM if self.in_landscape else PORTRAIT_CONTENT_W_MM
         max_h_mm = LANDSCAPE_MAX_IMG_H_MM if self.in_landscape else PORTRAIT_MAX_IMG_H_MM
 
-        # 按 300 dpi 原始物理宽度与页面可用边界等比缩放，既不撑破页宽也不强拉模糊
         natural_w_mm = px_w / 300.0 * 25.4
         scale = min(max_w_mm / natural_w_mm, 1.0)
         disp_w_mm = max(min(natural_w_mm * scale, max_w_mm), min(max_w_mm, 95.0))
@@ -915,27 +1142,24 @@ class DocxReportBuilder:
         p_img.paragraph_format.keep_with_next = True
         p_img.add_run().add_picture(str(raster_path), width=Mm(disp_w_mm))
 
-        # 图注
         p_cap = self.doc.add_paragraph()
         p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_cap.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
         p_cap.paragraph_format.line_spacing = Pt(15.0)
         p_cap.paragraph_format.space_before = Pt(0)
         p_cap.paragraph_format.space_after = Pt(8)
-        if explicit_caption:
-            cap_text = explicit_caption
-        else:
-            fig_lbl = self._next_figure_label()
-            cap_text = f"{fig_lbl}　{alt}"
+        self.fig_counter += 1
+        cap_text = explicit_caption if explicit_caption else f"图 {self.fig_counter}　{alt}"
         r_cap = p_cap.add_run(cap_text)
         set_run_font(r_cap, size_pt=10.5, bold=False, color_rgb=(0x33, 0x33, 0x33))
+        self.at_fresh_page = False
+        self.last_text_para = p_cap
 
-        if need_landscape:
+        if need_landscape and not was_landscape:
             self._switch_orientation(False)
 
     def _render_code_block(self, code_text: str) -> None:
-        """渲染代码块（等宽字体、自动软折行防超页宽、灰底细框）。"""
-        max_cols = 132 if self.in_landscape else 78
+        max_cols = 128 if self.in_landscape else 74
         raw_lines = code_text.rstrip("\n").splitlines()
         wrapped: list[str] = []
         for ln in raw_lines:
@@ -963,9 +1187,10 @@ class DocxReportBuilder:
                 size_pt=8.5,
                 color_rgb=(0x1F, 0x23, 0x28),
             )
+        self.at_fresh_page = False
+        self.last_text_para = None
 
     def _render_md_table(self, tokens: list[Token], start: int, md_path: Path) -> int:
-        """解析并渲染 Markdown 表格，返回 table_close 之后的索引。"""
         rows_data: list[tuple[bool, list[list[Token]]]] = []
         i = start + 1
         in_thead = False
@@ -983,7 +1208,6 @@ class DocxReportBuilder:
             elif tok.type == "tr_close":
                 rows_data.append((in_thead, cur_row))
             elif tok.type in ("th_open", "td_open"):
-                # 下一个 token 为 inline
                 if i + 1 < len(tokens) and tokens[i + 1].type == "inline":
                     cur_row.append(tokens[i + 1].children or [])
                     i += 1
@@ -994,32 +1218,46 @@ class DocxReportBuilder:
         if not rows_data:
             return i + 1
 
+        if self.last_text_para is not None:
+            prev_txt = self.last_text_para.text.strip()
+            if prev_txt and (prev_txt.endswith("：") or prev_txt.endswith(":") or len(prev_txt) <= 45):
+                self.last_text_para.paragraph_format.keep_with_next = True
+
         ncols = max(len(r[1]) for r in rows_data)
         nrows = len(rows_data)
-
-        # 按列最大视觉长度计算合理列宽比例
-        col_max_vis = [4] * ncols
-        for _, cells in rows_data:
-            for c_idx, cell_children in enumerate(cells):
-                plain = "".join(c.content for c in cell_children if c.content)
-                # 折行单元格按最长分段计宽
-                seg_max = max((visual_len(s) for s in re.split(r"<br\s*/?>|\n", plain)), default=4)
-                col_max_vis[c_idx] = max(col_max_vis[c_idx], min(seg_max, 42))
+        header_texts = ["".join(c.content for c in cell if c.content).strip() for cell in rows_data[0][1]]
 
         avail_mm = LANDSCAPE_CONTENT_W_MM if self.in_landscape else PORTRAIT_CONTENT_W_MM
         total_dxa = int(round(avail_mm / 25.4 * 1440))
-        min_col_dxa = max(620, int(total_dxa / (ncols * 2.2)))
-        vis_sum = sum(col_max_vis) or ncols
-        col_widths: list[int] = []
-        for v in col_max_vis:
-            w = max(min_col_dxa, int(total_dxa * (v / vis_sum)))
-            col_widths.append(w)
-        # 归一化总宽精确等于 total_dxa
-        cur_sum = sum(col_widths)
-        col_widths = [max(480, int(w * total_dxa / cur_sum)) for w in col_widths]
-        col_widths[-1] = max(480, total_dxa - sum(col_widths[:-1]))
 
-        font_sz = 9.5 if ncols <= 4 else (8.5 if ncols <= 6 else 7.8)
+        is_func_table = (
+            ncols == 6
+            and "函数名" in header_texts
+            and "所属文件" in header_texts
+            and "实现思想" in header_texts
+        )
+        if is_func_table:
+            # 横向 A4 显式黄金列宽：实现思想占 36%（≥35%），函数名与路径充足不拆碎
+            ratios = [0.17, 0.16, 0.13, 0.09, 0.09, 0.36]
+            col_widths = [int(total_dxa * r) for r in ratios]
+            col_widths[-1] = total_dxa - sum(col_widths[:-1])
+            font_sz = 9.0
+        else:
+            col_max_vis = [4] * ncols
+            for _, cells in rows_data:
+                for c_idx, cell_children in enumerate(cells):
+                    plain = "".join(c.content for c in cell_children if c.content)
+                    seg_max = max((visual_len(s) for s in re.split(r"<br\s*/?>|\n", plain)), default=4)
+                    col_max_vis[c_idx] = max(col_max_vis[c_idx], min(seg_max, 42))
+
+            min_col_dxa = max(620, int(total_dxa / (ncols * 2.2)))
+            vis_sum = sum(col_max_vis) or ncols
+            col_widths = [max(min_col_dxa, int(total_dxa * (v / vis_sum))) for v in col_max_vis]
+            cur_sum = sum(col_widths)
+            col_widths = [max(480, int(w * total_dxa / cur_sum)) for w in col_widths]
+            col_widths[-1] = max(480, total_dxa - sum(col_widths[:-1]))
+            font_sz = 9.5 if ncols <= 4 else (8.5 if ncols <= 6 else 7.8)
+
         line_sp = font_sz + 3.5
 
         table = self.doc.add_table(rows=nrows, cols=ncols)
@@ -1027,10 +1265,6 @@ class DocxReportBuilder:
 
         for r_idx, (is_head, cells) in enumerate(rows_data):
             row = table.rows[r_idx]
-            if is_head or r_idx == 0:
-                mark_row_header(row)
-            else:
-                mark_row_cant_split(row)
             for c_idx in range(ncols):
                 cell = row.cells[c_idx]
                 cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
@@ -1046,43 +1280,37 @@ class DocxReportBuilder:
                         md_path,
                         base_size_pt=font_sz,
                         base_bold=(is_head or r_idx == 0),
+                        break_identifiers=True,
                     )
+            if is_head or r_idx == 0:
+                mark_row_header(row, keep_with_next=(nrows > 1))
+            else:
+                mark_row_cant_split(row)
 
         set_table_borders_and_layout(table, total_dxa, col_widths)
-        # 表后留小间距
         p_after = self.doc.add_paragraph()
         p_after.paragraph_format.space_before = Pt(0)
         p_after.paragraph_format.space_after = Pt(3)
         p_after.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
         p_after.paragraph_format.line_spacing = Pt(4)
+        self.at_fresh_page = False
+        self.last_text_para = None
         return i + 1
 
-    def render_chapter(self, spec: ChapterSpec) -> None:
-        """解析并渲染单个章节或专题附录 Markdown 文件。"""
-        md_path = self.repo_root / spec.rel_path
-        if not md_path.is_file():
-            raise RuntimeError(f"章节文件不存在：{md_path}")
-
-        self.current_chapter_no = spec.chapter_no
-        if self.in_landscape:
-            self._switch_orientation(False)
-
-        # 每章（除并入第 13 章末的 D/13-test.md）从新页开始
-        if spec.kind in ("chapter", "appendix_topic"):
-            self.doc.add_page_break()
-
-        raw_text = md_path.read_text(encoding="utf-8")
-        tokens = self.md.parse(raw_text)
-
-        # 判断原文前几行是否已含「负责人」说明；没有则自动补一行负责人标注
-        head_preview = "\n".join(raw_text.splitlines()[:8])
-        has_owner_line = "负责人" in head_preview
-
-        heading_shift = 1 if spec.kind == "chapter_merge" else 0
-        first_h1_seen = False
-
+    def render_markdown_fragment(
+        self,
+        md_text: str,
+        md_path: Path,
+        *,
+        heading_shift: int = 0,
+        skip_first_h1: bool = False,
+        rename_d13_h2: bool = False,
+    ) -> None:
+        """将任意 Markdown 文本片段渲染进当前 Word 文档位置。"""
+        tokens = self.md.parse(md_text)
+        skipped_h1 = False
         blockquote_depth = 0
-        list_stack: list[tuple[str, int]] = []  # ("bullet"|"ordered", counter)
+        list_stack: list[tuple[str, int]] = []
 
         i = 0
         while i < len(tokens):
@@ -1094,44 +1322,41 @@ class DocxReportBuilder:
                 inline_tok = tokens[i + 1]
                 plain_title = "".join(c.content for c in (inline_tok.children or []) if c.content).strip()
 
-                if level == 1 and not first_h1_seen:
-                    first_h1_seen = True
-                    if spec.title_override:
-                        display_title = spec.title_override
-                    else:
-                        display_title = normalize_chapter_heading(plain_title)
-                    eff_level = min(4, max(1, level + heading_shift))
-                    h = self.doc.add_heading("", level=eff_level)
-                    r = h.add_run(display_title)
-                    sz = {1: 16.0, 2: 14.0, 3: 12.5, 4: 12.0}[eff_level]
-                    set_run_font(r, size_pt=sz, bold=True)
+                if skip_first_h1 and level == 1 and not skipped_h1:
+                    skipped_h1 = True
+                    i += 3
+                    continue
 
-                    if not has_owner_line:
-                        p_own = self.doc.add_paragraph()
-                        p_own.paragraph_format.space_before = Pt(0)
-                        p_own.paragraph_format.space_after = Pt(6)
-                        r_own = p_own.add_run(f"负责人：{spec.owner}")
-                        set_run_font(r_own, size_pt=10.5, bold=True, color_rgb=(0x44, 0x44, 0x44))
-                else:
-                    eff_level = min(4, max(1, level + heading_shift))
-                    h = self.doc.add_heading("", level=eff_level)
-                    sz = {1: 16.0, 2: 14.0, 3: 12.5, 4: 12.0}[eff_level]
-                    self._render_inline_tokens(h, inline_tok.children or [], md_path, base_size_pt=sz, base_bold=True)
-                i += 3  # heading_open, inline, heading_close
+                eff_level = min(4, max(1, level + heading_shift))
+                h = self.doc.add_heading("", level=eff_level)
+                sz = {1: 15.0, 2: 14.0, 3: 12.5, 4: 12.0}[eff_level]
+
+                if rename_d13_h2 and level == 2:
+                    m_sec = re.match(r"^13\.(\d+)\s+(.+)$", plain_title)
+                    if m_sec:
+                        r = h.add_run(f"13.4.{m_sec.group(1)} {m_sec.group(2)}")
+                        set_run_font(r, size_pt=sz, bold=True)
+                        self.at_fresh_page = False
+                        self.last_text_para = h
+                        i += 3
+                        continue
+
+                self._render_inline_tokens(h, inline_tok.children or [], md_path, base_size_pt=sz, base_bold=True)
+                self.at_fresh_page = False
+                self.last_text_para = h
+                i += 3
                 continue
 
             if t == "paragraph_open":
                 inline_tok = tokens[i + 1]
                 children = inline_tok.children or []
 
-                # 检测独立图片段（单个 image token）
                 non_empty = [c for c in children if not (c.type == "text" and not c.content.strip())]
                 if len(non_empty) == 1 and non_empty[0].type == "image":
                     img_tok = non_empty[0]
                     src = img_tok.attrGet("src") or ""
                     alt = img_tok.content or Path(src).stem
 
-                    # 检查紧随其后的段落是否为独立斜体图注（如 *图 6-1 ...*）
                     explicit_cap: str | None = None
                     consume_next_para = False
                     if (
@@ -1176,7 +1401,6 @@ class DocxReportBuilder:
                         prefix = "• " if kind == "bullet" else f"{num}. "
                         r_pre = p.add_run(prefix)
                         set_run_font(r_pre, size_pt=12.0, bold=(kind == "ordered"))
-                        # 同一个 list_item 内第二段不再重复标号
                         list_stack[-1] = (kind, -abs(num))
                     self._render_inline_tokens(p, children, md_path, base_size_pt=12.0)
                 else:
@@ -1184,7 +1408,9 @@ class DocxReportBuilder:
                     p.paragraph_format.space_after = Pt(4)
                     self._render_inline_tokens(p, children, md_path, base_size_pt=12.0)
 
-                i += 3  # paragraph_open, inline, paragraph_close
+                self.at_fresh_page = False
+                self.last_text_para = p
+                i += 3
                 continue
 
             if t in ("fence", "code_block"):
@@ -1244,20 +1470,20 @@ class DocxReportBuilder:
                 continue
 
             if t == "hr":
-                # 用轻量段底线替代硬分割线，视觉克制
                 p_hr = self.doc.add_paragraph()
                 p_hr.paragraph_format.space_before = Pt(2)
                 p_hr.paragraph_format.space_after = Pt(4)
                 p_hr.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
                 p_hr.paragraph_format.line_spacing = Pt(6)
                 ppr = p_hr._p.get_or_add_pPr()
-                ppr.append(
-                    parse_xml(
-                        f'<w:pBdr {nsdecls("w")}>'
-                        f'  <w:bottom w:val="single" w:sz="4" w:space="1" w:color="CCCCCC"/>'
-                        f'</w:pBdr>'
-                    )
+                pbdr = parse_xml(
+                    f'<w:pBdr {nsdecls("w")}>'
+                    f'  <w:bottom w:val="single" w:sz="4" w:space="1" w:color="CCCCCC"/>'
+                    f'</w:pBdr>'
                 )
+                insert_ooxml_ordered(ppr, pbdr, PPR_ORDER)
+                self.at_fresh_page = False
+                self.last_text_para = None
                 i += 1
                 continue
 
@@ -1269,6 +1495,126 @@ class DocxReportBuilder:
                 raise RuntimeError(f"{md_path}: 不支持的块级 HTML 语法 -> {raw_html[:80]!r}")
 
             raise RuntimeError(f"{md_path}: 遇到未知块级 Markdown 语法 token -> {t!r}")
+
+    def _read_src(self, rel: str) -> tuple[Path, str]:
+        p = self.repo_root / rel
+        if not p.is_file():
+            raise RuntimeError(f"缺少报告源文件：{p}")
+        return p, p.read_text(encoding="utf-8")
+
+    def build_full_book(self) -> None:
+        """严格按老师最新模板原词原序组装全书（9 大 H1 + 1 个末尾附录 H1）。"""
+        self.add_cover_page()
+        self.add_toc_page()
+
+        # 1. 课程设计分工说明
+        p01, t01 = self._read_src("docs/report/B/01-task.md")
+        self.add_h1("课程设计分工说明")
+        self.render_markdown_fragment(t01, p01, heading_shift=0, skip_first_h1=True)
+
+        # 2. PL/0语言的语法图描述
+        p02, t02 = self._read_src("docs/report/B/02-language.md")
+        self.add_h1("PL/0语言的语法图描述")
+        self.render_markdown_fragment(t02, p02, heading_shift=0, skip_first_h1=True)
+
+        # 3. 系统设计（严格使用模板指定的 3 个 H2）
+        p03, t03 = self._read_src("docs/report/B/03-design.md")
+        part_arch, part_modules, part_flow = split_design_03_into_template_three(t03)
+        self.add_h1("系统设计")
+        self.add_h2("系统的总体结构")
+        self.render_markdown_fragment(part_arch, p03, heading_shift=0)
+        self.add_h2("主要功能模块的设计")
+        self.render_markdown_fragment(part_modules, p03, heading_shift=0)
+        self.add_h2("系统运行流程")
+        self.render_markdown_fragment(part_flow, p03, heading_shift=0)
+
+        # 4. 系统实现（11 个核心章节作为 H2，原内小节顺延为 H3/H4）
+        self.add_h1("系统实现")
+        impl_modules = [
+            ("4.1 词法分析", "docs/report/A/04-lexer.md", "刘有康（A）"),
+            ("4.2 语法分析", "docs/report/A/05-parser.md", "刘有康（A）"),
+            ("4.3 语义分析与属性文法", "docs/report/B/06-semantic.md", "钱梓恒（B）"),
+            ("4.4 中间代码生成与拉链回填", "docs/report/B/07-ir.md", "钱梓恒（B）"),
+            ("4.5 代码优化", "docs/report/C/08-opt.md", "刘通良（C）"),
+            ("4.6 正确性验证", "docs/report/C/09-verify.md", "刘通良（C）"),
+            ("4.7 存储分配与目标代码生成", "docs/report/D/10-codegen.md", "金正扬（D）"),
+            ("4.8 解释执行与多目标", "docs/report/D/11-vm.md", "金正扬（D）"),
+            ("4.9 开发与演示工具", "docs/report/B/12-tools.md", "全组（钱梓恒统稿）"),
+            ("4.10 全组测试与性能总览", "docs/report/B/13-test.md", "全组（钱梓恒统稿）"),
+            ("4.11 语言与工具对比及文献综述", "docs/report/B/14-survey.md", "全组（钱梓恒统稿）"),
+        ]
+        for h2_title, rel, owner in impl_modules:
+            p, txt = self._read_src(rel)
+            head_preview = "\n".join(txt.splitlines()[:8])
+            need_owner = "负责人" not in head_preview
+            self.add_h2(h2_title, owner=(owner if need_owner else None))
+            self.render_markdown_fragment(txt, p, heading_shift=1, skip_first_h1=True)
+
+            # 将 D/13-test.md 并入 4.10 末作为 13.4 节，内部 13.1–13.4 动态重编号为 13.4.1–13.4.4
+            if rel == "docs/report/B/13-test.md":
+                pd13, td13 = self._read_src("docs/report/D/13-test.md")
+                h3 = self.doc.add_heading("", level=3)
+                r3 = h3.add_run("13.4 后端专项测试与性能补充（D 侧实测）")
+                set_run_font(r3, size_pt=12.5, bold=True)
+                self.last_text_para = h3
+                self.render_markdown_fragment(td13, pd13, heading_shift=2, skip_first_h1=True, rename_d13_h2=True)
+
+        # 读取第 16 章与第 15 章供模板第 5–10 大节切片组装
+        p16, t16 = self._read_src("docs/report/B/16-appendix.md")
+        p15, t15 = self._read_src("docs/report/B/15-summary.md")
+
+        # 5. 系统主要函数说明（主要功能、输入\输出、实现思想）（横向 A4 分节）
+        sec16_2 = strip_first_h2_line(extract_h2_section(t16, "16.2"))
+        self.add_h1(r"系统主要函数说明（主要功能、输入\输出、实现思想）", landscape=True)
+        # 原 ### 16.2.1 升为 H2（heading_shift = -1）
+        self.render_markdown_fragment(sec16_2, p16, heading_shift=-1)
+
+        # 6. 系统代码（必须有注释）（切回纵向 A4 分节）
+        sec16_3 = strip_first_h2_line(extract_h2_section(t16, "16.3"))
+        self.add_h1("系统代码（必须有注释）", landscape=False)
+        self.render_markdown_fragment(sec16_3, p16, heading_shift=-1)
+
+        # 7. 课程设计心得（从 B/15-summary.md 提取 15.1–15.4）
+        self.add_h1("课程设计心得")
+        summary_parts = [extract_h2_section(t15, pfx) for pfx in ("15.1", "15.2", "15.3", "15.4")]
+        self.render_markdown_fragment("\n\n".join(summary_parts), p15, heading_shift=0)
+
+        # 8. 建议和意见（从 B/15-summary.md 提取 15.5）
+        self.add_h1("建议和意见")
+        sec15_5 = strip_first_h2_line(extract_h2_section(t15, "15.5"))
+        self.render_markdown_fragment(sec15_5, p15, heading_shift=-1)
+
+        # 9. 参考资料（从 B/15-summary.md 提取 15.6）
+        self.add_h1("参考资料")
+        sec15_6 = strip_first_h2_line(extract_h2_section(t15, "15.6"))
+        self.render_markdown_fragment(sec15_6, p15, heading_shift=-1)
+
+        # 10. 附录：构建指南、用例清单与专题技术材料（16.1 + 16.4 + 8 份专题附录 A–H）
+        self.add_h1("附录：构建指南、用例清单与专题技术材料")
+        sec16_1 = strip_first_h2_line(extract_h2_section(t16, "16.1"))
+        self.add_h2("附录 A　跨平台构建、测试与运行指南")
+        self.render_markdown_fragment(sec16_1, p16, heading_shift=0)
+
+        sec16_4 = strip_first_h2_line(extract_h2_section(t16, "16.4"))
+        self.add_h2("附录 B　端到端测试用例分类汇总表")
+        self.render_markdown_fragment(sec16_4, p16, heading_shift=0)
+
+        topic_appendices = [
+            ("专题附录 A　C− 词法、文法改写、规范事件与覆盖", "docs/report/A/06-cminus.md", "钱梓恒（代 A 推进）"),
+            ("专题附录 B　PL/0 无损源码格式化器", "docs/report/A/07-formatter.md", "钱梓恒（代 A 推进）"),
+            ("专题附录 C　PL/0 语言服务器与 VS Code 扩展", "docs/report/A/08-lsp.md", "钱梓恒（代 A 推进）"),
+            ("专题附录 D　增量分析（Q7）与 Flex/Bison 对照前端（Q2）", "docs/report/A/09-incremental.md", "钱梓恒（代 A 推进）"),
+            ("专题附录 E　多目标后端（WebAssembly 与 LLVM IR）", "docs/report/D/targets.md", "金正扬（D）"),
+            ("专题附录 F　假想机与运行时可逆调试细节", "docs/report/D/vm.md", "金正扬（D）"),
+            ("专题附录 G　VS Code 调试扩展与离线运行面板", "docs/report/D/debug.md", "金正扬（D）"),
+            ("专题附录 H　D 后端与小组接口及联调规范", "docs/report/D/接口与联调.md", "金正扬（D）"),
+        ]
+        for title, rel, owner in topic_appendices:
+            pt, tt = self._read_src(rel)
+            head_preview = "\n".join(tt.splitlines()[:8])
+            need_owner = "负责人" not in head_preview
+            self.add_h2(title, owner=(owner if need_owner else None))
+            self.render_markdown_fragment(tt, pt, heading_shift=1, skip_first_h1=True)
 
     def save_deterministic(self, out_path: Path) -> str:
         """保存 .docx 并规范化 ZIP 条目顺序与时间戳，返回 SHA-256 十六进制摘要。"""
@@ -1294,37 +1640,65 @@ class DocxReportBuilder:
         return hashlib.sha256(final_bytes).hexdigest()
 
 
-def export_preview_pdf_via_word(docx_path: Path, pdf_path: Path) -> None:
-    """可选：复制 .docx 到临时文件，调用 Microsoft Word COM 更新目录域并导出预览 PDF。
+def export_preview_pdf_via_word(docx_path: Path, pdf_path: Path, timeout_seconds: int = 300) -> None:
+    """在独立临时副本中调用本机 Word COM 刷新目录页码并导出预览 PDF（限时 300s）。"""
+    helper = (
+        "import pathlib, pythoncom, shutil, sys, tempfile, win32com.client\n"
+        "pythoncom.CoInitialize()\n"
+        "src = pathlib.Path(sys.argv[1])\n"
+        "pdf = pathlib.Path(sys.argv[2])\n"
+        "with tempfile.TemporaryDirectory() as td:\n"
+        "    tmp = pathlib.Path(td) / src.name\n"
+        "    shutil.copy2(src, tmp)\n"
+        "    word = win32com.client.DispatchEx('Word.Application')\n"
+        "    word.Visible = False\n"
+        "    word.DisplayAlerts = 0\n"
+        "    try:\n"
+        "        word.AutomationSecurity = 3\n"
+        "    except Exception:\n"
+        "        pass\n"
+        "    try:\n"
+        "        word.Options.ConfirmConversions = False\n"
+        "    except Exception:\n"
+        "        pass\n"
+        "    doc = None\n"
+        "    try:\n"
+        "        doc = word.Documents.Open(str(tmp.resolve()), ConfirmConversions=False, ReadOnly=False, AddToRecentFiles=False, NoEncodingDialog=True)\n"
+        "        for toc in doc.TablesOfContents:\n"
+        "            toc.Update()\n"
+        "        for sec in doc.Sections:\n"
+        "            for ftr in (sec.Footers(1), sec.Headers(1)):\n"
+        "                try:\n"
+        "                    ftr.Range.Fields.Update()\n"
+        "                except Exception:\n"
+        "                    pass\n"
+        "        pdf.parent.mkdir(parents=True, exist_ok=True)\n"
+        "        doc.SaveAs2(str(pdf.resolve()), FileFormat=17)\n"
+        "    finally:\n"
+        "        if doc is not None:\n"
+        "            doc.Close(False)\n"
+        "        word.Quit()\n"
+        "        pythoncom.CoUninitialize()\n"
+    )
+    proc = subprocess.Popen(
+        [sys.executable, "-c", helper, str(docx_path.resolve()), str(pdf_path.resolve())],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout_seconds)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        raise RuntimeError(f"Word COM 导出预览 PDF 超过 {timeout_seconds} 秒超时")
+    if proc.returncode != 0 or not pdf_path.is_file():
+        raise RuntimeError(f"Word COM 导出预览 PDF 失败（exit={proc.returncode}）：\n{out}\n{err}")
 
-    绝不原地修改确定性 .docx 本体，从而完全保留原 .docx 的 SHA-256 逐字节可复现性。
-    """
-    import win32com.client  # type: ignore
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_docx = Path(tmpdir) / docx_path.name
-        shutil.copy2(docx_path, tmp_docx)
-        word = win32com.client.DispatchEx("Word.Application")
-        word.Visible = False
-        word.DisplayAlerts = 0
-        doc = None
-        try:
-            doc = word.Documents.Open(str(tmp_docx.resolve()), ReadOnly=False, ConfirmConversions=False)
-            doc.Fields.Update()
-            for toc in doc.TablesOfContents:
-                toc.Update()
-            pdf_path.parent.mkdir(parents=True, exist_ok=True)
-            # 17 = wdFormatPDF
-            doc.SaveAs2(str(pdf_path.resolve()), FileFormat=17)
-        finally:
-            if doc is not None:
-                doc.Close(False)
-            word.Quit()
-
-
-def load_cover_config(cover_path: str | None) -> dict[str, str]:
-    """加载封面配置（缺省保留模板默认项，绝不猜测空白项）。"""
-    cfg = dict(DEFAULT_COVER)
+def load_cover_config(cover_path: str | None) -> dict[str, object]:
+    cfg: dict[str, object] = dict(DEFAULT_COVER)
     if cover_path:
         p = Path(cover_path)
         if not p.is_file():
@@ -1334,16 +1708,17 @@ def load_cover_config(cover_path: str | None) -> dict[str, str]:
             raise RuntimeError("封面配置文件顶层必须为 JSON 对象")
         for k, v in data.items():
             if v is not None:
-                cfg[str(k)] = str(v)
+                cfg[str(k)] = v
     return cfg
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="生成确定性 PL/0 Lens 课程设计总报告 Word 文档（.docx）")
+    ensure_utf8_stdio()
+    parser = argparse.ArgumentParser(description="按最新课程设计模板生成确定性 Word 总报告（.docx）")
     parser.add_argument("--out", required=True, help="输出目录（建议使用仓库外目录如 D:\\compiler-principle\\final-deliverables）")
     parser.add_argument("--cover", default=None, help="可选封面字段 JSON 配置文件路径")
     parser.add_argument("--final", action="store_true", help="终稿模式：启用全部完备性闸门校验")
-    parser.add_argument("--preview-pdf", action="store_true", help="附加使用本机 Word COM 更新目录并导出预览 PDF")
+    parser.add_argument("--preview-pdf", action="store_true", help="附加使用本机 Word COM 刷新目录并导出预览 PDF（限时 300s）")
     args = parser.parse_args(argv)
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -1366,11 +1741,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out_docx = out_dir / out_name
     builder = DocxReportBuilder(repo_root=repo_root, cache_dir=cache_dir, cover=cover)
-    builder.add_cover_page()
-    builder.add_toc_and_mapping_page()
-
-    for spec in BOOK_PLAN:
-        builder.render_chapter(spec)
+    builder.build_full_book()
 
     sha256_hex = builder.save_deterministic(out_docx)
     print(f"[成功] 已生成 Word 总报告：{out_docx}")
@@ -1378,7 +1749,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.preview_pdf:
         pdf_path = out_docx.with_suffix(".pdf")
-        export_preview_pdf_via_word(out_docx, pdf_path)
+        export_preview_pdf_via_word(out_docx, pdf_path, timeout_seconds=300)
         print(f"[成功] 已导出预览 PDF：{pdf_path}")
 
     return 0

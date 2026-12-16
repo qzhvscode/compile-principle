@@ -12,9 +12,9 @@
 python3 tools/report/figures.py --pl0 <pl0 可执行文件路径> --out docs/report/figures
 ```
 
-### 2. 附录主要函数定义核验器（`check_functions.py`）
+### 2. 附录主要函数与代码片段核验器（`check_functions.py`）
 
-自动解析 `docs/report/B/16-appendix.md` 中含「函数名」「所属文件」列的函数说明表，校验每个函数在声明的源码文件中确有真实定义，任一缺失即返回非零退出码：
+自动解析 `docs/report/B/16-appendix.md` 中含「函数名」「所属文件」列的函数说明表，校验每个函数在声明的源码文件中确有真实定义；同时逐行比对 16.3 节每段关键代码与标注源文件是否逐行一致，任一缺失或篡改即返回非零退出码：
 
 ```sh
 python3 tools/report/check_functions.py
@@ -22,7 +22,7 @@ python3 tools/report/check_functions.py
 
 ### 3. 确定性 Word 总报告生成器（`build_docx.py`）
 
-依赖见 `tools/report/requirements.txt`（SVG 光栅化优先调用本机 `Inkscape` 以保证中文 300 dpi 清晰无退化，禁用 `cairosvg`）：
+严格按最新课程设计报告模板规格（`楷体_GB2312`、原词原序 9 大一级标题 + 1 个末尾附录、8 份专题附录含 `D/接口与联调.md`）确定性组装全书，依赖见 `tools/report/requirements.txt`（SVG 光栅化优先调用本机 `Inkscape` 以保证中文 300 dpi 清晰无退化，禁用 `cairosvg`）：
 
 ```sh
 # 生成草稿版 .docx（输出到仓库外目录，切勿提交 .docx/.pdf/PNG 缓存进仓库）
