@@ -1,60 +1,87 @@
-# 在线工作台
+# 编译工作台（纯浏览器离线版 + 本地备用版）
 
 - **负责人**：C 刘通良（`fox-114514`）；**方案出处**：实现方案 §11.3
-- 浏览器里写 PL/0 或 C− 程序，一键编译运行，看四元式、优化结果、P-code，单步执行时看运行栈和活动记录链。
+- 提供两套互补形态：
+  1. **纯浏览器离线单文件工作台**（`web/dist/pl0-workbench.html`）：基于 TypeScript 7.0.2 + Monaco Editor 0.58.0 + Emscripten 7.0.5 编译的完整 C++20 `pl0` WebAssembly 内核，所有 JS、CSS、WASM（base64）、字体与内置示例全部内联，双击即可在 `file://` 下零网络请求离线运行，内置 **11 大教学阶段面板**与 `basic` / `advanced` 一键切换；
+  2. **本地 HTTP 备用版**（`python web/server.py` + `web/index.html`）：无需安装 Node 或 Emscripten，直接调用本机 `pl0` 可执行文件运行。
 
-## 怎么打开
+## 一、纯浏览器离线单文件版（推荐）
 
-先按仓库根目录的说明编译出 `pl0`，然后在仓库根目录运行：
+### 构建方式
 
+需要：Node.js ≥ 20、Emscripten 7.0.5（通过 `--emsdk <路径>` 或环境变量 `EMSDK` 指定，或在 `PATH` 中提供 `em++`）。
+
+```bash
+cd web && npm ci && npx tsc --noEmit
+cd .. && node web/build.mjs --emsdk <emsdk目录>
 ```
+
+构建产物位于 `web/dist/pl0-workbench.html`（不提交入 Git，也可直接从 GitHub Actions 的 `Web Workbench (WASM + Monaco)` workflow artifact 下载）。将单个 HTML 文件复制到任意目录（含中文与空格路径），用 Chrome / Edge / Firefox 双击打开即可离线使用。
+
+### 核心能力
+
+1. **Monaco 0.58.0 专业编辑器**：
+   - PL/0（关键字精确取自 `grammar/pl0.grammar`，不含注释语法）与 C−（关键字与 `/* ... */` 块注释取自 `src/cminus/lexer.cpp`）双语 Monarch 语法高亮；
+   - 停止输入 300ms 自动编译，支持 `Ctrl+Enter` 立即编译；
+   - UTF-8 字节位置精准换算（复用 `js/text.js`，统一 LF），错误红色波浪线、警告黄色波浪线，诊断列表带错误编号且点击精准跳转；
+   - 悬停提示：标识符显示种类、层次、偏移、声明位置与引用次数（C− 无 `xref` 仅显示符号表已有字段）；诊断悬停显示编号、规则与修改建议；
+   - 文件操作：新建、打开（`Ctrl+O`）、保存（`Ctrl+S`）、另存为（`Ctrl+Shift+S`）与未保存改动提醒；
+   - 支持 URL `#` 分享（超长自动提示改用保存文件）、浅色/深色主题切换、1366×768 投影分辨率主要内容无横向滚动。
+2. **11 大教学阶段面板（双槽对比、三栏同色联动）**：
+   1. **Token 流**（`tokens`）：种别码、属性、位置、逐个播放与源码联动；
+   2. **规范事件与规则栈**（`events`）：由 `Enter`/`Exit` 还原规则栈，支持前进/后退/播放与源码联动；
+   3. **分析树 / AST**（`parse_tree`、`ast`）：可折叠、缩放，点击结点定位源码；
+   4. **带注释分析树 / 属性依赖图**（`annotated_tree`、`attribute_graph`）：仅 `advanced` 档可用，虚线标示回填依赖边；
+   5. **符号表**（`symtab`、`xref`）：说明与交叉引用双向跳转；
+   6. **回填账本**（`backpatch`；`advanced` 另展示 `backpatch_bottom_up`、`reductions` 与 `bottom_up_equal` 一致性徽章）；
+   7. **四元式对比与备注**（`quad`、`opt_quad`、`--remarks`）：优化前后对照与溯源联动；
+   8. **CFG 控制流图**（`src/cfg.ts` 计算）：优化前后切换，分层展示基本块、条件分支与回边；
+   9. **P-code**（`pcode`）：指令说明悬停、三栏联动与当前 `PC` 高亮；
+   10. **运行栈与活动记录**（直接复用 `js/vm.js` + 修复后的 `js/stack.js`）：静态链实线、动态链虚线、单步/后退/下一行/播放/进度条，并与 WASM 版 D 虚拟机逐步核对 P、B、T 和输出；深栈退栈时始终保底画出 `B`、`T` 行与主程序活动记录；
+   11. **答辩自测**（`quiz --json`）：按题型、题数与种子出题，在线作答、`--grade` 判题与正确率统计。
+3. **档位与 C− 适配**：
+   - `basic` / `advanced` 一键切换，以 `--profile` 重新编译；`basic` 下高级面板置灰并提示原因；
+   - C− 自动锁定 `basic` 档，启用 `quad`/`opt_quad`/`symtab`/`pcode`/CFG/运行栈视图，其余面板置灰并标「C− 暂不提供此视图」。
+4. **WebAssembly 隔离与健壮性**：
+   - `WebAssembly.Module` 仅编译一次，每条命令新建独立实例隔离静态状态；
+   - 捕获深递归等 `RangeError` 友好提示「程序嵌套太深」；
+   - 超过 10 秒自动终止并重建 Worker，提示「已停止超时执行」；
+   - 请求号严格防竞态，过期编译/核对结果自动丢弃。
+
+## 二、本地 HTTP 备用版
+
+不依赖 Node 和 Emscripten，先按仓库根目录说明编译出本机 `pl0`，然后运行：
+
+```bash
 python web/server.py
 ```
 
-它会在本机起一个服务并打开 <http://127.0.0.1:8000/>。`--port` 换端口，`--pl0` 指定编译器（默认在 `build/*/bin/` 和 `build/bin/` 下找最新的），`--no-browser` 不自动打开浏览器。服务只监听 127.0.0.1，也只接受地址栏是 127.0.0.1 或 localhost 的请求。
+默认监听 `127.0.0.1:8000` 并自动打开浏览器（支持 `--port`、`--pl0`、`--no-browser`）。
 
-用 msys64 编出来的 `pl0.exe` 如果因为找不到 MinGW 运行库启动不了，服务会自动把 `C:\msys64\ucrt64\bin` 放到 PATH 前面再试；装在别处的话，设置环境变量 `PL0_MINGW_BIN` 指向那个 `bin` 目录。
+## 三、目录与自动化验证
 
-## 能做什么
-
-页面左边固定两栏：
-
-- **源程序**：示例下拉框里是 `examples/fact.pl0` 和 `tests/cases` 里能运行的 160 多个用例，按目录分组；也可以自己改，Ctrl+Enter 重新编译。编译错误列在下面，出错的行标红。
-  右上角四个按钮和一般的编辑器一样：新建（空白程序）、打开（Ctrl+O，读本机的 `.pl0` / `.cm` 文件，按扩展名选语言）、保存（Ctrl+S）、另存为（Ctrl+Shift+S）。新程序第一次保存时要起文件名，没写扩展名就按语言补上；标题后面的 * 表示改过还没保存，这时换程序会先问要不要保存。Chrome、Edge 用浏览器自带的保存对话框，能选位置，之后保存直接写回同一个文件；别的浏览器在页面里问文件名，存到浏览器的下载目录。
-- **运行**：开头、后退、单步、下一行（执行到源码换行）、播放、结束，进度条可以拖。下面是 P、B、T、步数和指令寄存器 I，以及输出。键盘也能用：←、→、↓、Home、End、空格。
-
-右边一排标签：四元式（优化前）、四元式（优化后）、优化备注、P-code、运行栈、活动记录。下面两个窗口一开始是空的，点一个标签就放进空窗口；两个都占着时，换掉先打开的那个。再点一次已选中的标签，或者点窗口右上角的 ×，就关掉这个窗口。左右两边中间的竖条可以拖，右边窄的时候两个窗口改成上下排。-O0 不优化，“优化后”和“优化备注”两个标签点不了。
-
-- 点任意一栏的一行，其他栏里对应的行一起标黄：源码行 ↔ 四元式 ↔ P-code，优化前后的四元式按溯源编号对上，点优化备注也会标出它改的那几条。鼠标停在 P-code 上显示这条指令的作用。
-- **运行栈**：每个单元一行，高地址在上，按活动记录分组，标出 B、T，写明 SL、DL、RA 和变量名（临时量写 t0、t1……）。这一步写过的单元标黄，按名字访问的变量加框。右边用实线画静态链、虚线画动态链。T 以上已经退栈、但值还在内存里的单元显示成灰色，能看到 `INT 0,-(3+k)` 退栈以后实参还留在那里，等被调过程的 `INT` 再“接回来”。
-- **活动记录**：当前过程的动态链和静态链各经过哪些过程，每个活动记录的 B、SL、DL、RA 和变量值。
-
-`tests/cases/runtime/static_scope` 是个好例子：show 由 caller 调用，动态链指向 caller，静态链指向主程序，`LOD 1,3` 读到的是全局的 x。
-
-## 怎么实现的
-
-```
+```text
 web/
-  server.py         本地服务：把源程序写进临时文件，调用 pl0 dump / trace / run，结果原样转成 JSON
-  index.html        页面
-  style.css
-  js/vm.js          P-code 解释器，每执行一步记一份快照（寄存器 + 整个运行栈）
-  js/stack.js       画运行栈和活动记录链
-  js/file.js        新建、打开、保存源程序
-  js/text.js        pl0 给的 UTF-8 字节位置换算成 JS 下标（源程序里有中文时）
-  js/app.js         编译、联动标亮、运行控制、标签和窗口
-  tests/test_server.py  测服务的接口（ctest：web.server）
-  tests/check_vm.js     JS 解释器和 D 的虚拟机逐步核对（ctest：web.vm）
+  build.mjs              离线单文件唯一构建入口（Emscripten 7.0.5 + esbuild 0.28.2）
+  package.json           精确锁定 monaco-editor@0.58.0 / esbuild@0.28.2 / typescript@7.0.2
+  tsconfig.json          strict: true, noEmit: true
+  THIRD_PARTY_NOTICES.txt Monaco Editor 0.58.0 开源许可与第三方声明
+  src/                   TypeScript 源码（main / compiler / worker / language / cfg / panels/*）
+  js/                    复用核心（vm.js / text.js / stack.js / file.js / app.js）
+  index.html server.py   本地 HTTP 备用版
+  tests/
+    test_server.py       本地服务接口测试（CTest: web.server）
+    check_vm.js          JS 解释器与 D 虚拟机逐状态对拍（CTest: web.vm）
+    check_stack.js       200 层深递归退栈 B/T 保底与浅栈无省略回归（CTest: web.stack）
+    check_wasm.mjs       本机 pl0 与 WASM 全量用例逐字节对拍
+    check_panels.mjs     CFG vs fact_cfg.dot、规则栈与 compiler.ts vs server.py 一致性测试
 ```
 
-- 编译用的就是仓库里的 `pl0`：`pl0 dump --what=quad,opt_quad,pcode,symtab,prov --json` 一次取出全部视图，P-code 每条带源码行号和四元式编号，四元式带溯源编号，联动靠这几个字段。C− 目前没有 `prov` 视图，四元式的行号改从 P-code 推出来。
-- 单步和运行栈要每一步的整个栈，D 的 `pl0 session` 只给寄存器和各活动记录里的变量，所以我按 D 的 `src/vm/vm.cpp` 用 JS 又写了一遍解释器（教材的 interpret 加上 D 的各种越界检查，报错文字也一样）。快照存在浏览器里，后退、拖进度条都不用再问服务器。最多记录 20000 步，快照总量也有上限（400 万个单元），所以死递归、深递归时能回放的步数会少一些；超出的部分接着运行到结束，输出和总步数照样完整。栈很深时，运行栈只画栈顶往下 400 个单元和主程序的活动记录，活动记录只画最上面 40 个。
-- 为了保证 JS 解释器和 D 的虚拟机一样，每次运行后页面会让服务跑 `pl0 trace`，逐步比较 P、B、T，再比较输出、出错信息和总步数，结果显示在“运行”栏最下面。`web/tests/check_vm.js` 对全部运行用例做同样的核对：167 个用例、三个优化级别、每组输入一共 912 组，全部一致。
+## 四、当前未实现范围（如实说明）
 
-原方案打算用 TypeScript + Monaco 编辑器 + Emscripten 把编译器编成 WebAssembly。我这台电脑没有 emcc 和 tsc，课设时间也只剩几天，所以先做了这个版本：不用构建工具，页面是普通的 HTML 和 JS，编译器还是本机的 `pl0`。以后要改成纯浏览器版，主要是把 `app.js` 里调用服务的几处换成 WebAssembly 版的编译器，解释器、画栈和联动的代码可以照用。
+以下高级可视化或前沿后端扩展尚未在当前版本中实现，工作台不作虚标：
 
-## 还没做
-
-- 编辑器是普通文本框，没有语法高亮和悬停提示。
-- 方案里的 Token 流、分析栈、回填账本、CFG 等阶段动画没有做。
-- 没有“基础版 / 高级版”档位切换，现在固定用 `basic` 档位编译。
+- **四引擎真实分析栈动画**：当前「规范事件与规则栈」面板由规范事件流 `Enter`/`Exit` 还原规则栈，尚未展示递归下降 / LL(1) / SLR(1) / 算符优先各自内部表驱动分析栈的逐步动画；
+- **词法 DFA 状态动画**：尚未提供词法分析 DFA 状态机逐步跳转动画；
+- **SSA 视图**（`src/ssa` 处于 Planned）；
+- **e-graph 等价饱和视图**（`src/egraph` 处于 Planned）。

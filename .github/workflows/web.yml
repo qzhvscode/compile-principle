@@ -1,0 +1,89 @@
+name: Web Workbench (WASM + Monaco)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "src/**"
+      - "include/**"
+      - "grammar/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/web.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "src/**"
+      - "include/**"
+      - "grammar/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-verify-workbench:
+    name: Linux · Web 工作台（WASM + Monaco）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+
+      - name: 缓存 Emscripten 7.0.5
+        id: cache-emsdk
+        uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-7.0.5-${{ runner.os }}
+
+      - name: 安装 Emscripten 7.0.5
+        if: steps.cache-emsdk.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth=1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          cd ~/emsdk
+          ./emsdk install 7.0.5
+          ./emsdk activate 7.0.5
+
+      - name: 设置 EMSDK 环境变量
+        run: echo "EMSDK=$HOME/emsdk" >> "$GITHUB_ENV"
+
+      - name: 安装前端精确锁定依赖
+        working-directory: web
+        run: npm ci
+
+      - name: TypeScript 严格类型检查
+        working-directory: web
+        run: npx tsc --noEmit
+
+      - name: 编译本机 pl0（用于 WASM 与工作台对拍）
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPL0_WERROR=ON -DPL0_BUILD_TESTS=OFF
+          cmake --build build --target pl0 --parallel
+
+      - name: 构建纯浏览器离线工作台（WASM + 单文件 HTML）
+        run: node web/build.mjs
+
+      - name: 本机 pl0 与 WASM 全量用例逐字节对拍
+        run: node web/tests/check_wasm.mjs --pl0 build/bin/pl0
+
+      - name: CFG / 规则栈 / compiler.ts 与 server.py 一致性测试
+        run: node web/tests/check_panels.mjs --pl0 build/bin/pl0
+
+      - name: 上传离线单文件工作台产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: pl0-workbench-offline-html
+          path: web/dist/pl0-workbench.html
+          if-no-files-found: error
