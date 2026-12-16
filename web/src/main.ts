@@ -241,6 +241,7 @@ class WorkbenchApp {
   private runtimePanel!: RuntimePanel;
   private quizPanel!: QuizPanel;
   private panelRoots = new Map<PanelId, HTMLElement>();
+  private dirtyPanels = new Set<PanelId>();
 
   constructor() {
     const wasmBytes = decodeBase64(wasmBase64Text);
@@ -531,6 +532,7 @@ class WorkbenchApp {
       getSource: () => this.getSource(),
       getModel: () => this.model,
       getDiagnostics: () => this.diagnostics,
+      explainDiagCode: (code) => this.compiler.explainDiagCode(code),
     });
 
     const host = document.getElementById("monaco-host")!;
@@ -1042,18 +1044,77 @@ class WorkbenchApp {
     }
   }
 
+  /** 标记全部阶段面板为待渲染，但仅立刻渲染当前已打开的槽位（按需懒渲染，避免千行程序卡顿）。 */
   private renderAllPanels(model: WorkbenchModel | null): void {
-    this.tokensPanel.render(model);
-    this.eventsPanel.render(model);
-    this.treesPanel.render(model);
-    this.attrsPanel.render(model);
-    this.symtabPanel.render(model);
-    this.backpatchPanel.render(model);
-    this.quadsPanel.render(model);
-    this.cfgPanel.render(model);
-    this.pcodePanel.render(model);
-    this.quizPanel.onModelChanged(model);
-    if (!model) this.runtimePanel.clear();
+    this.dirtyPanels.clear();
+    for (const meta of PANEL_LIST) {
+      this.dirtyPanels.add(meta.id);
+    }
+    // 若 quiz 已打开或已有模型变化，立即通知 quiz 失效旧请求
+    if (this.slots[0] !== "quiz" && this.slots[1] !== "quiz") {
+      this.quizPanel.onModelChanged(model);
+      this.dirtyPanels.delete("quiz");
+    }
+    if (!model) {
+      this.runtimePanel.clear();
+      this.dirtyPanels.delete("runtime");
+    }
+    for (const id of this.slots) {
+      if (id) this.renderPanelIfDirty(id);
+    }
+  }
+
+  private renderPanelIfDirty(id: PanelId): void {
+    if (!this.dirtyPanels.has(id)) return;
+    this.dirtyPanels.delete(id);
+    const m = this.model;
+    switch (id) {
+      case "tokens":
+        this.tokensPanel.render(m);
+        break;
+      case "events":
+        this.eventsPanel.render(m);
+        break;
+      case "trees":
+        this.treesPanel.render(m);
+        break;
+      case "attrs":
+        this.attrsPanel.render(m);
+        break;
+      case "symtab":
+        this.symtabPanel.render(m);
+        break;
+      case "backpatch":
+        this.backpatchPanel.render(m);
+        break;
+      case "quads":
+        this.quadsPanel.render(m);
+        if (this.links) this.quadsPanel.applyLinks(this.links, false);
+        if (m && this.run) {
+          this.quadsPanel.applyExec(m, this.run.snapshots[this.currentStep]);
+        }
+        break;
+      case "cfg":
+        this.cfgPanel.render(m);
+        break;
+      case "pcode":
+        this.pcodePanel.render(m);
+        if (this.links) this.pcodePanel.applyLinks(this.links, false);
+        if (m && this.run) {
+          this.pcodePanel.applyExec(m, this.run.snapshots[this.currentStep]);
+        }
+        break;
+      case "runtime":
+        if (m && this.run) {
+          this.runtimePanel.showSnapshot(m, this.run.snapshots[this.currentStep]);
+        } else {
+          this.runtimePanel.clear();
+        }
+        break;
+      case "quiz":
+        this.quizPanel.onModelChanged(m);
+        break;
+    }
   }
 
   private clearRunUI(): void {
@@ -1297,7 +1358,11 @@ class WorkbenchApp {
     }
 
     this.renderTabs();
+    if (id !== null) {
+      this.renderPanelIfDirty(id);
+    }
     if (id === "runtime" && this.model && this.run) {
+      this.runtimePanel.showSnapshot(this.model, this.run.snapshots[this.currentStep]);
       requestAnimationFrame(() => this.runtimePanel.refresh());
     }
   }

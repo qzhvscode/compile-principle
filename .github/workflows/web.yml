@@ -9,6 +9,9 @@ on:
       - "include/**"
       - "grammar/**"
       - "CMakeLists.txt"
+      - "tests/cases/**"
+      - "examples/**"
+      - "docs/report/figures/fact_cfg.dot"
       - ".github/workflows/web.yml"
   pull_request:
     paths:
@@ -17,6 +20,9 @@ on:
       - "include/**"
       - "grammar/**"
       - "CMakeLists.txt"
+      - "tests/cases/**"
+      - "examples/**"
+      - "docs/report/figures/fact_cfg.dot"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 

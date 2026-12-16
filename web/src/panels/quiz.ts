@@ -1,11 +1,18 @@
 /**
  * 程序名：panels/quiz.ts
  * 所属模块：编译工作台（C 负责）
- * 功能：面板 11 — 答辩自测（调用 WASM 版 pl0 quiz --json 出题，用户作答后调用 --grade 判题并统计正确率）。
+ * 功能：面板 11 — 答辩自测（调用 WASM 版 pl0 quiz --json 出题，按 single / multiple /
+ *       sequence / integer / text 五种真实题型渲染作答控件，调用 --grade 判题并统计正确率）。
  */
 
 import { clearNode, el, linksFromRange } from "../model";
-import type { GradeVerdict, QuizPayload, QuizQuestion, WorkbenchModel } from "../types";
+import type {
+  GradeVerdict,
+  QuizAnswerForm,
+  QuizPayload,
+  QuizQuestion,
+  WorkbenchModel,
+} from "../types";
 import { createEmptyTip, type PanelHost } from "./common";
 
 const TOPICS: [string, string][] = [
@@ -21,6 +28,68 @@ const TOPICS: [string, string][] = [
   ["explain_chain", "溯源链"],
 ];
 
+/**
+ * 纯函数：将界面作答输入规范化为提交给 `pl0 quiz --grade` 的 string[]。
+ * - single：取首个非空选中 id，返回 [id] 或 []；
+ * - multiple：返回全部去重非空选中 id 数组（顺序不限）；
+ * - sequence：按空白、英文逗号或中文逗号（/[\s,，]+/）拆分，过滤空串；
+ * - integer / text：整串 trim 后作为单项数组 [value]（保留 postfix 内部空格，绝不按空格拆分）。
+ */
+export function normalizeQuizAnswerForGrade(
+  form: QuizAnswerForm,
+  input: string | readonly string[]
+): string[] {
+  if (form === "single") {
+    const items = Array.isArray(input) ? input : [input];
+    for (const raw of items) {
+      const val = String(raw).trim();
+      if (val) return [val];
+    }
+    return [];
+  }
+  if (form === "multiple") {
+    const items = Array.isArray(input) ? input : String(input).split(/[\s,，]+/);
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of items) {
+      const val = String(raw).trim();
+      if (val && !seen.has(val)) {
+        seen.add(val);
+        out.push(val);
+      }
+    }
+    return out;
+  }
+  if (form === "sequence") {
+    const text = Array.isArray(input) ? input.join(" ") : String(input);
+    return text
+      .trim()
+      .split(/[\s,，]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  }
+  // integer / text：保持整串原貌（如 postfix "r r k * :="），只做首尾 trim
+  const singleText = Array.isArray(input) ? input.join(" ") : String(input);
+  const trimmed = singleText.trim();
+  return trimmed ? [trimmed] : [];
+}
+
+/** 构造整卷提交给 `--grade` 的作答映射对象。 */
+export function buildGradeSubmission(
+  questions: readonly Pick<QuizQuestion, "id" | "form">[],
+  answers: ReadonlyMap<string, readonly string[]> | Record<string, string | readonly string[]>
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const isMap = answers instanceof Map;
+  for (const q of questions) {
+    const raw = isMap
+      ? ((answers as ReadonlyMap<string, readonly string[]>).get(q.id) ?? [])
+      : ((answers as Record<string, string | readonly string[]>)[q.id] ?? []);
+    out[q.id] = normalizeQuizAnswerForGrade(q.form, raw);
+  }
+  return out;
+}
+
 export class QuizPanel {
   readonly root: HTMLElement;
   private topicSelect: HTMLSelectElement;
@@ -35,7 +104,8 @@ export class QuizPanel {
   private currentSeed = 1;
   private currentCount = 5;
   private currentTopic = "all";
-  private answers = new Map<string, string>();
+  private answers = new Map<string, string[]>();
+  private rawTextInputs = new Map<string, string>();
   private verdicts = new Map<string, GradeVerdict>();
   private quizReq = 0;
 
@@ -89,9 +159,12 @@ export class QuizPanel {
   }
 
   onModelChanged(model: WorkbenchModel | null): void {
+    // 递增请求号，确保之前在途的出题或判题返回结果被严格丢弃，不串入新源码
+    this.quizReq++;
     this.model = model;
     this.quiz = null;
     this.answers.clear();
+    this.rawTextInputs.clear();
     this.verdicts.clear();
     this.btnGrade.disabled = true;
     this.summaryBox.textContent = "";
@@ -138,7 +211,10 @@ export class QuizPanel {
     }
 
     this.quiz = res.payload;
-    if (!keepAnswers) this.answers.clear();
+    if (!keepAnswers) {
+      this.answers.clear();
+      this.rawTextInputs.clear();
+    }
     this.verdicts.clear();
     const qCount = this.quiz.quiz.questions.length;
     this.btnGrade.disabled = qCount === 0;
@@ -152,21 +228,7 @@ export class QuizPanel {
   private async grade(): Promise<void> {
     if (!this.model || !this.quiz) return;
     const req = ++this.quizReq;
-    const ansObj: Record<string, string[]> = {};
-    for (const q of this.quiz.quiz.questions) {
-      const raw = (this.answers.get(q.id) || "").trim();
-      if (!raw) {
-        ansObj[q.id] = [];
-      } else if (q.form === "single_choice" || q.choices.length > 0) {
-        ansObj[q.id] = [raw];
-      } else {
-        // 序列/多值题按换行或逗号拆分，单值题原样数组
-        const parts = raw.includes("\n")
-          ? raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
-          : [raw];
-        ansObj[q.id] = parts;
-      }
-    }
+    const ansObj = buildGradeSubmission(this.quiz.quiz.questions, this.answers);
 
     this.summaryBox.textContent = "正在判题……";
     const res = await this.host.getCompiler().gradeQuiz({
@@ -205,17 +267,28 @@ export class QuizPanel {
     });
   }
 
+  private formBadge(form: QuizAnswerForm): string {
+    if (form === "single") return "单选";
+    if (form === "multiple") return "多选";
+    if (form === "sequence") return "顺序";
+    if (form === "integer") return "整数";
+    return "文本";
+  }
+
   private renderQuestionCard(q: QuizQuestion, idx: number): HTMLElement {
     const verdict = this.verdicts.get(q.id);
     const card = el(
       "div",
       verdict ? (verdict.correct ? "quiz-card ok" : "quiz-card bad") : "quiz-card"
     );
+    card.dataset.questionId = q.id;
+    card.dataset.questionForm = q.form;
+    card.dataset.questionKind = q.kind;
 
     const head = el("div", "quiz-head");
     head.append(
       el("span", "quiz-num", `第 ${idx + 1} 题`),
-      el("span", "quiz-tag", `${q.chapter} · ${q.kind}`),
+      el("span", "quiz-tag", `${q.chapter} · ${q.kind} · ${this.formBadge(q.form)}`),
       el("span", "sub-meta", `ID: ${q.id}`)
     );
     card.appendChild(head);
@@ -225,9 +298,9 @@ export class QuizPanel {
       card.appendChild(el("pre", "quiz-excerpt mono", q.excerpt));
     }
 
-    if (q.choices && q.choices.length > 0) {
+    if (q.form === "single") {
       const box = el("div", "quiz-choices");
-      const current = this.answers.get(q.id) || "";
+      const current = (this.answers.get(q.id) || [])[0] || "";
       for (const c of q.choices) {
         const lbl = el("label", current === c.id ? "quiz-choice chosen" : "quiz-choice");
         const radio = document.createElement("input");
@@ -236,7 +309,7 @@ export class QuizPanel {
         radio.value = c.id;
         radio.checked = current === c.id;
         radio.onchange = () => {
-          this.answers.set(q.id, c.id);
+          this.answers.set(q.id, normalizeQuizAnswerForGrade("single", [c.id]));
           for (const sib of Array.from(box.children)) sib.classList.remove("chosen");
           lbl.classList.add("chosen");
         };
@@ -244,14 +317,58 @@ export class QuizPanel {
         box.appendChild(lbl);
       }
       card.appendChild(box);
-    } else {
+    } else if (q.form === "multiple") {
+      const box = el("div", "quiz-choices");
+      const selected = new Set(this.answers.get(q.id) || []);
+      for (const c of q.choices) {
+        const lbl = el("label", selected.has(c.id) ? "quiz-choice chosen" : "quiz-choice");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.name = `quiz-${q.id}`;
+        cb.value = c.id;
+        cb.checked = selected.has(c.id);
+        cb.onchange = () => {
+          if (cb.checked) selected.add(c.id);
+          else selected.delete(c.id);
+          const ordered = q.choices.map((ch) => ch.id).filter((id) => selected.has(id));
+          this.answers.set(q.id, normalizeQuizAnswerForGrade("multiple", ordered));
+          lbl.classList.toggle("chosen", cb.checked);
+        };
+        lbl.append(cb, el("span", "mono", `${c.id}. ${c.text}`));
+        box.appendChild(lbl);
+      }
+      card.appendChild(box);
+    } else if (q.form === "sequence") {
+      if (q.choices && q.choices.length > 0) {
+        const refList = el("div", "quiz-seq-choices");
+        for (const c of q.choices) {
+          refList.appendChild(el("div", "quiz-seq-item mono", `${c.id}. ${c.text}`));
+        }
+        card.appendChild(refList);
+      }
       const input = document.createElement("input");
       input.type = "text";
       input.className = "quiz-input mono";
-      input.placeholder = "在此输入答案……";
-      input.value = this.answers.get(q.id) || "";
+      input.placeholder = "按顺序填写，用空格或逗号分隔（例如：C A B 或 0, 1, 2）";
+      input.value = this.rawTextInputs.get(q.id) ?? (this.answers.get(q.id) || []).join(" ");
       input.oninput = () => {
-        this.answers.set(q.id, input.value);
+        this.rawTextInputs.set(q.id, input.value);
+        this.answers.set(q.id, normalizeQuizAnswerForGrade("sequence", input.value));
+      };
+      card.appendChild(input);
+    } else {
+      // integer / text：单行文本框，整串 trim 后作为单项数组提交
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "quiz-input mono";
+      input.placeholder =
+        q.form === "integer"
+          ? "请输入整数答案"
+          : "请输入完整文本答案（如后缀表达式 r r k * :=，内部空格按原样保留）";
+      input.value = this.rawTextInputs.get(q.id) ?? (this.answers.get(q.id) || [])[0] ?? "";
+      input.oninput = () => {
+        this.rawTextInputs.set(q.id, input.value);
+        this.answers.set(q.id, normalizeQuizAnswerForGrade(q.form, input.value));
       };
       card.appendChild(input);
     }
@@ -275,13 +392,17 @@ export class QuizPanel {
 
     if (verdict) {
       const fb = el("div", verdict.correct ? "quiz-fb ok" : "quiz-fb bad");
+      const expectedText =
+        q.form === "sequence"
+          ? verdict.expected.join(" → ")
+          : q.form === "multiple"
+            ? verdict.expected.join(", ")
+            : verdict.expected.join(" ");
       fb.appendChild(
         el(
           "div",
           "strong",
-          verdict.correct
-            ? "✔ 回答正确"
-            : `✘ 回答错误（标准答案：${verdict.expected.join(" / ")}）`
+          verdict.correct ? "✔ 回答正确" : `✘ 回答错误（标准答案：${expectedText}）`
         )
       );
       if (verdict.explanation) {

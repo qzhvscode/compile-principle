@@ -3,11 +3,15 @@
  * 程序名：check_panels.mjs
  * 所属模块：编译工作台（C 负责）
  * 功能：自动化验证前端核心逻辑一致性：
- *       1. src/cfg.ts 对 examples/fact.pl0 计算出的基本块区间与跳转边（含 T/F/jmp 标签）
- *          与 docs/report/figures/fact_cfg.dot 严格一致；
- *       2. src/events_model.ts 对全部 PL/0 合法用例还原规范事件规则栈，播放结束栈严格为空且完全平衡；
- *       3. src/compiler.ts（WASM 版）与 web/server.py（/api/compile）在代表性 PL/0（-O0/-O2）与 C−
- *          用例上的返回结构与全部视图内容完全一致。
+ *       1. src/cfg.ts 对 examples/fact.pl0 计算出的基本块区间、跳转边（含 T/F/jmp 标签）
+ *          与 docs/report/figures/fact_cfg.dot 严格一致，并验证跨层边标记（如 B2 -> B4）；
+ *       2. src/events_model.ts 对 examples/fact.pl0 及 tests/cases 下全部可编译 PL/0 程序
+ *          还原规范事件规则栈，不得静默跳过缺失文件，且全部程序规则栈平衡并以空栈结束；
+ *       3. src/panels/quiz.ts 导出的答案归一化纯函数对 examples/fact.pl0 全部 9 种题型分组
+ *          （覆盖 11 种题型与 single/multiple/integer/sequence/text 5 种作答形态）提交给
+ *          pl0 quiz --grade 判题，断言 100% 判对；
+ *       4. src/compiler.ts（WASM 版）与 web/server.py（/api/compile）在代表性 PL/0（-O0/-O2）
+ *          与 C− 用例上的返回结构与全部视图内容完全一致。
  * 用法：node web/tests/check_panels.mjs [--pl0 <路径>]
  */
 
@@ -67,6 +71,16 @@ function findPython() {
     if (r.status === 0 && /Python 3\./.test(r.stdout + r.stderr)) return cand;
   }
   throw new Error("找不到可用的 Python 3");
+}
+
+function walkMetaFiles(dir, out = []) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.statSync(full);
+    if (st.isDirectory()) walkMetaFiles(full, out);
+    else if (name === "meta.json") out.push(full);
+  }
+  return out;
 }
 
 /** 解析 docs/report/figures/fact_cfg.dot 的函数基本块与有向边。 */
@@ -181,7 +195,6 @@ async function startServerPy(pythonExe, pl0Path, port) {
     { cwd: ROOT_DIR, env, stdio: ["ignore", "pipe", "pipe"] }
   );
 
-  // 等待端口就绪
   const baseUrl = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 60; i++) {
     try {
@@ -204,6 +217,23 @@ function assertEqual(actual, expected, label) {
   }
 }
 
+/** 模拟用户在工作台界面中的输入方式，再交给 normalizeQuizAnswerForGrade 处理。 */
+function simulateUiInput(form, expectedAnswer) {
+  if (form === "single") return [expectedAnswer[0]];
+  if (form === "multiple") {
+    // 刻意反转勾选顺序，验证多选题顺序无关
+    return expectedAnswer.slice().reverse();
+  }
+  if (form === "sequence") {
+    // 混合空格与中文/英文逗号分隔，验证拆分纯函数
+    return expectedAnswer
+      .map((item, i) => (i === 0 ? item : i % 2 === 1 ? `，${item}` : `, ${item}`))
+      .join(" ");
+  }
+  // integer / text：保留字符串原貌（含 postfix 内部空格），前后加空白检验 trim
+  return `  ${expectedAnswer[0]}  `;
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   let pl0Arg = "";
@@ -219,12 +249,15 @@ async function main() {
   const { buildModuleCfg } = await loadTsModule("cfg.ts");
   const { buildRuleStackTrace } = await loadTsModule("events_model.ts");
   const { CompilerService } = await loadTsModule("compiler.ts");
+  const { normalizeQuizAnswerForGrade, buildGradeSubmission } = await loadTsModule("panels/quiz.ts");
 
   const runner = createWasmRunner();
   const compiler = new CompilerService(runner);
 
   // ---------- 1. 校验 cfg.ts 与 docs/report/figures/fact_cfg.dot 完全一致 ----------
-  const factSrc = fs.readFileSync(path.join(ROOT_DIR, "examples", "fact.pl0"), "utf8").replace(/\r\n/g, "\n");
+  const factPath = path.join(ROOT_DIR, "examples", "fact.pl0");
+  if (!fs.existsSync(factPath)) throw new Error("缺失贯穿例文件：" + factPath);
+  const factSrc = fs.readFileSync(factPath, "utf8").replace(/\r\n/g, "\n");
   const factCompiled = await compiler.compile({
     source: factSrc,
     lang: "pl0",
@@ -238,45 +271,168 @@ async function main() {
   const dotExpected = parseFactCfgDot(
     fs.readFileSync(path.join(ROOT_DIR, "docs", "report", "figures", "fact_cfg.dot"), "utf8")
   );
-  const cfgActual = buildModuleCfg(factCompiled.dump.quad, factCompiled.dump.symtab).map((fn) => ({
+  const rawCfgs = buildModuleCfg(factCompiled.dump.quad, factCompiled.dump.symtab);
+  const cfgActual = rawCfgs.map((fn) => ({
     proc: fn.proc,
     name: fn.name,
     blocks: fn.blocks.map((b) => ({ id: b.id, start: b.start, end: b.end })),
     edges: fn.edges.map((e) => ({ from: e.from, to: e.to, label: e.label })),
   }));
   assertEqual(cfgActual, dotExpected, "examples/fact.pl0 CFG 基本块与边 vs fact_cfg.dot");
-  console.log("[通过] cfg.ts 对 examples/fact.pl0 的基本块与边与 fact_cfg.dot 完全一致");
 
-  // ---------- 2. 校验规范事件规则栈播放结束严格为空且平衡 ----------
-  const eventSamplePaths = [
-    path.join(ROOT_DIR, "examples", "fact.pl0"),
-    path.join(ROOT_DIR, "tests", "cases", "classic", "bubble_sort", "prog.pl0"),
-    path.join(ROOT_DIR, "tests", "cases", "runtime", "static_scope", "prog.pl0"),
-  ].filter((p) => fs.existsSync(p));
+  // 确认跨层跳转边（如 demo 与 fact 中的 B2 -> B4）被准确识别为 isCrossLayer，触发侧面绕行
+  for (const fn of rawCfgs) {
+    const b2ToB4 = fn.edges.find((e) => e.from === 2 && e.to === 4);
+    if (!b2ToB4 || !b2ToB4.isCrossLayer) {
+      throw new Error(`CFG 过程 ${fn.name} 的跨层边 B2 -> B4 未标记 isCrossLayer`);
+    }
+  }
+  console.log("[通过] cfg.ts 对 examples/fact.pl0 的基本块、边及跨层绕行标记与 fact_cfg.dot 完全一致");
 
-  for (const sp of eventSamplePaths) {
-    const src = fs.readFileSync(sp, "utf8").replace(/\r\n/g, "\n");
-    const res = await compiler.compile({ source: src, lang: "pl0", level: 0, profile: "basic" });
-    if (!res.ok || !res.dump?.events || !res.dump?.tokens) {
-      throw new Error("事件流样例编译失败：" + sp);
+  // ---------- 2. 遍历 tests/cases 下全部可编译 PL/0 程序，校验规则栈平衡且以空栈结束 ----------
+  const casesDir = path.join(ROOT_DIR, "tests", "cases");
+  const metas = walkMetaFiles(casesDir);
+  if (metas.length === 0) throw new Error("tests/cases 下未扫描到任何 meta.json");
+
+  const pl0Programs = [{ label: "examples/fact.pl0", sourcePath: factPath }];
+  for (const metaPath of metas) {
+    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+    const lang = meta.lang || "pl0";
+    if (lang !== "pl0") continue;
+    const srcName = meta.source || "prog.pl0";
+    const srcPath = path.join(path.dirname(metaPath), srcName);
+    if (!fs.existsSync(srcPath)) {
+      throw new Error(`用例配置指向的源码文件不存在（严禁静默跳过）：${srcPath}`);
+    }
+    const label = path.relative(casesDir, path.dirname(metaPath)).split(path.sep).join("/");
+    pl0Programs.push({ label, sourcePath: srcPath });
+  }
+
+  let compiledValidCount = 0;
+  for (const prog of pl0Programs) {
+    const src = fs.readFileSync(prog.sourcePath, "utf8").replace(/\r\n/g, "\n");
+    const res = await compiler.compile({
+      source: src,
+      lang: "pl0",
+      level: 0,
+      profile: "basic",
+      viewsOverride: "tokens,events",
+    });
+    if (!res.ok) continue; // 编译错误用例不要求生成合法完整事件树
+    if (!res.dump?.events || !res.dump?.tokens || res.dump.events.length === 0) {
+      throw new Error(`可编译 PL/0 程序未导出 events/tokens：${prog.label}`);
     }
     const trace = buildRuleStackTrace(res.dump.events, res.dump.tokens);
     if (!trace.balanced || trace.finalStack.length !== 0) {
       throw new Error(
-        `规则栈播放结束不为空或不平衡（${path.basename(sp)}）：balanced=${trace.balanced}, len=${trace.finalStack.length}`
+        `规则栈播放结束不为空或不平衡（${prog.label}）：balanced=${trace.balanced}, finalLen=${trace.finalStack.length}`
       );
     }
-    if (trace.steps.length !== res.dump.events.length || trace.steps.length === 0) {
-      throw new Error("规则栈步数与事件数不匹配：" + sp);
+    if (trace.steps.length !== res.dump.events.length) {
+      throw new Error(`规则栈步数与事件数不匹配：${prog.label}`);
+    }
+    compiledValidCount++;
+  }
+  if (compiledValidCount === 0) {
+    throw new Error("未找到任何可编译通过的 PL/0 程序进行规则栈校验");
+  }
+  console.log(
+    `[通过] 规则栈全量校验通过：共验证 ${compiledValidCount} 个可编译 PL/0 程序（无静默跳过），全部平衡且播放结束为空栈`
+  );
+
+  // ---------- 3. 答辩自测 9 种题型（覆盖 11 种 kind 与 5 种 form）纯函数 + --grade 100% 判对回归 ----------
+  const quizTopics = [
+    "frame",
+    "backpatch",
+    "postfix",
+    "triples",
+    "indirect_order",
+    "semantic_rule",
+    "attribute_value",
+    "attribute_dependency",
+    "explain_chain",
+  ];
+  const seenKinds = new Set();
+  const seenForms = new Set();
+  let totalQuizChecked = 0;
+
+  for (const topic of quizTopics) {
+    const genRaw = await runner.exec(
+      [
+        "quiz",
+        "prog.pl0",
+        "--profile=advanced",
+        `--topic=${topic}`,
+        "--seed=1",
+        "--count=20",
+        "--answers",
+        "--json",
+      ],
+      { "prog.pl0": factSrc },
+      ""
+    );
+    if (genRaw.code !== 0 || !genRaw.stdout.trim().startsWith("{")) {
+      throw new Error(`quiz 出题失败（topic=${topic}）：${genRaw.stderr || genRaw.stdout}`);
+    }
+    const genPayload = JSON.parse(genRaw.stdout);
+    const questions = genPayload.quiz?.questions || [];
+    const keys = genPayload.quiz?.keys || [];
+    if (questions.length === 0) {
+      throw new Error(`examples/fact.pl0 在 topic=${topic} 下未生成任何题目`);
+    }
+
+    const uiAnswersMap = new Map();
+    for (const q of questions) {
+      seenKinds.add(q.kind);
+      seenForms.add(q.form);
+      const key = keys.find((k) => k.question === q.id);
+      if (!key) throw new Error(`题目缺少标准答案 key：${q.id}`);
+      const simulatedInput = simulateUiInput(q.form, key.answer);
+      const normalized = normalizeQuizAnswerForGrade(q.form, simulatedInput);
+      uiAnswersMap.set(q.id, normalized);
+    }
+
+    const submission = buildGradeSubmission(questions, uiAnswersMap);
+    const graded = await compiler.gradeQuiz({
+      source: factSrc,
+      profile: "advanced",
+      seed: 1,
+      count: 20,
+      topic,
+      answers: submission,
+    });
+    if (!graded.ok || !graded.payload) {
+      throw new Error(`quiz 判题失败（topic=${topic}）：${graded.error}`);
+    }
+    const verdicts = graded.payload.grade || [];
+    if (verdicts.length !== questions.length) {
+      throw new Error(`判题返回数量不匹配（topic=${topic}）：${verdicts.length} != ${questions.length}`);
+    }
+    for (const v of verdicts) {
+      totalQuizChecked++;
+      if (!v.correct) {
+        throw new Error(
+          `答辩自测判题未通过（topic=${topic}, id=${v.question}）：given=${JSON.stringify(v.given)} expected=${JSON.stringify(v.expected)}`
+        );
+      }
     }
   }
-  console.log(`[通过] 规则栈还原校验通过（${eventSamplePaths.length} 个程序，播放结束栈严格为空）`);
 
-  // ---------- 3. 校验 compiler.ts 与 server.py /api/compile 结果一致 ----------
+  for (const requiredForm of ["single", "multiple", "integer", "sequence", "text"]) {
+    if (!seenForms.has(requiredForm)) {
+      throw new Error(`答辩自测回归未覆盖作答形态：${requiredForm}`);
+    }
+  }
+  console.log(
+    `[通过] 答辩自测 9 种题型分组（${seenKinds.size} 种具体题型、5 种作答形态、共 ${totalQuizChecked} 题）经纯函数与 --grade 100% 判对`
+  );
+
+  // ---------- 4. 校验 compiler.ts 与 server.py /api/compile 结果一致 ----------
   const port = 18000 + Math.floor(Math.random() * 10000);
   const { child, baseUrl } = await startServerPy(pythonExe, pl0Path, port);
   try {
     const gcdPath = path.join(ROOT_DIR, "tests", "cases", "cminus", "gcd", "prog.cm");
+    if (!fs.existsSync(gcdPath)) throw new Error("缺失 C- gcd 用例文件：" + gcdPath);
     const samples = [
       { name: "fact -O0", source: factSrc, lang: "pl0", level: 0, views: "quad,opt_quad,pcode,symtab,prov" },
       { name: "fact -O2", source: factSrc, lang: "pl0", level: 2, views: "quad,opt_quad,pcode,symtab,prov" },
@@ -294,16 +450,14 @@ async function main() {
         level: 0,
         views: "quad,opt_quad,pcode,symtab,prov",
       },
-    ];
-    if (fs.existsSync(gcdPath)) {
-      samples.push({
+      {
         name: "cminus gcd -O2",
         source: fs.readFileSync(gcdPath, "utf8").replace(/\r\n/g, "\n"),
         lang: "cminus",
         level: 2,
         views: "quad,opt_quad,pcode,symtab",
-      });
-    }
+      },
+    ];
 
     for (const s of samples) {
       const httpRes = await fetch(baseUrl + "/api/compile", {

@@ -294,6 +294,8 @@ export interface QuizEvidence {
   prov: number[];
 }
 
+export type QuizAnswerForm = "single" | "multiple" | "integer" | "sequence" | "text";
+
 export interface QuizQuestion {
   id: string;
   kind: string;
@@ -301,7 +303,7 @@ export interface QuizQuestion {
   difficulty: number;
   prompt: string;
   excerpt: string;
-  form: string;
+  form: QuizAnswerForm;
   choices: QuizChoice[];
   evidence: QuizEvidence[];
 }
