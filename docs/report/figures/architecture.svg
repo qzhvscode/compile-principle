@@ -76,7 +76,7 @@
   <text class="small" x="723" y="372" text-anchor="middle">-O0 不优化；-O1：local / dce</text>
   <text class="small" x="723" y="387" text-anchor="middle">-O2：local/branch/licm/iv/dce 迭代</text>
   <text class="small" x="723" y="402" text-anchor="middle">基本块 DAG、活跃变量与自然循环</text>
-  <text class="small" x="723" y="417" text-anchor="middle">C- / 扩展四元式保守跳过保护</text>
+  <text class="small" x="723" y="417" text-anchor="middle">含扩展四元式的函数跳过</text>
   <rect class="box" x="862" y="336" width="234" height="112" rx="4" ry="4"/>
   <text class="label-b" x="979" y="355" text-anchor="middle">参考解释器与差分验证（oracle/）</text>
   <text class="small" x="979" y="372" text-anchor="middle">独立 Python PL/0 参考解释器</text>
@@ -101,7 +101,7 @@
   <text class="small" x="465" y="565" text-anchor="middle">dap/ 调试适配器</text>
   <text class="small" x="465" y="580" text-anchor="middle">离线交互演示面板</text>
   <rect class="box-tint" x="582" y="482" width="530" height="134" rx="6" ry="6"/>
-  <text class="sec-title" x="594" y="504">6. 教学讲解、自测与开发体验层（A / B / D）</text>
+  <text class="sec-title" x="594" y="504">6. 教学讲解、自测与开发体验层（A / B / C / D）</text>
   <rect class="box" x="598" y="514" width="160" height="88" rx="4" ry="4"/>
   <text class="label-b" x="678" y="533" text-anchor="middle">讲解与视图导出</text>
   <text class="small" x="678" y="550" text-anchor="middle">src/explain · pipeline</text>
@@ -113,10 +113,10 @@
   <text class="small" x="850" y="565" text-anchor="middle">11 题型确定性出题</text>
   <text class="small" x="850" y="580" text-anchor="middle">9 类手算核对插件</text>
   <rect class="box" x="942" y="514" width="154" height="88" rx="4" ry="4"/>
-  <text class="label-b" x="1019" y="533" text-anchor="middle">格式化与 LSP</text>
+  <text class="label-b" x="1019" y="533" text-anchor="middle">格式化、LSP 与工作台</text>
   <text class="small" x="1019" y="550" text-anchor="middle">src/format · src/lsp</text>
-  <text class="small" x="1019" y="565" text-anchor="middle">无损源码格式化</text>
-  <text class="small" x="1019" y="580" text-anchor="middle">零依赖 LSP + VS Code</text>
+  <text class="small" x="1019" y="565" text-anchor="middle">无损排版与零依赖 LSP</text>
+  <text class="small" x="1019" y="580" text-anchor="middle">web/ 本地编译工作台</text>
   <rect class="box-dark" x="28" y="636" width="1084" height="50" rx="4" ry="4"/>
   <text class="label-b" x="570" y="655" text-anchor="middle">统一命令行与跨平台回归底座（pl0 CLI · CTest 自动化套件 · GitHub Actions 5 项 CI 任务：Linux GCC / Clang+ASan / Flex+Bison / Windows MSVC / MinGW）</text>
   <text class="small" x="570" y="672" text-anchor="middle">run · build · exec · trace · dump · explain · quiz · check · grammar · dfa · coverage · fix · fuzz · fmt · lsp · debug · session</text>

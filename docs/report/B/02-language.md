@@ -102,7 +102,7 @@ C++ 假想栈式机 VM、Python 参考解释器（`oracle/pl0ref`）、WebAssemb
 - **词法与文法（PR #33）**：独立手写 DFA 支持跨行块注释 `/* ... */` 与 6 个关键字（`else if int return void while`）；29 条原 BNF 规则改写为无左递归形式（62 个候选分支 100% 覆盖），预测表唯一冲突同样为悬空 `else`（移进优先），详见 [../A/06-cminus.md](../A/06-cminus.md)；
 - **存储模型与内置函数（PR #35、#37、#40）**：采用“两层模型”——合成主程序（`proc 0, level 0`）持有全部全局变量与全局数组，所有 C− 函数声明在第 0 层、函数体为第 1 层（无嵌套函数）；支持一维数组（`SymKind::Array` + 运行时越界检查 `BND` 触发 `E5000`）、数组形参按地址传递（复用 `SymKind::RefParam`）与 `int` 函数返回值（活动记录 `B−1` 返回值槽）；预置 `int input(void)` 与 `void output(int x)`；
 - **专用语义错误码**：在共享 `E3001–E3009` 之外追加 `E3010`（数组/类型声明与访问错误）、`E3011`（函数返回值与控制流返回错误）、`E3012`（入口必须是末尾的 `void main(void)`），见 `tests/cminus/sema/*.cm`（29 个负例）；
-- **CLI 与边界**：命令行自动识别 `.cm` 扩展名（或 `--lang=cminus`），支持 `run`、`build`、`trace`、`dump`、`explain`；当前 C− 仅支持 `basic` 档位（传 `--profile=advanced` 明确报错），且 C 侧优化器对含扩展四元式的函数整体保守跳过。
+- **CLI 与边界**：命令行自动识别 `.cm` 扩展名（或 `--lang=cminus`），支持 `run`、`build`、`trace`、`dump`、`explain`；当前 C− 仅支持 `basic` 档位（传 `--profile=advanced` 明确报错）。优化器按函数粒度判断是否跳过：仅含数组、指针、返回值等扩展四元式（或带结果 `Call`）的函数整体跳过；不含扩展四元式的 C− 函数照常参与优化。
 
 ## 2.6 `basic` 档位与 `advanced` / 扩展界限表
 
@@ -112,7 +112,7 @@ C++ 假想栈式机 VM、Python 参考解释器（`oracle/pl0ref`）、WebAssemb
 | 解析引擎 | 默认递归下降 `rd`，可切 `--parser=ll1\|slr\|opg\|strict` | 同左（四引擎事件流对拍） |
 | 翻译与视图 | 自顶向下单遍翻译；导出 `tokens`、`events`、`symtab`、`xref`、`quad`、`backpatch`、`prov`、`parse_tree`、`ast`、`postfix`、`triples`、`indirect_triples` | 在共有视图逐字节不变的基础上，并行运行自底向上归约回填对拍并开放 `backpatch_bottom_up`、`reductions`、`bottom_up_equal`、`annotated_tree`、`attribute_graph` |
 | 讲解、自测与核对 | `pl0 explain <CODE>`、`pl0 quiz`（8 基础题型）、`pl0 check`（基础 6 类 + 文法 3 类） | `pl0 explain <file> --at 行:列` 全链路溯源、`pl0 quiz`（追加 3 高级题型）、`pl0 check --bottom-up`（仅 PL/0） |
-| 目标与优化（与档位无关） | 与档位无关（`basic` 与 `advanced` 均可用）：支持 `-O0`（默认）、`-O1`（`local`/`dce`）、`-O2`（5 趟迭代，仅作用于 PL/0 基础四元式，实测 `--profile=basic -O2` 正常）以及 P-code / WebAssembly / LLVM IR 多目标后端 | 同左（不随 `--profile` 开关受限；另 C− 与手写扩展 `.ir` 在 `basic` 档位下使用扩展指令 `LDA`/`LDI`/`STI` 与返回槽） |
+| 目标与优化（与档位无关） | 与档位无关（`basic` 与 `advanced` 均可用）：支持 `-O0`（默认）、`-O1`（`local`/`dce`）、`-O2`（5 趟迭代，实测 `--profile=basic -O2` 正常；优化器按函数粒度判断：仅含数组、指针、返回值等扩展四元式或带结果 `Call` 的函数整体跳过，不含扩展四元式的 C− 函数照常参与优化）以及 P-code / WebAssembly / LLVM IR 多目标后端 | 同左（不随 `--profile` 开关受限；另 C− 与手写扩展 `.ir` 在 `basic` 档位下使用扩展指令 `LDA`/`LDI`/`STI` 与返回槽） |
 
 ## 可复现命令
 

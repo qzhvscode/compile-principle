@@ -111,7 +111,7 @@
   <text class="label-b" x="178" y="590" text-anchor="middle">四元式优化器（src/opt）</text>
   <text class="small" x="178" y="607" text-anchor="middle">-O0 不优化；-O1：local / dce 两趟</text>
   <text class="small" x="178" y="622" text-anchor="middle">-O2：local/branch/licm/iv/dce 五趟迭代至收敛</text>
-  <text class="small" x="178" y="637" text-anchor="middle">（C- / 扩展四元式保守跳过并记 Remark）</text>
+  <text class="small" x="178" y="637" text-anchor="middle">（含扩展四元式的函数跳过并记 Remark）</text>
   <path class="edge" d="M 354 610 L 328 610" marker-end="url(#arrow)"/>
   <text class="edge-label" x="341" y="602" text-anchor="middle">否</text>
   <rect class="box" x="30" y="690" width="340" height="64" rx="5" ry="5"/>
