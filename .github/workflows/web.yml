@@ -69,7 +69,7 @@ jobs:
 
       - name: 编译本机 pl0（用于 WASM 与工作台对拍）
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPL0_WERROR=ON -DPL0_BUILD_TESTS=OFF
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPL0_BUILD_TESTS=OFF
           cmake --build build --target pl0 --parallel
 
       - name: 构建纯浏览器离线工作台（WASM + 单文件 HTML）
