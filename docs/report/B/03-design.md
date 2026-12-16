@@ -9,7 +9,7 @@ PL/0 Lens 以 **`include/pl0/*.hpp` 公共契约**为骨干，自上而下分为
 
 ![PL/0 Lens 系统总体架构图](../figures/architecture.svg)
 
-两条源语言管线（`compile_source` 处理 PL/0，`compile_cminus` 处理 C−）在共享的**未优化 `Module`（四元式 + 符号表）**处合龙：
+两条源语言管线（`compile_source` 处理 PL/0，`compile_cminus` 处理 C−）在共享的**未优化 `Module`**（四元式 + 符号表）处合龙：
 
 - **`pl0 fmt`** 仅使用前端词法与递归下降，经事件树直接无损排版输出，不构建 `Module`、不经过优化器；
 - **`pl0 explain`、`pl0 quiz`、`pl0 check` 与 `pl0 lsp`** 直接消费未优化 `Module` 与 `ProvRegistry`（其中 `pl0 explain` 即使在源码含错时也可查询诊断与已有语法/符号路径，并可在无错时经 `compile_module(..., ProvRegistry*)` 纳入 P-code 与运行步溯源；C− 目前仅支持 `explain`，`quiz`/`check`/`lsp` 面向 PL/0）；

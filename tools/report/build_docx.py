@@ -40,6 +40,8 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import unquote
+import xml.etree.ElementTree as ET
 import zipfile
 
 from docx import Document
@@ -119,6 +121,21 @@ TBLPR_ORDER = [
     "tblCaption", "tblDescription", "tblPrChange",
 ]
 
+TCPR_ORDER = [
+    "cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders",
+    "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign",
+    "hideMark", "headers", "cellIns", "cellDel", "cellMerge", "tcPrChange",
+]
+
+RPR_ORDER = [
+    "rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps",
+    "strike", "dstrike", "outline", "shadow", "emboss", "imprint",
+    "noProof", "snapToGrid", "vanish", "webHidden", "color", "spacing",
+    "w", "kern", "position", "sz", "szCs", "highlight", "u", "effect",
+    "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang",
+    "eastAsianLayout", "specVanish", "oMath", "rPrChange",
+]
+
 LANDSCAPE_FIGURES = {
     "architecture.svg",
     "runtime_flow.svg",
@@ -177,25 +194,25 @@ ALL_SOURCE_FILES: list[str] = [
     "docs/report/D/接口与联调.md",
 ]
 
-# 报告内部文件 -> 纸面章节名称映射（对齐最新模板标题）
+# 报告内部文件 -> 纸面章节名称映射（对齐最新模板标题与第 4–14 章唯一编号）
 INTERNAL_REPORT_LABELS: dict[str, str] = {
     "docs/report/B/01-task.md": "「课程设计分工说明」",
     "docs/report/B/02-language.md": "「PL/0语言的语法图描述」",
     "docs/report/B/03-design.md": "「系统设计」",
-    "docs/report/A/04-lexer.md": "「系统实现·词法分析」",
-    "docs/report/A/05-parser.md": "「系统实现·语法分析」",
-    "docs/report/B/06-semantic.md": "「系统实现·语义分析与属性文法」",
-    "docs/report/B/07-ir.md": "「系统实现·中间代码生成与拉链回填」",
-    "docs/report/C/08-opt.md": "「系统实现·代码优化」",
-    "docs/report/C/09-verify.md": "「系统实现·正确性验证」",
-    "docs/report/D/10-codegen.md": "「系统实现·存储分配与目标代码生成」",
-    "docs/report/D/11-vm.md": "「系统实现·解释执行与多目标」",
-    "docs/report/B/12-tools.md": "「系统实现·开发与演示工具」",
-    "docs/report/B/13-test.md": "「系统实现·全组测试与性能总览」",
-    "docs/report/D/13-test.md": "「全组测试与性能总览·13.4 节」",
-    "docs/report/B/14-survey.md": "「系统实现·语言与工具对比及文献综述」",
-    "docs/report/B/15-summary.md": "「课程设计心得与参考资料」",
-    "docs/report/B/16-appendix.md": "「系统主要函数说明与附录」",
+    "docs/report/A/04-lexer.md": "第 4 章",
+    "docs/report/A/05-parser.md": "第 5 章",
+    "docs/report/B/06-semantic.md": "第 6 章",
+    "docs/report/B/07-ir.md": "第 7 章",
+    "docs/report/C/08-opt.md": "第 8 章",
+    "docs/report/C/09-verify.md": "第 9 章",
+    "docs/report/D/10-codegen.md": "第 10 章",
+    "docs/report/D/11-vm.md": "第 11 章",
+    "docs/report/B/12-tools.md": "第 12 章",
+    "docs/report/B/13-test.md": "第 13 章",
+    "docs/report/D/13-test.md": "第 13 章 13.4 节",
+    "docs/report/B/14-survey.md": "第 14 章",
+    "docs/report/B/15-summary.md": "「课程设计心得」与「参考资料」",
+    "docs/report/B/16-appendix.md": "「系统主要函数说明」与附录",
     "docs/report/A/06-cminus.md": "专题附录 A",
     "docs/report/A/07-formatter.md": "专题附录 B",
     "docs/report/A/08-lsp.md": "专题附录 C",
@@ -252,7 +269,7 @@ def set_run_font(
     rfonts = rpr.find(qn("w:rFonts"))
     if rfonts is None:
         rfonts = OxmlElement("w:rFonts")
-        rpr.insert(0, rfonts)
+        insert_ooxml_ordered(rpr, rfonts, RPR_ORDER)
     rfonts.set(qn("w:ascii"), ascii_font)
     rfonts.set(qn("w:hAnsi"), ascii_font)
     rfonts.set(qn("w:eastAsia"), east_asia)
@@ -276,7 +293,7 @@ def configure_style_font(style, east_asia: str, ascii_font: str, size_pt: float,
     rfonts = rpr.find(qn("w:rFonts"))
     if rfonts is None:
         rfonts = OxmlElement("w:rFonts")
-        rpr.insert(0, rfonts)
+        insert_ooxml_ordered(rpr, rfonts, RPR_ORDER)
     rfonts.set(qn("w:ascii"), ascii_font)
     rfonts.set(qn("w:hAnsi"), ascii_font)
     rfonts.set(qn("w:eastAsia"), east_asia)
@@ -438,22 +455,21 @@ def set_table_borders_and_layout(table, total_width_dxa: int, col_widths_dxa: li
     for row in table.rows:
         for idx, cell in enumerate(row.cells):
             tc_pr = cell._tc.get_or_add_tcPr()
-            for old in tc_pr.findall(qn("w:tcW")):
-                tc_pr.remove(old)
             tc_w = OxmlElement("w:tcW")
             tc_w.set(qn("w:w"), str(col_widths_dxa[idx]))
             tc_w.set(qn("w:type"), "dxa")
-            tc_pr.insert(0, tc_w)
+            insert_ooxml_ordered(tc_pr, tc_w, TCPR_ORDER)
 
 
 def mark_row_header(row, keep_with_next: bool = True) -> None:
-    """设置表头跨页重复（w:tblHeader）、浅灰底纹，并与首行数据同页防孤立表头。"""
+    """设置表头跨页重复（w:tblHeader）、浅灰底纹（按 w:tcPr Schema 顺序位于 vAlign 前），并与首行数据同页防孤立表头。"""
     tr_pr = row._tr.get_or_add_trPr()
     tr_pr.append(OxmlElement("w:tblHeader"))
     tr_pr.append(OxmlElement("w:cantSplit"))
     for cell in row.cells:
         tc_pr = cell._tc.get_or_add_tcPr()
-        tc_pr.append(parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="EAECEF"/>'))
+        shd = parse_xml(f'<w:shd {nsdecls("w")} w:val="clear" w:color="auto" w:fill="EAECEF"/>')
+        insert_ooxml_ordered(tc_pr, shd, TCPR_ORDER)
         if keep_with_next:
             for p in cell.paragraphs:
                 p.paragraph_format.keep_with_next = True
@@ -589,15 +605,15 @@ def extract_h2_section(md_text: str, prefix: str) -> str:
 
 
 def split_design_03_into_template_three(md_text: str) -> tuple[str, str, str]:
-    """将 B/03-design.md 完整无遗漏地映射归入模板指定的 3 个 H2：
-    1) 系统的总体结构（导语 + 3.1 总体架构与 architecture.svg + 3.5 双档位与合龙）
-    2) 主要功能模块的设计（3.2 规范事件流 + 3.3 模块边界与接口契约 + 3.4 全局溯源 DAG）
-    3) 系统运行流程（3.1 端到端流程说明与 runtime_flow.svg + 可复现命令）
+    """将 B/03-design.md 完整无遗漏地映射归入模板指定的 3 个 H2，并按出现顺序重编号为 3.1–3.6：
+    1) 系统的总体结构（导语 + 3.1 总体架构文字 + 3.2 双档位与合龙 + architecture.svg 横向页，避免图前近空页）
+    2) 主要功能模块的设计（3.3 一趟扫描 + 3.4 模块边界与接口契约 + 3.5 全局溯源 DAG）
+    3) 系统运行流程（3.6 端到端管线文字 + 可复现命令 + runtime_flow.svg 横向页，避免图后近空页）
     """
     preamble, secs = split_markdown_by_h2(md_text)
     by_prefix = {t.split()[0]: body for t, body in secs}
 
-    # 将 3.1 按 runtime_flow.svg 分成「总体架构」和「端到端流程」两段
+    # 将原 3.1 按「两条源语言管线」分为总体架构与端到端流程两段，并分离两张宽图以便文字优先成页
     s31_body = strip_first_h2_line(by_prefix["3.1"])
     s31_lines = s31_body.splitlines()
     split_idx = None
@@ -606,27 +622,44 @@ def split_design_03_into_template_three(md_text: str) -> tuple[str, str, str]:
             split_idx = idx
             break
     if split_idx is None:
-        arch_part = s31_body
-        flow_part = ""
+        arch_raw = s31_body
+        flow_raw = ""
     else:
-        arch_part = "\n".join(s31_lines[:split_idx]).strip()
-        flow_part = "\n".join(s31_lines[split_idx:]).strip()
+        arch_raw = "\n".join(s31_lines[:split_idx]).strip()
+        flow_raw = "\n".join(s31_lines[split_idx:]).strip()
 
-    # 将 3.5 的 ## 标题降为 ### 归入「系统的总体结构」
-    s35_sub = re.sub(r"^##\s+", "### ", by_prefix["3.5"], count=1)
-    part_arch = "\n\n".join(x for x in (preamble, arch_part, s35_sub) if x)
+    def split_img_lines(block: str, img_key: str) -> tuple[str, str]:
+        text_lns: list[str] = []
+        img_lns: list[str] = []
+        for ln in block.splitlines():
+            if img_key in ln and ln.strip().startswith("!["):
+                img_lns.append(ln.strip())
+            else:
+                text_lns.append(ln)
+        return "\n".join(text_lns).strip(), "\n".join(img_lns).strip()
 
-    # 3.2、3.3、3.4 均降为 ### 归入「主要功能模块的设计」
-    mod_parts = [re.sub(r"^##\s+", "### ", by_prefix[k], count=1) for k in ("3.2", "3.3", "3.4")]
-    part_modules = "\n\n".join(mod_parts)
+    arch_text, arch_img = split_img_lines(arch_raw, "architecture.svg")
+    flow_text, flow_img = split_img_lines(flow_raw, "runtime_flow.svg")
 
-    # 流程说明 + 可复现命令归入「系统运行流程」
+    def renumber_h3(sec_md: str, new_num: str) -> str:
+        return re.sub(r"^##\s+3\.\d+\s+", f"### {new_num} ", sec_md, count=1)
+
+    s31_sec = f"### 3.1 系统总体架构与分层视图\n\n{arch_text}" if arch_text else ""
+    s32_sec = renumber_h3(by_prefix["3.5"], "3.2")
+    part_arch = "\n\n".join(x for x in (preamble, s31_sec, s32_sec, arch_img) if x)
+
+    s33_sec = renumber_h3(by_prefix["3.2"], "3.3")
+    s34_sec = renumber_h3(by_prefix["3.3"], "3.4")
+    s35_sec = renumber_h3(by_prefix["3.4"], "3.5")
+    part_modules = "\n\n".join((s33_sec, s34_sec, s35_sec))
+
+    s36_sec = f"### 3.6 端到端编译与运行管线\n\n{flow_text}" if flow_text else ""
     repro = ""
     for t, body in secs:
         if "可复现命令" in t:
             repro = re.sub(r"^##\s+", "### ", body, count=1)
             break
-    part_flow = "\n\n".join(x for x in (flow_part, repro) if x)
+    part_flow = "\n\n".join(x for x in (s36_sec, repro, flow_img) if x)
     return part_arch, part_modules, part_flow
 
 
@@ -760,56 +793,92 @@ def check_final_gates(repo_root: Path, cover: dict[str, object]) -> list[str]:
 # 链接格式化与 Word 渲染器
 # ============================================================================
 
-def format_link_suffix(label: str, href: str, md_path: Path, repo_root: Path) -> str:
-    """按纸面阅读习惯格式化链接尾注，避免冗长 URL 与重复路径拼接。"""
-    href = href.strip()
-    label_clean = label.strip().strip("`")
+def clean_inline_latex(text: str) -> str:
+    """将正文偶现的行内 LaTeX 数学片段 $...$ 转为干净纸面 Unicode 排版文本。"""
+    def repl(m: re.Match[str]) -> str:
+        inner = m.group(1)
+        inner = inner.replace(r"\log", "log").replace(r"\times", "×")
+        inner = inner.replace(r"\le", "≤").replace(r"\ge", "≥")
+        inner = inner.replace(r"\ne", "≠").replace(r"\to", "→")
+        return inner
 
-    m_pr = re.fullmatch(r"https?://github\.com/[^/]+/[^/]+/pull/(\d+)(?:#.*)?", href)
+    return re.sub(r"\$([^$\n]+)\$", repl, text)
+
+
+def resolve_link_display(
+    href: str,
+    raw_label: str,
+    md_path: Path,
+    repo_root: Path,
+    next_text: str,
+) -> tuple[str | None, str, bool]:
+    """解析 Markdown 链接的纸面呈现方案。
+
+    返回 (replacement_text_or_none, suffix_text, is_d13_link)：
+      - 若 replacement_text 不为 None，则用其替换链接显示文字，消除纸面 ../ 与 %E7% 编码；
+      - 若为 None，则保留原始内联子 token 并按需附加 suffix_text。
+    """
+    href_dec = unquote(href.strip())
+    label_dec = unquote(raw_label.strip()).strip("`")
+
+    m_pr = re.fullmatch(r"https?://github\.com/[^/]+/[^/]+/pull/(\d+)(?:#.*)?", href_dec)
     if m_pr:
         pr_no = m_pr.group(1)
-        if re.search(rf"(?:PR\s*)?#{pr_no}\b", label_clean, re.I):
-            return ""
-        return f"（PR #{pr_no}）"
+        if re.search(rf"(?:PR\s*)?#{pr_no}\b", label_dec, re.I):
+            return None, "", False
+        return None, f"（PR #{pr_no}）", False
 
-    if href.startswith("http://") or href.startswith("https://"):
-        if href in label_clean:
-            return ""
-        return f"（{href}）"
+    if href_dec.startswith("http://") or href_dec.startswith("https://"):
+        if href_dec in label_dec:
+            return None, "", False
+        return None, f"（{href_dec}）", False
 
-    if href.startswith("#"):
-        return ""
+    if href_dec.startswith("#"):
+        return None, "", False
 
-    target_no_anchor = href.split("#", 1)[0]
+    target_no_anchor = href_dec.split("#", 1)[0]
     if not target_no_anchor:
-        return ""
+        return None, "", False
+
     resolved = (md_path.parent / target_no_anchor).resolve()
     try:
-        rel = resolved.relative_to(repo_root).as_posix()
+        rel = unquote(resolved.relative_to(repo_root).as_posix())
     except ValueError:
-        return ""
+        return None, "", False
+
+    is_d13 = rel == "docs/report/D/13-test.md"
+    label_is_path = (
+        "../" in label_dec
+        or label_dec.endswith(".md")
+        or label_dec.endswith(".txt")
+        or "/" in label_dec
+    )
 
     if rel in INTERNAL_REPORT_LABELS:
         chap_lbl = INTERNAL_REPORT_LABELS[rel]
-        if chap_lbl.strip("「」") in label_clean:
-            return ""
-        return f"（见{chap_lbl}）"
+        if label_is_path:
+            # 如后续紧跟「13.3 节」或「13.4 节」，合写为「第 13 章 13.4.3 节」避免重复
+            if is_d13 and re.match(r"^\s*13\.[34]\s*节", next_text):
+                return "第 13 章", "", True
+            return chap_lbl, "", is_d13
+        if chap_lbl.strip("「」") in label_dec:
+            return None, "", is_d13
+        return None, f"（见{chap_lbl}）", is_d13
 
-    if (
-        label_clean == rel
-        or label_clean == Path(rel).name
-        or rel.endswith("/" + label_clean)
-        or label_clean.endswith("/" + Path(rel).name)
-        or ("/" in label_clean and Path(rel).name in label_clean)
-    ):
-        return ""
-    return f"（见仓库 {rel}）"
+    # 指向仓库其他文件（如 docs/worklog/A.md、docs/error-codes.md、docs/report/D/答辩讲解.txt）
+    if label_is_path or "%" in raw_label:
+        return rel, "", False
+    if label_dec == rel or label_dec == Path(rel).name or rel.endswith("/" + label_dec):
+        return None, "", False
+    return None, f"（见仓库 {rel}）", False
 
 
 def rewrite_d_section_crossrefs(text: str) -> str:
     """将正文指向 D/13-test.md 内部 13.3/13.4 节的引用动态换算为 13.4.3/13.4.4 节。"""
-    text = re.sub(r"(?<=[\s）])13\.3(\s*节)", r"13.4.3\1", text)
-    text = re.sub(r"(?<=[\s）])13\.4(\s*节)", r"13.4.4\1", text)
+    text = re.sub(r"(?<=[\s）章])13\.3(\s*节)", r"13.4.3\1", text)
+    text = re.sub(r"(?<=[\s）章])13\.4(\s*节)", r"13.4.4\1", text)
+    text = re.sub(r"^(\s*)13\.3(\s*节)", r"\g<1>13.4.3\2", text)
+    text = re.sub(r"^(\s*)13\.4(\s*节)", r"\g<1>13.4.4\2", text)
     return text
 
 
@@ -974,9 +1043,11 @@ class DocxReportBuilder:
         self.at_fresh_page = False
         self.last_text_para = h
 
-    def add_h2(self, title: str, *, owner: str | None = None) -> None:
-        """添加一个二级标题（Heading 2），可选附加负责人行。"""
+    def add_h2(self, title: str, *, owner: str | None = None, page_break_before: bool = False) -> None:
+        """添加一个二级标题（Heading 2），可选段前分页与负责人行。"""
         h = self.doc.add_heading("", level=2)
+        if page_break_before and not self.at_fresh_page:
+            h.paragraph_format.page_break_before = True
         r = h.add_run(title)
         set_run_font(r, size_pt=14.0, bold=True)
         self.at_fresh_page = False
@@ -1004,30 +1075,89 @@ class DocxReportBuilder:
         bold = base_bold
         italic = base_italic
         strike = False
-        link_stack: list[tuple[str, list[str]]] = []
         last_link_was_d13 = False
 
-        for tok in children:
+        idx = 0
+        n = len(children)
+        while idx < n:
+            tok = children[idx]
             t = tok.type
+            if t == "link_open":
+                href = tok.attrGet("href") or ""
+                # 收集当前链接内部的全部 token 直到匹配的 link_close
+                inner: list[Token] = []
+                depth = 1
+                j = idx + 1
+                while j < n and depth > 0:
+                    if children[j].type == "link_open":
+                        depth += 1
+                    elif children[j].type == "link_close":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    inner.append(children[j])
+                    j += 1
+
+                raw_label = "".join(c.content for c in inner if c.content).strip()
+                next_txt = ""
+                if j + 1 < n and children[j + 1].type == "text":
+                    next_txt = children[j + 1].content
+
+                repl_text, suffix, is_d13 = resolve_link_display(
+                    href, raw_label, md_path, self.repo_root, next_txt
+                )
+                if repl_text is not None:
+                    out_txt = insert_identifier_breaks(repl_text) if break_identifiers else repl_text
+                    is_repo_path = "/" in repl_text and not repl_text.startswith("「")
+                    r = para.add_run(out_txt)
+                    if is_repo_path:
+                        set_run_font(
+                            r,
+                            east_asia=CODE_FONT_EAST_ASIA,
+                            ascii_font=CODE_FONT_ASCII,
+                            size_pt=max(8.0, base_size_pt - 1.2),
+                            bold=bold,
+                            italic=italic,
+                            color_rgb=(0x1F, 0x23, 0x28),
+                        )
+                    else:
+                        set_run_font(r, size_pt=base_size_pt, bold=bold, italic=italic)
+                    if strike:
+                        r.font.strike = True
+                else:
+                    self._render_inline_tokens(
+                        para,
+                        inner,
+                        md_path,
+                        base_size_pt=base_size_pt,
+                        base_bold=bold,
+                        base_italic=italic,
+                        break_identifiers=break_identifiers,
+                    )
+                    if suffix:
+                        suf_txt = insert_identifier_breaks(suffix) if break_identifiers else suffix
+                        r = para.add_run(suf_txt)
+                        set_run_font(r, size_pt=max(8.0, base_size_pt - 1.0), color_rgb=(0x55, 0x55, 0x55))
+
+                last_link_was_d13 = is_d13
+                idx = j + 1
+                continue
+
             if t == "text":
-                txt = tok.content
+                txt = clean_inline_latex(tok.content)
                 if last_link_was_d13:
                     txt = rewrite_d_section_crossrefs(txt)
                     last_link_was_d13 = False
                 if break_identifiers:
                     txt = insert_identifier_breaks(txt)
-                if link_stack:
-                    link_stack[-1][1].append(txt)
                 r = para.add_run(txt)
                 set_run_font(r, size_pt=base_size_pt, bold=bold, italic=italic)
                 if strike:
                     r.font.strike = True
             elif t == "code_inline":
-                txt = tok.content
+                txt = unquote(tok.content) if "%" in tok.content else tok.content
                 if break_identifiers:
                     txt = insert_identifier_breaks(txt)
-                if link_stack:
-                    link_stack[-1][1].append(txt)
                 r = para.add_run(txt)
                 set_run_font(
                     r,
@@ -1055,23 +1185,12 @@ class DocxReportBuilder:
                 set_run_font(r, size_pt=base_size_pt)
             elif t == "hardbreak":
                 para.add_run().add_break()
-            elif t == "link_open":
-                href = tok.attrGet("href") or ""
-                link_stack.append((href, []))
-            elif t == "link_close":
-                href, label_parts = link_stack.pop()
-                label = "".join(label_parts).strip()
-                suffix = format_link_suffix(label, href, md_path, self.repo_root)
-                if href.endswith("D/13-test.md"):
-                    last_link_was_d13 = True
-                if suffix:
-                    r = para.add_run(suffix)
-                    set_run_font(r, size_pt=max(8.0, base_size_pt - 1.0), color_rgb=(0x55, 0x55, 0x55))
             elif t == "html_inline":
                 raw = tok.content.strip()
                 if re.fullmatch(r"<br\s*/?>", raw, re.I):
                     para.add_run().add_break()
                 elif raw.startswith("<!--") and raw.endswith("-->"):
+                    idx += 1
                     continue
                 else:
                     raise RuntimeError(f"{md_path}: 不支持的内联 HTML 语法 -> {raw!r}")
@@ -1081,6 +1200,7 @@ class DocxReportBuilder:
                 self._insert_figure(src, alt, md_path, explicit_caption=None)
             else:
                 raise RuntimeError(f"{md_path}: 遇到未知行内 Markdown 语法 token -> {t!r}")
+            idx += 1
 
     def _insert_figure(
         self,
@@ -1384,10 +1504,11 @@ class DocxReportBuilder:
                 p.paragraph_format.line_spacing = Pt(18.0)
 
                 if blockquote_depth > 0:
+                    p.paragraph_format.line_spacing = Pt(15.5)
                     p.paragraph_format.left_indent = Mm(6 * blockquote_depth)
                     p.paragraph_format.right_indent = Mm(4)
-                    p.paragraph_format.space_before = Pt(3)
-                    p.paragraph_format.space_after = Pt(4)
+                    p.paragraph_format.space_before = Pt(2)
+                    p.paragraph_format.space_after = Pt(3)
                     set_paragraph_shading_and_border(p, fill_hex="F8F9FA", border_hex="888888", left_only=True)
                     self._render_inline_tokens(p, children, md_path, base_size_pt=10.5)
                 elif list_stack:
@@ -1517,7 +1638,7 @@ class DocxReportBuilder:
         self.add_h1("PL/0语言的语法图描述")
         self.render_markdown_fragment(t02, p02, heading_shift=0, skip_first_h1=True)
 
-        # 3. 系统设计（严格使用模板指定的 3 个 H2）
+        # 3. 系统设计（严格使用模板指定的 3 个 H2，小节按出现顺序连续编号为 3.1–3.6）
         p03, t03 = self._read_src("docs/report/B/03-design.md")
         part_arch, part_modules, part_flow = split_design_03_into_template_three(t03)
         self.add_h1("系统设计")
@@ -1525,23 +1646,23 @@ class DocxReportBuilder:
         self.render_markdown_fragment(part_arch, p03, heading_shift=0)
         self.add_h2("主要功能模块的设计")
         self.render_markdown_fragment(part_modules, p03, heading_shift=0)
-        self.add_h2("系统运行流程")
+        self.add_h2("系统运行流程", page_break_before=True)
         self.render_markdown_fragment(part_flow, p03, heading_shift=0)
 
-        # 4. 系统实现（11 个核心章节作为 H2，原内小节顺延为 H3/H4）
+        # 4. 系统实现（11 个核心章节使用「第 4 章」–「第 14 章」作为 H2，彻底消除小节重号）
         self.add_h1("系统实现")
         impl_modules = [
-            ("4.1 词法分析", "docs/report/A/04-lexer.md", "刘有康（A）"),
-            ("4.2 语法分析", "docs/report/A/05-parser.md", "刘有康（A）"),
-            ("4.3 语义分析与属性文法", "docs/report/B/06-semantic.md", "钱梓恒（B）"),
-            ("4.4 中间代码生成与拉链回填", "docs/report/B/07-ir.md", "钱梓恒（B）"),
-            ("4.5 代码优化", "docs/report/C/08-opt.md", "刘通良（C）"),
-            ("4.6 正确性验证", "docs/report/C/09-verify.md", "刘通良（C）"),
-            ("4.7 存储分配与目标代码生成", "docs/report/D/10-codegen.md", "金正扬（D）"),
-            ("4.8 解释执行与多目标", "docs/report/D/11-vm.md", "金正扬（D）"),
-            ("4.9 开发与演示工具", "docs/report/B/12-tools.md", "全组（钱梓恒统稿）"),
-            ("4.10 全组测试与性能总览", "docs/report/B/13-test.md", "全组（钱梓恒统稿）"),
-            ("4.11 语言与工具对比及文献综述", "docs/report/B/14-survey.md", "全组（钱梓恒统稿）"),
+            ("第 4 章　词法分析", "docs/report/A/04-lexer.md", "刘有康（A）"),
+            ("第 5 章　语法分析", "docs/report/A/05-parser.md", "刘有康（A）"),
+            ("第 6 章　语义分析与属性文法", "docs/report/B/06-semantic.md", "钱梓恒（B）"),
+            ("第 7 章　中间代码生成与拉链回填", "docs/report/B/07-ir.md", "钱梓恒（B）"),
+            ("第 8 章　代码优化", "docs/report/C/08-opt.md", "刘通良（C）"),
+            ("第 9 章　正确性验证", "docs/report/C/09-verify.md", "刘通良（C）"),
+            ("第 10 章　存储分配与目标代码生成", "docs/report/D/10-codegen.md", "金正扬（D）"),
+            ("第 11 章　解释执行与多目标", "docs/report/D/11-vm.md", "金正扬（D）"),
+            ("第 12 章　开发与演示工具", "docs/report/B/12-tools.md", "全组（钱梓恒统稿）"),
+            ("第 13 章　全组测试与性能总览", "docs/report/B/13-test.md", "全组（钱梓恒统稿）"),
+            ("第 14 章　语言与工具对比及文献综述", "docs/report/B/14-survey.md", "全组（钱梓恒统稿）"),
         ]
         for h2_title, rel, owner in impl_modules:
             p, txt = self._read_src(rel)
@@ -1616,8 +1737,88 @@ class DocxReportBuilder:
             self.add_h2(title, owner=(owner if need_owner else None))
             self.render_markdown_fragment(tt, pt, heading_shift=1, skip_first_h1=True)
 
+    def validate_rendered_document(self) -> None:
+        """出版级质量门禁断言：校验标题节号唯一性、零裸 ** / $...$ / ../ / URL 百分号编码。"""
+        errors: list[str] = []
+
+        # 1. 标题编号唯一性检查
+        seen_sec_nums: dict[str, list[str]] = {}
+        for p in self.doc.paragraphs:
+            if p.style and p.style.name.startswith("Heading"):
+                txt = p.text.strip()
+                m = re.match(r"^(\d+(?:\.\d+)+)\b", txt)
+                if m:
+                    seen_sec_nums.setdefault(m.group(1), []).append(f"{p.style.name}: {txt}")
+        for num, items in sorted(seen_sec_nums.items()):
+            if len(items) > 1:
+                errors.append(f"[标题重号] 节号 {num} 重复出现：{items}")
+
+        # 2. 正文段落与表格单元格裸标记检查（排除代码块与合法 glob 路径）
+        w_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+        def is_code_para(para) -> bool:
+            ppr = para._p.find(f"{w_ns}pPr")
+            if ppr is not None:
+                shd = ppr.find(f"{w_ns}shd")
+                if shd is not None and shd.attrib.get(f"{w_ns}fill") == "F6F8FA":
+                    return True
+            return False
+
+        def check_plain_text(loc: str, raw_txt: str) -> None:
+            txt = raw_txt.replace("\u200b", "")
+            # 排除 tests/cases/** 等 glob 路径
+            no_glob = re.sub(r"[A-Za-z0-9_./-]+/\*\*(?:/[A-Za-z0-9_.*-]+)?", "", txt)
+            if "**" in no_glob:
+                errors.append(f"[裸星号 **] {loc}: {txt[:120]}")
+            if re.search(r"\$[^$\n]+\$", txt):
+                errors.append(f"[裸 LaTeX $...$] {loc}: {txt[:120]}")
+            if "../" in txt:
+                errors.append(f"[裸相对路径 ../] {loc}: {txt[:120]}")
+            if re.search(r"%[0-9A-Fa-f]{2}", txt):
+                errors.append(f"[URL 百分号编码] {loc}: {txt[:120]}")
+
+        for idx, p in enumerate(self.doc.paragraphs):
+            if is_code_para(p):
+                continue
+            check_plain_text(f"P{idx}", p.text)
+
+        for tidx, tbl in enumerate(self.doc.tables):
+            for ridx, row in enumerate(tbl.rows):
+                for cidx, cell in enumerate(row.cells):
+                    for p in cell.paragraphs:
+                        check_plain_text(f"T{tidx}R{ridx}C{cidx}", p.text)
+
+        if errors:
+            preview = "\n  ".join(errors[:25])
+            raise RuntimeError(f"Word 出版级内置检查失败（共 {len(errors)} 处违例）：\n  {preview}")
+
+    @staticmethod
+    def validate_ooxml_order(document_xml: bytes) -> None:
+        """严格校验生成的 word/document.xml 中全部 pPr/rPr/tblPr/tcPr 子元素均符合 OOXML Schema 顺序。"""
+        w_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        orders = {
+            "pPr": PPR_ORDER,
+            "rPr": RPR_ORDER,
+            "tblPr": TBLPR_ORDER,
+            "tcPr": TCPR_ORDER,
+        }
+        root = ET.fromstring(document_xml)
+        violations: list[str] = []
+        for tag, order in orders.items():
+            for el in root.iter(w_ns + tag):
+                children = [c.tag.split("}")[-1] for c in el]
+                ranks = [(order.index(ch), ch) for ch in children if ch in order]
+                for a, b in zip(ranks, ranks[1:]):
+                    if a[0] > b[0]:
+                        violations.append(f"w:{tag} 顺序违规：{children}")
+                        break
+        if violations:
+            preview = "\n  ".join(violations[:10])
+            raise RuntimeError(f"OOXML Schema 元素顺序检查失败（共 {len(violations)} 处）：\n  {preview}")
+
     def save_deterministic(self, out_path: Path) -> str:
-        """保存 .docx 并规范化 ZIP 条目顺序与时间戳，返回 SHA-256 十六进制摘要。"""
+        """执行内置出版级断言并保存 .docx（规范化 ZIP 顺序与时间戳），返回 SHA-256 十六进制摘要。"""
+        self.validate_rendered_document()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         buf = io.BytesIO()
         self.doc.save(buf)
@@ -1629,6 +1830,8 @@ class DocxReportBuilder:
         ) as zout:
             for name in sorted(zin.namelist()):
                 data = zin.read(name)
+                if name == "word/document.xml":
+                    self.validate_ooxml_order(data)
                 info = zipfile.ZipInfo(filename=name, date_time=FIXED_ZIP_TIME)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.create_system = 3

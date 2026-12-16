@@ -74,7 +74,7 @@
 
 5. Niklaus Wirth. *Algorithms + Data Structures = Programs*. Englewood Cliffs, NJ: Prentice-Hall, 1976.
 6. Ken Thompson. Programming Techniques: Regular Expression Search Algorithm. *Communications of the ACM*, 1968, 11(6): 419–422. DOI: `10.1145/363347.363387`.
-7. John E. Hopcroft. An $n \log n$ Algorithm for Minimizing States in a Finite Automaton. In *Theory of Machines and Computations*, Academic Press, 1971: 189–196.
+7. John E. Hopcroft. An *n* log *n* Algorithm for Minimizing States in a Finite Automaton. In *Theory of Machines and Computations*, Academic Press, 1971: 189–196.
 8. Thomas Johnsson. Lambda Lifting: Transforming Programs to Recursive Equations. In *Functional Programming Languages and Computer Architecture (FPCA 1985)*, LNCS 201, Springer, 1985: 190–203.
 9. Ron Cytron, Jeanne Ferrante, Barry K. Rosen, Mark N. Wegman, F. Kenneth Zadeck. Efficiently Computing Static Single Assignment Form and the Control Dependence Graph. *ACM Transactions on Programming Languages and Systems (TOPLAS)*, 1991, 13(4): 451–490. DOI: `10.1145/115372.115320`.
 10. William M. McKeeman. Differential Testing for Software. *Digital Technical Journal*, 1998, 10(1): 100–107.

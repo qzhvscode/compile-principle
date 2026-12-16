@@ -21,7 +21,7 @@ PL/0 Lens 将核心单元测试、四引擎交叉对拍、三方差分、多目�
 | 优化收益表与步数交叉核对 | `python3 tools/opt/gain_table.py <pl0>` | `opt/` 子集核对（`opt.gain`） | **144 程序 / 275 组输入** | `-O2` 总步数 `1268527 → 1264008`（约 **−0.4%**），**0 核对失败** | `e4ee34f` |
 | 跨目标差分验证（VM/Wasm/LLVM） | `python3 tests/backend/differential.py <pl0> [--llvm]` | 207 程序（含 Node/Wasm，无 LLVM） | 同左（macOS 另加 `--llvm`） | 三档 × 静态链/Display + Wasm（含 λ 提升）**0 差异** | `e4ee34f` |
 | 工作台 JS 解释器逐帧对拍 | `node web/tests/check_vm.js <pl0> [--levels=0,1,2]` | **608 组**（`-O0/-O2` 2 档，`web.vm`） | **912 组**（`-O0/-O1/-O2` 3 档） | `P/B/T` 寄存器、输出、总步数与错误 **0 差异** | `e4ee34f` |
-| 工作台深栈退栈回归 | `node web/tests/check_stack.js` | 200 层深递归退栈保底（`web.stack`） | 同左 | 浅栈无省略、深栈保底绘出 `B`/`T` 与主程序帧，**0 失败** | `e4ee34f` |
+| 工作台深栈退栈回归 | `node web/tests/check_stack.js <pl0>` | 200 层深递归退栈保底（`web.stack`） | 同左 | 浅栈无省略、深栈保底绘出 `B`/`T` 与主程序帧，**0 失败** | `e4ee34f` |
 | WASM 内核与本机逐字节对拍 | `node web/tests/check_wasm.mjs --pl0 <pl0>` | `web.yml` 路径触发 CI 实跑 | **208 用例 / 825 条命令** | 与本机 C++ `pl0` 输出与退出码 **0 差异** | `e4ee34f` |
 | 工作台面板与自测回归 | `node web/tests/check_panels.mjs --pl0 <pl0>` | `web.yml` 路径触发 CI 实跑 | 164 可编译 PL/0 规则栈 + 9 类自测 107 题 + CFG | 规则栈 100% 平衡、107 题 **100% 判对**、CFG 与 `fact_cfg.dot` 一致 | `e4ee34f` |
 | LSP 协议真实子进程冒烟 | `python3 tools/lsp_smoke.py --pl0 <pl0>` | 完整生命周期 + 9 能力（`lsp.smoke`） | 同左 + `vscode/*.json` 校验 | 退出码 **0**，全部断言通过 | `e4ee34f` |
@@ -54,7 +54,7 @@ PL/0 Lens 将核心单元测试、四引擎交叉对拍、三方差分、多目�
 
 > **跨平台数据口径声明**：以下规模编译耗时与多目标运行中位数数据引自 D 侧 [../D/13-test.md](../D/13-test.md) 13.3 节，系在 **macOS arm64 · Apple Clang 17 · Release 构建**下实测取得（其中主干在 Apple Clang 17 下另应用了 D 侧独立的 LSP 浮点解析补丁，该补丁不在主干），**不与本机 Windows Debug 测试数据混列**，且仅覆盖实测的 `rd` 与 `ll1` 两个前端，不外推至 `slr`/`opg` 或任意嵌套深度程序。
 
-- **编译规模线性扩展（macOS arm64 Release，连续 `write` 语句）**：10,000 / 100,000 / 1,000,000 行源码（分别对应 19,997 / 199,997 / 1,999,997 条 P-code），递归下降 `rd` 耗时依次为 `0.044 s` / `0.397 s` / `4.631 s`，表驱动 `ll1` 耗时依次为 `0.037 s` / `0.414 s` / `4.849 s`，大致呈线性 $O(n)$ 增长；
+- **编译规模线性扩展（macOS arm64 Release，连续 `write` 语句）**：10,000 / 100,000 / 1,000,000 行源码（分别对应 19,997 / 199,997 / 1,999,997 条 P-code），递归下降 `rd` 耗时依次为 `0.044 s` / `0.397 s` / `4.631 s`，表驱动 `ll1` 耗时依次为 `0.037 s` / `0.414 s` / `4.849 s`，大致呈线性 O(*n*) 增长；
 - **多目标执行速度（macOS arm64 Release，50,000 行累加输出，含进程启动与写出，三次中位数）**：LLVM 本机程序 `5.1 ms` < C++ 栈式 VM `35.5 ms` < Node/WebAssembly `92.6 ms`。
 
 ---

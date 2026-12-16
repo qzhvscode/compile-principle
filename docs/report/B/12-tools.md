@@ -133,8 +133,8 @@ PL/0 Lens 不仅是一个能够把 PL/0 与 C− 源码编译为目标代码并�
 1. **Windows 课堂发布包与自检（PR #53、#54）**：`tools/backend/package_release.py` 构建免依赖的 Release 压缩包（含静态链接 `pl0.exe`、典型示例、离线演示网页、`pl0-lens-backend-1.0.1.vsix`、`self-check.cmd` 与 `DEMO.cmd`）。脚本采用**临时目录原子发布**策略：先在临时路径生成压缩包并自动解压至含中文与空格的目录，执行 `self-check.cmd`（3 项核心用例 `3/3 PASS`）、`DEMO.cmd --test`（5 组课堂演示核对）以及从包内提取 VSIX 跑通调试协议测试，全部通过后才原子替换最终成品；课堂上双击 `DEMO.cmd` 即可按数字菜单 `1–6` 现场演示阶乘、帧地址、静态链与 Display 对比、循环优化、错误定位及离线回放，前 5 项不依赖 Python、Node 或 VS Code。
 2. **报告图表与文档确定性工具链（`tools/report/`）**：
    - `tools/report/figures.py`：纯 Python 标准库零网络依赖，调用 `pl0 grammar --railroad` 与 `pl0 dump --profile=advanced` 一次性自动生成全部 47 张 SVG 与 5 个 DOT 文件（内置零边穿节点精确几何断言），连续两次运行逐字节一致；
-   - `tools/report/check_functions.py`：自动解析第 16 章主要函数说明表，校验全部核心函数在声明的源码文件中真实存在，防止报告与代码脱节；
-   - `tools/report/build_docx.py`：按课程设计模板规格将全组 16 章 Markdown 与专题材料确定性排版为标准 A4 Word 报告，自动调用 Inkscape 将矢量 SVG 渲染为 300 dpi 清晰位图，支持纵向/横向分节混排、跨页表头重复、SHA-256 逐字节可复现及 `--final` 终稿闸门校验。
+   - `tools/report/check_functions.py`：自动解析「系统主要函数说明」一节函数表并逐行比对「系统代码」片段，校验全部核心函数与代码片段在声明的源码文件中真实一致，防止报告与代码脱节；
+   - `tools/report/build_docx.py`：按课程设计模板规格将全组报告各节与 8 份专题附录确定性排版为标准 A4 Word 报告，自动调用 Inkscape 将矢量 SVG 渲染为 300 dpi 清晰位图，支持纵向/横向分节混排、跨页表头重复、SHA-256 逐字节可复现及 `--final` 终稿闸门校验。
 
 ---
 
