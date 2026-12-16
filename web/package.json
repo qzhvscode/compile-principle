@@ -1,0 +1,15 @@
+{
+  "name": "pl0-lens-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PL/0 Lens 纯浏览器离线编译工作台（TypeScript + Monaco + WebAssembly）",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.58.0",
+    "typescript": "7.0.2"
+  }
+}
