@@ -70,6 +70,16 @@ python tests/run_cases.py --coverage      # 合规条目 C01–C25 的用例覆�
 
 后端支持从源码、四元式或 P-code 运行。构建后的阶乘示例、VS Code 可逆调试和三目标测试见 [D 后端交付说明](docs/report/D/README.md)。
 
+### 编译工作台（纯浏览器离线版与本地服务版）
+
+- **纯浏览器离线单文件版**：基于 TypeScript + Monaco 0.58.0 + Emscripten 7.0.5（WASM）将完整 `pl0` 编译器内联进单个 HTML 文件，含 11 大教学阶段面板与 `basic`/`advanced` 一键切换，双击即可 `file://` 离线运行：
+  ```bash
+  cd web && npm ci && npx tsc --noEmit
+  cd .. && node web/build.mjs --emsdk <emsdk目录>
+  # 生成 web/dist/pl0-workbench.html（也可从 GitHub Actions 的 Web Workbench 产物下载）
+  ```
+- **本地服务备用版**（无需 Node / Emscripten）：先编译本机 `pl0`，然后运行 `python web/server.py` 打开 `http://127.0.0.1:8000/`。详见 [web/README.md](web/README.md)。
+
 > **MSYS2 用户注意**：请在 **UCRT64** 终端里构建，并安装 UCRT64 版的 CMake：
 > `pacman -S mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja`，再用 `cmake -S . -B build -G Ninja`。
 > `/usr/bin/cmake`（MSYS 版）与 UCRT64 的 g++ 混用会在链接时失败。
