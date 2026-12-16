@@ -16,7 +16,8 @@
  */
 
 var SVG_NS = "http://www.w3.org/2000/svg";
-var STACK_ROW_LIMIT = 400; // 栈很深时只画栈顶往下这么多个单元，再加上主程序的活动记录
+var STACK_ROW_LIMIT = 400; // 活跃栈顶往下最多画这么多个单元，再加上主程序的活动记录
+var GONE_ROW_LIMIT = 50; // 活跃栈顶以上已退栈单元最多画这么多个，多余部分合并为省略行
 var FRAME_CARD_LIMIT = 40; // 活动记录最多画这么多张卡片（从当前过程往下数），再加上主程序
 var CHAIN_NAME_LIMIT = 30; // 动态链最多写这么多个过程名
 
@@ -108,6 +109,73 @@ function addCell(tr, cls, text) {
   return td;
 }
 
+// 主程序活动记录的最高地址：有子过程时紧挨第 1 个子过程下面，只有主程序时按帧大小与栈顶计算
+function mainFrameTop(frames, snap) {
+  var maxAddr = Math.max(snap.stack.length - 1, snap.t);
+  if (maxAddr < 0) return -1;
+  if (frames.length > 1) return Math.min(frames[1].base - 1, maxAddr);
+  var main = frames[0];
+  var sizeTop = main.size > 0 ? main.base + main.size - 1 : main.base + 2;
+  var top = sizeTop;
+  if (snap.p !== -1 && snap.t > top) top = snap.t;
+  return Math.min(top, maxAddr);
+}
+
+/*
+ * 选择运行栈要画的地址和省略区间（高地址到低地址）：
+ * - 以 anchor = Math.max(live, snap.t) 为基准；
+ * - anchor 往下保留最多 STACK_ROW_LIMIT（400）个单元；
+ * - anchor 以上已退栈单元最多保留 GONE_ROW_LIMIT（50）个，多余部分合并为「已退栈，省略地址 x–y」；
+ * - 主程序活动记录 [0..mainTop] 始终完整保留。
+ * 返回 { items, addrs, gaps }，renderStack 严格按 items 顺序渲染。
+ */
+function selectStackRows(snap, live, mainTop) {
+  var top = snap.stack.length - 1;
+  if (snap.t > top) top = snap.t;
+  if (live > top) top = live;
+  if (top < 0) return { items: [], addrs: [], gaps: [] };
+
+  var safeMainTop = mainTop;
+  if (safeMainTop < 0) safeMainTop = 0;
+  if (safeMainTop > top) safeMainTop = top;
+
+  var anchor = Math.max(live, snap.t);
+  var low = anchor >= 0 ? Math.max(0, anchor - STACK_ROW_LIMIT + 1) : 0;
+  var high = Math.min(top, Math.max(anchor, -1) + GONE_ROW_LIMIT);
+  if (safeMainTop > high) high = safeMainTop;
+
+  var items = [];
+  var addrs = [];
+  var gaps = [];
+
+  if (high < top) {
+    var upperGap = { kind: "gap", from: high + 1, to: top, gone: true };
+    items.push(upperGap);
+    gaps.push({ from: upperGap.from, to: upperGap.to, gone: true });
+  }
+
+  if (low <= safeMainTop + 1) {
+    for (var a = high; a >= 0; a--) {
+      items.push({ kind: "addr", addr: a });
+      addrs.push(a);
+    }
+  } else {
+    for (var b = high; b >= low; b--) {
+      items.push({ kind: "addr", addr: b });
+      addrs.push(b);
+    }
+    var midGap = { kind: "gap", from: safeMainTop + 1, to: low - 1, gone: false };
+    items.push(midGap);
+    gaps.push({ from: midGap.from, to: midGap.to, gone: false });
+    for (var c = safeMainTop; c >= 0; c--) {
+      items.push({ kind: "addr", addr: c });
+      addrs.push(c);
+    }
+  }
+
+  return { items: items, addrs: addrs, gaps: gaps };
+}
+
 /*
  * 画运行栈。table、svg 是页面里的元素，snap 是 vm.js 的一个快照。
  * 返回地址 → 表格行的对照表，画箭头用。
@@ -115,8 +183,6 @@ function addCell(tr, cls, text) {
 function renderStack(model, snap, table, svg) {
   var frames = describeFrames(model, snap);
   var stack = snap.stack;
-  var top = stack.length - 1;
-  if (snap.t > top) top = snap.t;
   var live = liveTop(frames, snap);
   var written = {};
   for (var w = 0; w < snap.writes.length; w++) written[snap.writes[w]] = true;
@@ -124,23 +190,23 @@ function renderStack(model, snap, table, svg) {
   table.innerHTML = "";
   var rows = {};
   var lastGroup = "";
-  // 栈很深（比如递归上千层）时，中间的单元不画：只画栈顶往下 STACK_ROW_LIMIT 个和主程序的活动记录
-  var mainTop = frames.length > 1 ? frames[1].base - 1 : top;
-  var cut = top - STACK_ROW_LIMIT;
-  var gapDone = false;
-  for (var addr = top; addr >= 0; addr--) {
-    if (addr <= cut && addr > mainTop) {
-      if (!gapDone) {
-        var gap = document.createElement("tr");
-        gap.className = "gap";
-        var gapCell = addCell(gap, "", "⋯　地址 " + (mainTop + 1) + "–" + cut);
-        gapCell.colSpan = 4;
-        table.appendChild(gap);
-        gapDone = true;
-        lastGroup = "gap";
-      }
+  var mainTop = mainFrameTop(frames, snap);
+  var selection = selectStackRows(snap, live, mainTop);
+  for (var idx = 0; idx < selection.items.length; idx++) {
+    var item = selection.items[idx];
+    if (item.kind === "gap") {
+      var gap = document.createElement("tr");
+      gap.className = "gap";
+      var gapText = item.gone
+        ? "⋯　已退栈，省略地址 " + item.from + "–" + item.to
+        : "⋯　地址 " + item.from + "–" + item.to;
+      var gapCell = addCell(gap, "", gapText);
+      gapCell.colSpan = 4;
+      table.appendChild(gap);
+      lastGroup = "gap";
       continue;
     }
+    var addr = item.addr;
     var fi = frameIndexOf(frames, addr);
     var group = addr > live ? "gone" : "f" + fi;
     if (group !== lastGroup) { // 进入一个新的活动记录，先放一行标题
@@ -301,4 +367,19 @@ function renderFrames(model, snap, box) {
 
 function escapeText(text) {
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {
+    STACK_ROW_LIMIT: STACK_ROW_LIMIT,
+    GONE_ROW_LIMIT: GONE_ROW_LIMIT,
+    selectStackRows: selectStackRows,
+    describeFrames: describeFrames,
+    liveTop: liveTop,
+    mainFrameTop: mainFrameTop,
+    frameTitle: frameTitle,
+    cellLabel: cellLabel,
+    renderStack: renderStack,
+    renderFrames: renderFrames
+  };
 }

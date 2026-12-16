@@ -107,4 +107,7 @@ if(PL0_NODE_EXECUTABLE)
   add_test(NAME web.vm COMMAND "${PL0_NODE_EXECUTABLE}"
            "${PROJECT_SOURCE_DIR}/web/tests/check_vm.js" $<TARGET_FILE:pl0> --levels=0,2)
   set_tests_properties(web.vm PROPERTIES TIMEOUT 600)
+  add_test(NAME web.stack COMMAND "${PL0_NODE_EXECUTABLE}"
+           "${PROJECT_SOURCE_DIR}/web/tests/check_stack.js" $<TARGET_FILE:pl0>)
+  set_tests_properties(web.stack PROPERTIES TIMEOUT 120)
 endif()
