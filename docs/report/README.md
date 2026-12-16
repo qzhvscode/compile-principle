@@ -17,11 +17,11 @@
 | 9 | 正确性验证 | C | [C/09-verify.md](C/09-verify.md) | 初稿 |
 | 10 | 存储分配与目标代码 | D | [D/10-codegen.md](D/10-codegen.md) | 初稿 |
 | 11 | 解释执行与多目标 | D | [D/11-vm.md](D/11-vm.md) | 初稿 |
-| 12 | 工具与体验 | 全组 | `B/12-tools.md`（专题材料：[A/07-formatter.md](A/07-formatter.md)、[A/08-lsp.md](A/08-lsp.md)） | 待起稿（专题材料初稿已就绪） |
-| 13 | 测试与性能 | 全组 | [D/13-test.md](D/13-test.md)（D 侧测试数据）；统稿 `B/13-test.md`（专题材料：[A/09-incremental.md](A/09-incremental.md)） | D 侧初稿（全组统稿待起稿） |
-| 14 | 语言与工具对比、文献综述 | 全组 | `B/14-survey.md` | 待起稿 |
-| 15 | 心得（每人一段）、建议、参考资料 | 全组 | `B/15-summary.md` | 待起稿 |
-| 16 | 附录：构建说明、主要函数说明表、关键代码、用例清单 | 全组 | `B/16-appendix.md` | 待起稿 |
+| 12 | 工具与体验 | 全组 | [B/12-tools.md](B/12-tools.md)（专题材料：[A/07-formatter.md](A/07-formatter.md)、[A/08-lsp.md](A/08-lsp.md)、[D/debug.md](D/debug.md)） | 初稿 |
+| 13 | 测试与性能 | 全组 | [B/13-test.md](B/13-test.md)（D 侧测试数据：[D/13-test.md](D/13-test.md)；专题材料：[A/09-incremental.md](A/09-incremental.md)） | 初稿 |
+| 14 | 语言与工具对比、文献综述 | 全组 | [B/14-survey.md](B/14-survey.md) | 初稿 |
+| 15 | 心得（每人一段）、建议、参考资料 | 全组 | [B/15-summary.md](B/15-summary.md) | 待三位成员填写 |
+| 16 | 附录：构建说明、主要函数说明表、关键代码、用例清单 | 全组 | [B/16-appendix.md](B/16-appendix.md) | 初稿 |
 
 ### 专题材料（A 侧，保持原文件名）
 
