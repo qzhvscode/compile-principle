@@ -115,10 +115,10 @@
   <rect class="box" x="942" y="514" width="154" height="88" rx="4" ry="4"/>
   <text class="label-b" x="1019" y="533" text-anchor="middle">格式化、LSP 与工作台</text>
   <text class="small" x="1019" y="550" text-anchor="middle">src/format · src/lsp</text>
-  <text class="small" x="1019" y="565" text-anchor="middle">无损排版与零依赖 LSP</text>
-  <text class="small" x="1019" y="580" text-anchor="middle">web/ 本地编译工作台</text>
+  <text class="small" x="1019" y="565" text-anchor="middle">web/ 编译工作台</text>
+  <text class="small" x="1019" y="580" text-anchor="middle">（本地 + WASM 离线单文件）</text>
   <rect class="box-dark" x="28" y="636" width="1084" height="50" rx="4" ry="4"/>
-  <text class="label-b" x="570" y="655" text-anchor="middle">统一命令行与跨平台回归底座（pl0 CLI · CTest 自动化套件 · GitHub Actions 5 项 CI 任务：Linux GCC / Clang+ASan / Flex+Bison / Windows MSVC / MinGW）</text>
+  <text class="label-b" x="570" y="655" text-anchor="middle">统一命令行与跨平台回归底座（pl0 CLI · CTest 自动化套件 · GitHub Actions 6 项 CI：Linux GCC/Clang+ASan/Flex+Bison/Web WASM · Windows MSVC/MinGW）</text>
   <text class="small" x="570" y="672" text-anchor="middle">run · build · exec · trace · dump · explain · quiz · check · grammar · dfa · coverage · fix · fuzz · fmt · lsp · debug · session</text>
   <g class="flow-arrows">
     <line class="edge" x1="280" y1="204" x2="280" y2="226" marker-end="url(#arrow)"/>

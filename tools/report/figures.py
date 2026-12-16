@@ -1400,12 +1400,12 @@ def render_architecture_svg() -> str:
     draw_group(582, 482, 530, 134, "6. 教学讲解、自测与开发体验层（A / B / C / D）")
     draw_card(598, 514, 160, 88, "讲解与视图导出", ["src/explain · pipeline", "按源码位置全链路溯源", "分析树/AST/属性图"])
     draw_card(770, 514, 160, 88, "自测与手算核对", ["src/quiz · handcheck", "11 题型确定性出题", "9 类手算核对插件"])
-    draw_card(942, 514, 154, 88, "格式化、LSP 与工作台", ["src/format · src/lsp", "无损排版与零依赖 LSP", "web/ 本地编译工作台"])
+    draw_card(942, 514, 154, 88, "格式化、LSP 与工作台", ["src/format · src/lsp", "web/ 编译工作台", "（本地 + WASM 离线单文件）"])
 
     # 底部统一 CLI 入口条（不含易过时硬编码数字）
     draw_card(
         28, 636, 1084, 50,
-        "统一命令行与跨平台回归底座（pl0 CLI · CTest 自动化套件 · GitHub Actions 5 项 CI 任务：Linux GCC / Clang+ASan / Flex+Bison / Windows MSVC / MinGW）",
+        "统一命令行与跨平台回归底座（pl0 CLI · CTest 自动化套件 · GitHub Actions 6 项 CI：Linux GCC/Clang+ASan/Flex+Bison/Web WASM · Windows MSVC/MinGW）",
         ["run · build · exec · trace · dump · explain · quiz · check · grammar · dfa · coverage · fix · fuzz · fmt · lsp · debug · session"],
         dark=True,
     )

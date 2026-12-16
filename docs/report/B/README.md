@@ -15,4 +15,4 @@
 | 15 | [15-summary.md](15-summary.md) | 四人课程设计心得、建议意见与参考资料 | 待三位成员填写 |
 | 16 | [16-appendix.md](16-appendix.md) | 跨平台构建指南、52 个主要函数说明表、带注释关键代码与用例汇总 | 初稿 |
 
-> 说明：各章统计数字、四元式、符号表、回填账本、讲解输出与测试矩阵均在主干 `27b9deb` 上现场实跑 `pl0` 与配套脚本取得；报告插图全部引用[自动生成矢量图目录](../figures/README.md)，无手工截图；第 16 章函数表由 `tools/report/check_functions.py` 自动核验；全书 Word 排版由 `tools/report/build_docx.py` 确定性生成。
+> 说明：各章统计数字、四元式、符号表、回填账本、讲解输出与测试矩阵均在主干 `e4ee34f` 上现场实跑 `pl0` 与配套脚本取得；报告插图全部引用[自动生成矢量图目录](../figures/README.md)，无手工截图；第 16 章函数表与代码片段由 `tools/report/check_functions.py` 自动核验；全书 Word 排版由 `tools/report/build_docx.py` 确定性生成。

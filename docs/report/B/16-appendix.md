@@ -57,17 +57,22 @@ ctest --test-dir build-flexbison -L flexbison --output-on-failure
 
 > **平台构建口径说明**：GitHub Actions CI 覆盖 Linux（GCC / Clang+ASan / Flex+Bison）与 Windows（MSVC / MinGW g++）；macOS 平台（Apple Clang 17）由 D 侧在主干代码基础上另加独立的 LSP 浮点解析补丁（该补丁不在主干）后完成构建与全量复测，详见 [../D/13-test.md](../D/13-test.md)。
 
-### 16.1.4 常用运行与离线工作台启动说明
+### 16.1.4 常用运行与双形态编译工作台构建启动说明
 
 ```sh
-# 运行 PL/0 与 C− 示例
+# 1. 运行 PL/0 与 C− 示例
 build/debug/bin/pl0 run examples/fact.pl0 --input=5
 build/debug/bin/pl0 run tests/cases/cminus/gcd/prog.cm --input=48,18
 
-# 启动本地编译工作台（零前端构建，仅依赖 Python 标准库与已编好的 pl0）
+# 2. 构建纯浏览器离线单文件编译工作台（需要 Node.js >= 20 与 Emscripten 7.0.5）
+cd web && npm ci && npx tsc --noEmit
+cd .. && node web/build.mjs --emsdk <emsdk目录>
+# 生成单文件：web/dist/pl0-workbench.html（约 6.8 MB，可拷贝至任意路径双击 file:// 离线打开）
+
+# 3. 本地 HTTP 备用版编译工作台（无需 Node/Emscripten，仅依赖 Python 标准库与已编好的 pl0）
 python3 web/server.py --pl0 build/debug/bin/pl0
 
-# 浏览器离线演示面板（无需任何本地服务，双击打开即可载入 trace.json）
+# 4. D 侧浏览器离线回放面板（双击打开即可载入 trace.json）
 # 文件位置：dap/panel/index.html
 ```
 
